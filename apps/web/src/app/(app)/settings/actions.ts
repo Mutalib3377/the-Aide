@@ -1,0 +1,62 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { and, eq } from "drizzle-orm";
+import { z } from "zod";
+import { decryptSecret, parseKey } from "@aide/core";
+import { logAction, schema, withUser } from "@aide/db";
+import { requireUser } from "@/lib/auth";
+import { appDb } from "@/lib/db";
+import { env } from "@/lib/env";
+import { revokeToken } from "@/lib/google";
+
+const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+const profileSchema = z.object({
+  timezone: z.string().refine((tz) => Intl.supportedValuesOf("timeZone").includes(tz) || tz === "UTC", "Unknown time zone"),
+  briefTime: hhmm,
+  quietFrom: hhmm,
+  quietTo: hhmm,
+  permissionPreset: z.enum(["cautious", "balanced", "handsoff"]),
+});
+
+export async function saveSettings(form: FormData) {
+  const user = await requireUser();
+  const parsed = profileSchema.safeParse(Object.fromEntries(form));
+  if (!parsed.success) redirect("/settings?error=invalid");
+  await withUser(appDb(), user.id, async (tx) => {
+    await tx.update(schema.users).set(parsed.data).where(eq(schema.users.id, user.id));
+    await logAction(tx, {
+      userId: user.id,
+      actor: "user",
+      action: "settings.updated",
+      summary: `Updated settings (permissions: ${parsed.data.permissionPreset}, brief at ${parsed.data.briefTime})`,
+    });
+  });
+  revalidatePath("/", "layout");
+  redirect("/settings?saved=1");
+}
+
+export async function disconnectGoogle(form: FormData) {
+  const user = await requireUser();
+  const id = z.string().uuid().parse(form.get("id"));
+  const key = parseKey(env().TOKEN_ENCRYPTION_KEY);
+  await withUser(appDb(), user.id, async (tx) => {
+    const [conn] = await tx.select().from(schema.connections).where(and(eq(schema.connections.id, id), eq(schema.connections.provider, "google")));
+    if (!conn) return;
+    const token = conn.refreshTokenEnc ?? conn.accessTokenEnc;
+    if (token) {
+      try {
+        await revokeToken(decryptSecret(token, key));
+      } catch (err) {
+        console.error("Google revoke failed; removing tokens anyway", err);
+      }
+    }
+    await tx
+      .update(schema.connections)
+      .set({ status: "revoked", accessTokenEnc: null, refreshTokenEnc: null, expiresAt: null })
+      .where(eq(schema.connections.id, id));
+    await logAction(tx, { userId: user.id, actor: "user", action: "connection.google.revoked", summary: `Disconnected Google (${conn.accountEmail})` });
+  });
+  revalidatePath("/", "layout");
+  redirect("/settings?disconnected=1");
+}

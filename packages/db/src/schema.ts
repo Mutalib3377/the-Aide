@@ -1,0 +1,321 @@
+import { sql } from "drizzle-orm";
+import {
+  boolean,
+  index,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+  vector,
+} from "drizzle-orm/pg-core";
+
+/* ---------- enums ---------- */
+export const permissionPreset = pgEnum("permission_preset", ["cautious", "balanced", "handsoff"]);
+export const provider = pgEnum("provider", ["google", "microsoft", "zoom", "whatsapp"]);
+export const connectionStatus = pgEnum("connection_status", ["active", "revoked", "error"]);
+export const messageSource = pgEnum("message_source", ["email", "whatsapp"]);
+export const triage = pgEnum("triage", ["urgent", "needs_reply", "handled", "fyi"]);
+export const joinDecision = pgEnum("join_decision", ["join", "skip", "ask"]);
+export const meetingStatus = pgEnum("meeting_status", ["scheduled", "recording", "processing", "ready", "failed"]);
+export const promiseDirection = pgEnum("promise_direction", ["owe", "owed"]);
+export const sourceType = pgEnum("source_type", ["email", "meeting", "chat", "whatsapp", "manual"]);
+export const promiseStatus = pgEnum("promise_status", ["open", "done", "dropped"]);
+export const approvalStatus = pgEnum("approval_status", ["pending", "approved", "rejected", "expired", "executed", "failed"]);
+export const actor = pgEnum("actor", ["aide", "user", "system"]);
+export const subjectType = pgEnum("subject_type", ["person", "org"]);
+export const reminderChannel = pgEnum("reminder_channel", ["dashboard", "email", "whatsapp"]);
+export const reminderStatus = pgEnum("reminder_status", ["scheduled", "sent", "cancelled", "failed"]);
+
+/* ---------- shared columns ---------- */
+const id = () => uuid("id").primaryKey().defaultRandom();
+const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
+const updatedAt = () =>
+  timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date());
+const owner = () =>
+  uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" });
+
+/* ---------- tables ---------- */
+export const users = pgTable("users", {
+  id: id(),
+  email: text("email").notNull().unique(),
+  name: text("name"),
+  googleSub: text("google_sub").unique(),
+  timezone: text("timezone").notNull().default("Africa/Lagos"),
+  briefTime: text("brief_time").notNull().default("07:30"),
+  quietFrom: text("quiet_from").notNull().default("21:00"),
+  quietTo: text("quiet_to").notNull().default("07:00"),
+  permissionPreset: permissionPreset("permission_preset").notNull().default("cautious"),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const connections = pgTable(
+  "connections",
+  {
+    id: id(),
+    userId: owner(),
+    provider: provider("provider").notNull(),
+    accountEmail: text("account_email").notNull(),
+    scopes: text("scopes").array().notNull().default(sql`'{}'::text[]`),
+    accessTokenEnc: text("access_token_enc"),
+    refreshTokenEnc: text("refresh_token_enc"),
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
+    status: connectionStatus("status").notNull().default("active"),
+    lastSyncAt: timestamp("last_sync_at", { withTimezone: true }),
+    syncCursor: text("sync_cursor"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex("connections_user_provider_account").on(t.userId, t.provider, t.accountEmail)],
+);
+
+export const organisations = pgTable(
+  "organisations",
+  {
+    id: id(),
+    userId: owner(),
+    name: text("name").notNull(),
+    domain: text("domain"),
+    kind: text("kind"),
+    relationship: text("relationship"),
+    summary: text("summary"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("organisations_user").on(t.userId)],
+);
+
+export const people = pgTable(
+  "people",
+  {
+    id: id(),
+    userId: owner(),
+    orgId: uuid("org_id").references(() => organisations.id, { onDelete: "set null" }),
+    name: text("name").notNull(),
+    emails: text("emails").array().notNull().default(sql`'{}'::text[]`),
+    phones: text("phones").array().notNull().default(sql`'{}'::text[]`),
+    role: text("role"),
+    tags: text("tags").array().notNull().default(sql`'{}'::text[]`),
+    strength: text("strength"),
+    cadenceDays: integer("cadence_days"),
+    lastContactAt: timestamp("last_contact_at", { withTimezone: true }),
+    summary: text("summary"),
+    preferences: text("preferences").array().notNull().default(sql`'{}'::text[]`),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("people_user").on(t.userId), index("people_emails").using("gin", t.emails)],
+);
+
+export const messages = pgTable(
+  "messages",
+  {
+    id: id(),
+    userId: owner(),
+    connectionId: uuid("connection_id").references(() => connections.id, { onDelete: "set null" }),
+    source: messageSource("source").notNull().default("email"),
+    externalId: text("external_id").notNull(),
+    threadId: text("thread_id"),
+    fromAddress: text("from_address"),
+    fromName: text("from_name"),
+    fromPersonId: uuid("from_person_id").references(() => people.id, { onDelete: "set null" }),
+    toAddresses: text("to_addresses").array().notNull().default(sql`'{}'::text[]`),
+    ccAddresses: text("cc_addresses").array().notNull().default(sql`'{}'::text[]`),
+    subject: text("subject"),
+    snippet: text("snippet"),
+    bodyText: text("body_text"),
+    labels: text("labels").array().notNull().default(sql`'{}'::text[]`),
+    receivedAt: timestamp("received_at", { withTimezone: true }).notNull(),
+    isFromUser: boolean("is_from_user").notNull().default(false),
+    triage: triage("triage"),
+    triageReason: text("triage_reason"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("messages_user_source_external").on(t.userId, t.source, t.externalId),
+    index("messages_user_received").on(t.userId, t.receivedAt),
+    index("messages_user_thread").on(t.userId, t.threadId),
+  ],
+);
+
+export const events = pgTable(
+  "events",
+  {
+    id: id(),
+    userId: owner(),
+    connectionId: uuid("connection_id").references(() => connections.id, { onDelete: "set null" }),
+    externalId: text("external_id").notNull(),
+    title: text("title").notNull().default("(no title)"),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+    allDay: boolean("all_day").notNull().default(false),
+    attendees: jsonb("attendees").$type<{ email: string; name?: string; response?: string }[]>().notNull().default([]),
+    videoLink: text("video_link"),
+    location: text("location"),
+    joinDecision: joinDecision("join_decision"),
+    joinReason: text("join_reason"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex("events_user_external").on(t.userId, t.externalId), index("events_user_start").on(t.userId, t.startsAt)],
+);
+
+export const meetings = pgTable("meetings", {
+  id: id(),
+  userId: owner(),
+  eventId: uuid("event_id").references(() => events.id, { onDelete: "set null" }),
+  status: meetingStatus("status").notNull().default("scheduled"),
+  transcript: jsonb("transcript").$type<{ at: string; speaker: string; text: string }[]>(),
+  summary: text("summary"),
+  decisions: jsonb("decisions").$type<string[]>(),
+  risks: jsonb("risks").$type<string[]>(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const promises = pgTable(
+  "promises",
+  {
+    id: id(),
+    userId: owner(),
+    direction: promiseDirection("direction").notNull(),
+    personId: uuid("person_id").references(() => people.id, { onDelete: "set null" }),
+    text: text("text").notNull(),
+    dueAt: timestamp("due_at", { withTimezone: true }),
+    sourceType: sourceType("source_type").notNull().default("manual"),
+    sourceId: text("source_id"),
+    sourceExcerpt: text("source_excerpt"),
+    status: promiseStatus("status").notNull().default("open"),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("promises_user_status_due").on(t.userId, t.status, t.dueAt)],
+);
+
+export const approvals = pgTable(
+  "approvals",
+  {
+    id: id(),
+    userId: owner(),
+    kind: text("kind").notNull(),
+    title: text("title").notNull(),
+    detail: text("detail"),
+    /** The tool to run on approval and its arguments. */
+    action: text("action").notNull(),
+    payload: jsonb("payload").$type<Record<string, unknown>>().notNull().default({}),
+    status: approvalStatus("status").notNull().default("pending"),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    executedAt: timestamp("executed_at", { withTimezone: true }),
+    result: jsonb("result").$type<Record<string, unknown>>(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("approvals_user_status").on(t.userId, t.status)],
+);
+
+export const actionsLog = pgTable(
+  "actions_log",
+  {
+    id: id(),
+    userId: owner(),
+    actor: actor("actor").notNull(),
+    action: text("action").notNull(),
+    summary: text("summary").notNull(),
+    reason: text("reason"),
+    objectType: text("object_type"),
+    objectId: text("object_id"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("actions_log_user_created").on(t.userId, t.createdAt)],
+);
+
+export const rules = pgTable("rules", {
+  id: id(),
+  userId: owner(),
+  name: text("name").notNull(),
+  trigger: text("trigger").notNull(),
+  condition: jsonb("condition").$type<Record<string, unknown>>().notNull().default({}),
+  action: jsonb("action").$type<Record<string, unknown>>().notNull().default({}),
+  enabled: boolean("enabled").notNull().default(true),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const notes = pgTable("notes", {
+  id: id(),
+  userId: owner(),
+  subjectType: subjectType("subject_type").notNull(),
+  subjectId: uuid("subject_id").notNull(),
+  text: text("text").notNull(),
+  createdAt: createdAt(),
+});
+
+/** Embedding size matches Voyage AI's voyage-3 family (1024). Change with a migration if the model changes. */
+export const EMBEDDING_DIMENSIONS = 1024;
+
+export const memoryChunks = pgTable(
+  "memory_chunks",
+  {
+    id: id(),
+    userId: owner(),
+    text: text("text").notNull(),
+    embedding: vector("embedding", { dimensions: EMBEDDING_DIMENSIONS }),
+    sourceType: sourceType("source_type").notNull(),
+    sourceId: text("source_id").notNull(),
+    personIds: uuid("person_ids").array().notNull().default(sql`'{}'::uuid[]`),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("memory_chunks_user").on(t.userId),
+    index("memory_chunks_embedding").using("hnsw", t.embedding.op("vector_cosine_ops")),
+  ],
+);
+
+export const reminders = pgTable(
+  "reminders",
+  {
+    id: id(),
+    userId: owner(),
+    promiseId: uuid("promise_id").references(() => promises.id, { onDelete: "cascade" }),
+    text: text("text").notNull(),
+    fireAt: timestamp("fire_at", { withTimezone: true }).notNull(),
+    channel: reminderChannel("channel").notNull().default("dashboard"),
+    status: reminderStatus("status").notNull().default("scheduled"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("reminders_status_fire").on(t.status, t.fireAt)],
+);
+
+/** Tables holding one user's data. Each gets row-level security keyed on user_id. */
+export const USER_SCOPED_TABLES = [
+  "connections",
+  "organisations",
+  "people",
+  "messages",
+  "events",
+  "meetings",
+  "promises",
+  "approvals",
+  "actions_log",
+  "rules",
+  "notes",
+  "memory_chunks",
+  "reminders",
+] as const;
+
+export type User = typeof users.$inferSelect;
+export type Connection = typeof connections.$inferSelect;
+export type Approval = typeof approvals.$inferSelect;
+export type Promise_ = typeof promises.$inferSelect;
+export type Event = typeof events.$inferSelect;
+export type Message = typeof messages.$inferSelect;
+export type ActionLog = typeof actionsLog.$inferSelect;

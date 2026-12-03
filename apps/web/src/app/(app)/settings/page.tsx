@@ -1,0 +1,86 @@
+import { requireUser } from "@/lib/auth";
+import { getConnections } from "@/lib/queries";
+import { fmtDateTime } from "@/lib/time";
+import { disconnectGoogle, saveSettings } from "./actions";
+
+const NOTICES: Record<string, { text: string; bad?: boolean }> = {
+  connected: { text: "Google connected. Aide can now read your Gmail and Calendar." },
+  disconnected: { text: "Google disconnected and access revoked." },
+  saved: { text: "Settings saved." },
+  scopes: { text: "Google didn’t grant Gmail and Calendar access. Please connect again and leave both boxes ticked.", bad: true },
+  denied: { text: "Connection was cancelled.", bad: true },
+  google: { text: "Something went wrong connecting Google. Please try again.", bad: true },
+  invalid: { text: "Some settings were not valid. Nothing was saved.", bad: true },
+};
+
+const PRESETS = [
+  { id: "cautious", label: "Cautious", text: "Aide drafts everything. Nothing happens without your tap." },
+  { id: "balanced", label: "Balanced", text: "Aide declines cold sales emails and files receipts on its own; asks before anything else." },
+  { id: "handsoff", label: "Hands-off", text: "Aide also sends routine replies and accepts meetings that fit your rules." },
+] as const;
+
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const user = await requireUser();
+  const sp = await searchParams;
+  const key = sp.error ?? (sp.connected ? "connected" : sp.disconnected ? "disconnected" : sp.saved ? "saved" : undefined);
+  const notice = key ? NOTICES[key] : undefined;
+  const conns = (await getConnections(user.id)).filter((c) => c.provider === "google");
+  const active = conns.find((c) => c.status === "active");
+  return (
+    <>
+      <h1>Settings</h1>
+      {notice && (
+        <p role="status" className="s" style={{ background: notice.bad ? "#FEF2F2" : "#F0FDF4", color: notice.bad ? "#991B1B" : "#166534", padding: "10px 12px", borderRadius: 8 }}>
+          {notice.text}
+        </p>
+      )}
+
+      <section className="card">
+        <h2>Connected accounts</h2>
+        <div className="item" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
+          <div className="flex flex-col gap-0.5" style={{ flex: "1 1 260px" }}>
+            <span className="t">Google · Gmail and Calendar</span>
+            <span className="xs">
+              {active
+                ? `${active.accountEmail} · read-only · ${active.lastSyncAt ? `last synced ${fmtDateTime(active.lastSyncAt, user.timezone)}` : "first sync pending"}`
+                : "Read your email and calendar. Never sends anything without your approval."}
+            </span>
+          </div>
+          {active ? (
+            <div className="flex gap-2">
+              <a className="btn-s" href="/api/auth/google?intent=connect">Reconnect</a>
+              <form action={disconnectGoogle}>
+                <input type="hidden" name="id" value={active.id} />
+                <button className="btn-s" type="submit">Disconnect</button>
+              </form>
+            </div>
+          ) : (
+            <a className="btn-p" href="/api/auth/google?intent=connect">Connect</a>
+          )}
+        </div>
+        <span className="xs">Outlook, Zoom and WhatsApp arrive in later phases.</span>
+      </section>
+
+      <form action={saveSettings} className="card" style={{ gap: 18 }}>
+        <h2>Daily rhythm</h2>
+        <div className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fit,minmax(170px,1fr))" }}>
+          <label className="flex flex-col gap-1"><span className="xs">Time zone</span><input className="field" name="timezone" defaultValue={user.timezone} required /></label>
+          <label className="flex flex-col gap-1"><span className="xs">Morning brief</span><input className="field" type="time" name="briefTime" defaultValue={user.briefTime} required /></label>
+          <label className="flex flex-col gap-1"><span className="xs">Quiet hours from</span><input className="field" type="time" name="quietFrom" defaultValue={user.quietFrom} required /></label>
+          <label className="flex flex-col gap-1"><span className="xs">Quiet hours until</span><input className="field" type="time" name="quietTo" defaultValue={user.quietTo} required /></label>
+        </div>
+        <fieldset className="flex flex-col gap-2">
+          <legend className="t" style={{ marginBottom: 8 }}>How much Aide does on its own</legend>
+          {PRESETS.map((p) => (
+            <label key={p.id} className="item" style={{ flexDirection: "row", gap: 12, cursor: "pointer" }}>
+              <input type="radio" name="permissionPreset" value={p.id} defaultChecked={user.permissionPreset === p.id} style={{ marginTop: 3, accentColor: "var(--accent)" }} />
+              <span className="flex flex-col gap-0.5"><span className="t">{p.label}</span><span className="s">{p.text}</span></span>
+            </label>
+          ))}
+          <span className="xs">Always asks first, whatever you choose: payments, signing, sharing files outside the company, messages to the board or investors.</span>
+        </fieldset>
+        <div><button className="btn-p" type="submit">Save settings</button></div>
+      </form>
+    </>
+  );
+}
