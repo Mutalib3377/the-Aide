@@ -20,7 +20,12 @@ export const CONNECT_SCOPES = [
   "https://www.googleapis.com/auth/calendar.readonly",
 ];
 
-export type Intent = "login" | "connect";
+/** Sending is a separate, later step, so she approves it on its own screen. */
+export const SEND_SCOPES = [...CONNECT_SCOPES, "https://www.googleapis.com/auth/gmail.send"];
+
+export type Intent = "login" | "connect" | "send";
+
+export const scopesFor = (intent: Intent) => (intent === "send" ? SEND_SCOPES : intent === "connect" ? CONNECT_SCOPES : LOGIN_SCOPES);
 
 export function newOAuthState() {
   const state = randomBytes(16).toString("base64url");
@@ -34,13 +39,13 @@ export function buildAuthUrl(opts: { clientId: string; redirectUri: string; inte
     client_id: opts.clientId,
     redirect_uri: opts.redirectUri,
     response_type: "code",
-    scope: (opts.intent === "connect" ? CONNECT_SCOPES : LOGIN_SCOPES).join(" "),
+    scope: scopesFor(opts.intent).join(" "),
     state: opts.state,
     code_challenge: opts.challenge,
     code_challenge_method: "S256",
     include_granted_scopes: "true",
   });
-  if (opts.intent === "connect") {
+  if (opts.intent !== "login") {
     p.set("access_type", "offline");
     p.set("prompt", "consent"); // makes Google return a refresh token every time
   } else {

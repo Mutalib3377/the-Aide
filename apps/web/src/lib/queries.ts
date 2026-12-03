@@ -123,3 +123,42 @@ export function getPromises(userId: string) {
 export function getActivity(userId: string) {
   return withUser(appDb(), userId, (tx) => tx.select().from(actionsLog).orderBy(desc(actionsLog.createdAt)).limit(200));
 }
+
+/** Email drafts waiting for her, newest first. */
+export function getPendingApprovals(userId: string) {
+  return withUser(appDb(), userId, (tx) =>
+    tx
+      .select()
+      .from(approvals)
+      .where(eq(approvals.status, "pending"))
+      .orderBy(desc(approvals.createdAt))
+      .limit(50),
+  );
+}
+
+export function getRecentDecisions(userId: string) {
+  return withUser(appDb(), userId, (tx) =>
+    tx
+      .select()
+      .from(approvals)
+      .where(sql`${approvals.status} in ('executed', 'rejected')`)
+      .orderBy(desc(approvals.decidedAt))
+      .limit(10),
+  );
+}
+
+export function getConversations(userId: string) {
+  return withUser(appDb(), userId, (tx) =>
+    tx.select().from(schema.conversations).orderBy(desc(schema.conversations.updatedAt)).limit(30),
+  );
+}
+
+export function getConversationMessages(userId: string, conversationId: string) {
+  return withUser(appDb(), userId, (tx) =>
+    tx
+      .select({ role: schema.chatMessages.role, content: schema.chatMessages.content })
+      .from(schema.chatMessages)
+      .where(eq(schema.chatMessages.conversationId, conversationId))
+      .orderBy(asc(schema.chatMessages.position)),
+  );
+}

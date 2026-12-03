@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "exports": { ".": "./src/index.ts" },
+  "exports": {
+    ".": "./src/index.ts"
+  },
   "scripts": {
     "typecheck": "tsc -p .",
     "test": "vitest run"
@@ -13,10 +15,10 @@
     "@aide/sync": "workspace:*",
     "@anthropic-ai/sdk": "^1.17.0",
     "drizzle-orm": "^0.45.4",
-    "zod": "^4.1.0"
+    "zod": "^4.1.0",
+    "@aide/core": "workspace:*"
   },
   "devDependencies": {
-    "@aide/core": "workspace:*",
     "@types/node": "^22.10.0",
     "postgres": "^3.4.10",
     "typescript": "^5.9.3",

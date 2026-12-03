@@ -17,7 +17,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <span className="xs">Your executive PA</span>
           </div>
         </div>
-        <Nav badges={{ "/": today.pending.length, "/inbox": today.urgent.length, "/promises": today.oweCount }} />
+        <Nav badges={{ "/approvals": today.pending.length, "/inbox": today.urgent.length, "/promises": today.oweCount }} />
         <div className="card" style={{ padding: 14, gap: 8 }}>
           <span className="text-xs font-semibold text-zinc-700">Connected</span>
           {active.length ? (

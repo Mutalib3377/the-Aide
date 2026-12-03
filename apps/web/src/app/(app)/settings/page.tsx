@@ -1,3 +1,4 @@
+import { GMAIL_SEND_SCOPE } from "@aide/sync";
 import { requireUser } from "@/lib/auth";
 import { getConnections } from "@/lib/queries";
 import { fmtDateTime } from "@/lib/time";
@@ -8,7 +9,7 @@ const NOTICES: Record<string, { text: string; bad?: boolean }> = {
   disconnected: { text: "Google disconnected and access revoked." },
   saved: { text: "Settings saved." },
   sync: { text: "Sync requested. New email and events appear within a minute." },
-  scopes: { text: "Google didn’t grant Gmail and Calendar access. Please connect again and leave both boxes ticked.", bad: true },
+  scopes: { text: "Google didn’t grant everything Aide asked for. Please try again and leave all the boxes ticked.", bad: true },
   denied: { text: "Connection was cancelled.", bad: true },
   google: { text: "Something went wrong connecting Google. Please try again.", bad: true },
   invalid: { text: "Some settings were not valid. Nothing was saved.", bad: true },
@@ -27,6 +28,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const notice = key ? NOTICES[key] : undefined;
   const conns = (await getConnections(user.id)).filter((c) => c.provider === "google");
   const active = conns.find((c) => c.status === "active");
+  const canSend = Boolean(active?.scopes.includes(GMAIL_SEND_SCOPE));
   const broken = !active ? conns.find((c) => c.status === "error") : undefined;
   const syncState = !active
     ? null
@@ -53,7 +55,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <span className="t">Google · Gmail and Calendar</span>
             <span className="xs">
               {active
-                ? `${active.accountEmail} · read-only · ${syncState}`
+                ? `${active.accountEmail} · ${canSend ? "read and send (with your approval)" : "read-only"} · ${syncState}`
                 : broken
                   ? `${broken.accountEmail} · access expired`
                   : "Read your email and calendar. Never sends anything without your approval."}
@@ -78,6 +80,15 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <a className="btn-p" href="/api/auth/google?intent=connect">{broken ? "Reconnect" : "Connect"}</a>
           )}
         </div>
+        {active && !canSend && (
+          <div className="item" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12, borderColor: "#C7D2FE", background: "#F5F5FF" }}>
+            <div className="flex flex-col gap-0.5" style={{ flex: "1 1 260px" }}>
+              <span className="t">Let Aide send email you approve</span>
+              <span className="xs">Aide drafts replies for you. To send one after you press Send, Google needs to give Aide permission to send from {active.accountEmail}. Aide never sends without your approval.</span>
+            </div>
+            <a className="btn-p" href="/api/auth/google?intent=send">Allow sending</a>
+          </div>
+        )}
         <span className="xs">Outlook, Zoom and WhatsApp arrive in later phases.</span>
       </section>
 

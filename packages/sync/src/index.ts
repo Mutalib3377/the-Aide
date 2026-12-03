@@ -5,3 +5,4 @@ export * from "./google-api";
 export * from "./people";
 export * from "./sync-google";
 export * from "./tokens";
+export * from "./send";

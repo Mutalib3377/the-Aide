@@ -41,17 +41,17 @@ export default async function TodayPage() {
         <section className="card">
           <div className="head">
             <h2>Needs you</h2>
-            <span className="pill" style={{ background: "#FFF7ED", color: "#9A3412" }}>{t.pending.length} waiting</span>
+            <Link className="btn-s" href="/approvals">{t.pending.length ? `Review ${t.pending.length}` : "Approvals"}</Link>
           </div>
           {t.pending.length === 0 ? (
             <p className="empty">All clear. Nothing needs your approval.</p>
           ) : (
             t.pending.map((a) => (
-              <div key={a.id} className="item">
-                <span className="kind">{a.kind}</span>
+              <Link key={a.id} href={`/approvals#${a.id}`} className="item" style={{ textDecoration: "none", color: "inherit" }}>
+                <span className="kind">{a.kind === "email_reply" ? "Reply draft" : a.kind === "email_new" ? "Email draft" : a.kind}</span>
                 <span className="t">{a.title}</span>
                 {a.detail && <span className="s">{a.detail}</span>}
-              </div>
+              </Link>
             ))
           )}
         </section>

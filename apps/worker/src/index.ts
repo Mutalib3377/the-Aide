@@ -2,14 +2,15 @@ import { z } from "zod";
 import { parseKey } from "@aide/core";
 import { createDb } from "@aide/db";
 import { dueGoogleConnections, syncGoogleConnection } from "@aide/sync";
-import { createClaudeLlm, createVoyageEmbedder, dueThinkUsers, thinkForUser } from "@aide/ai";
+import { createClaudeLlm, createVoyageEmbedder, draftReplies, dueDraftUsers, dueThinkUsers, thinkForUser } from "@aide/ai";
 
 /**
  * Background worker. Every TICK_SECONDS it finds Google connections that are due
  * (never synced, "Sync now" pressed, or not synced for SYNC_EVERY_MINUTES) and syncs them.
  * Several workers can run at once: each connection is claimed before it is synced.
- * After syncing, it sorts new email with Claude (triage, promises, memory) when
- * ANTHROPIC_API_KEY is set. VOYAGE_API_KEY is optional and adds vector memory search.
+ * After syncing, it sorts new email with Claude (triage, promises, memory) and drafts
+ * replies to urgent and waiting email for her approval, when ANTHROPIC_API_KEY is set.
+ * Nothing is ever sent from here: sending happens only when she approves in the dashboard. VOYAGE_API_KEY is optional and adds vector memory search.
  * `--once` runs a single pass and exits (handy locally and for cron-style hosting).
  */
 const env = z
@@ -67,13 +68,17 @@ async function tick() {
 }
 
 async function think() {
-  for (const userId of await dueThinkUsers(system.db)) {
+  const users = new Set([...(await dueThinkUsers(system.db)), ...(await dueDraftUsers(system.db))]);
+  for (const userId of users) {
     const started = Date.now();
     try {
       const s = await thinkForUser(userId, thinkDeps!);
-      if (s && (s.sorted || s.autoFiled || s.failed)) log(s.errors.length ? "triage had errors" : "triage done", { ...s, ms: Date.now() - started });
+      if (!s) continue; // another worker has this user
+      if (s.sorted || s.autoFiled || s.failed) log(s.errors.length ? "triage had errors" : "triage done", { ...s, ms: Date.now() - started });
+      const d = await draftReplies(userId, thinkDeps!);
+      if (d.drafted || d.skipped || d.errors.length) log(d.errors.length ? "drafting had errors" : "drafts ready", { userId, ...d });
     } catch (e) {
-      log("triage crashed", { userId, error: e instanceof Error ? e.message : String(e) });
+      log("think crashed", { userId, error: e instanceof Error ? e.message : String(e) });
     }
   }
 }

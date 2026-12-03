@@ -20,6 +20,9 @@ export type StructuredRequest<T extends z.ZodType> = {
   effort?: "low" | "medium" | "high";
 };
 
+/** Beta flag for server-side refusal fallbacks (used with the main model). */
+export const FALLBACK_BETA = "server-side-fallback-2026-07-01";
+
 /** What the rest of Aide needs from a language model: a prompt in, typed JSON out. Tests swap in a fake. */
 export interface Llm {
   structured<T extends z.ZodType>(req: StructuredRequest<T>): Promise<z.infer<T>>;
@@ -44,13 +47,19 @@ export function createClaudeLlm(opts: { apiKey?: string; client?: Anthropic } = 
   const client = opts.client ?? new Anthropic(opts.apiKey ? { apiKey: opts.apiKey } : {});
   return {
     async structured(req) {
-      const res = await client.messages.parse({
+      const params = {
         model: req.model,
         max_tokens: req.maxTokens,
-        system: [{ type: "text", text: req.system, cache_control: { type: "ephemeral" } }],
-        messages: [{ role: "user", content: req.user }],
+        system: [{ type: "text" as const, text: req.system, cache_control: { type: "ephemeral" as const } }],
+        messages: [{ role: "user" as const, content: req.user }],
         output_config: { format: zodOutputFormat(req.schema), effort: req.effort ?? "low" },
-      });
+      };
+      // The main model gets server-side fallbacks: if it declines, the API re-runs the
+      // request on a fallback model chosen for the refusal category, inside the same call.
+      const res =
+        req.model === MODELS.main
+          ? await client.beta.messages.parse({ ...params, betas: [FALLBACK_BETA], fallbacks: "default" })
+          : await client.messages.parse(params);
       if (res.stop_reason === "refusal") throw new LlmRefused(res.stop_details?.category ?? null);
       if (res.stop_reason === "max_tokens") throw new LlmBadOutput("Answer was cut off (max_tokens)");
       if (res.parsed_output == null) throw new LlmBadOutput("Answer did not match the expected shape");

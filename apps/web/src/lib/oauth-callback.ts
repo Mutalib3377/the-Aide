@@ -1,7 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { encryptSecret } from "@aide/core";
 import { logAction, schema, withUser, type Db } from "@aide/db";
-import { exchangeCode, fetchProfile, missingScopes, type Intent } from "./google";
+import { exchangeCode, fetchProfile, missingScopes, scopesFor, type Intent } from "./google";
 
 export type CallbackDeps = {
   appDb: Db;
@@ -46,10 +46,10 @@ export async function handleGoogleCallback(
     return { ok: true, userId, redirectTo: "/" };
   }
 
-  // connect
+  // connect, or send (connect plus permission to send email)
   if (!input.sessionUserId) return { ok: false, reason: "not_signed_in", redirectTo: "/login?error=signin_first" };
   const userId = input.sessionUserId;
-  const missing = missingScopes(tokens.scope);
+  const missing = missingScopes(tokens.scope, scopesFor(input.intent));
   if (missing.length) return { ok: false, reason: "missing_scopes", redirectTo: "/settings?error=scopes" };
 
   const accountEmail = profile.email.toLowerCase();

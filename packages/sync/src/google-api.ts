@@ -12,7 +12,14 @@ export class GoogleApiError extends Error {
   }
 }
 
-export type GoogleApi = { get<T>(url: string): Promise<T> };
+export type GoogleApi = {
+  get<T>(url: string): Promise<T>;
+  /**
+   * POST JSON. Server errors are not retried: a send that failed halfway might
+   * still have gone out, and sending an email twice is worse than reporting a failure.
+   */
+  post<T>(url: string, body: unknown): Promise<T>;
+};
 
 export function createGoogleApi(opts: {
   getToken: (forceRefresh?: boolean) => Promise<string>;
@@ -23,25 +30,30 @@ export function createGoogleApi(opts: {
   const f = opts.fetchImpl ?? fetch;
   const sleep = opts.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
   const maxRetries = opts.maxRetries ?? 4;
-  return {
-    async get<T>(url: string): Promise<T> {
-      let refreshed = false;
-      for (let attempt = 0; ; attempt++) {
-        const token = await opts.getToken(false);
-        const res = await f(url, { headers: { authorization: `Bearer ${token}`, accept: "application/json" } });
-        if (res.ok) return (await res.json()) as T;
-        if (res.status === 401 && !refreshed) {
-          refreshed = true;
-          await opts.getToken(true);
-          continue;
-        }
-        if ((res.status === 429 || res.status >= 500) && attempt < maxRetries) {
-          await sleep(Math.min(500 * 2 ** attempt, 8000) + Math.floor(Math.random() * 250));
-          continue;
-        }
-        throw new GoogleApiError(res.status, url, await res.text().catch(() => ""));
+  async function request<T>(method: "GET" | "POST", url: string, body?: unknown): Promise<T> {
+    let refreshed = false;
+    for (let attempt = 0; ; attempt++) {
+      const token = await opts.getToken(false);
+      const headers: Record<string, string> = { authorization: `Bearer ${token}`, accept: "application/json" };
+      if (body !== undefined) headers["content-type"] = "application/json";
+      const res = await f(url, { method, headers, ...(body !== undefined ? { body: JSON.stringify(body) } : {}) });
+      if (res.ok) return (await res.json()) as T;
+      if (res.status === 401 && !refreshed) {
+        refreshed = true;
+        await opts.getToken(true);
+        continue;
       }
-    },
+      const retryable = res.status === 429 || (method === "GET" && res.status >= 500);
+      if (retryable && attempt < maxRetries) {
+        await sleep(Math.min(500 * 2 ** attempt, 8000) + Math.floor(Math.random() * 250));
+        continue;
+      }
+      throw new GoogleApiError(res.status, url, await res.text().catch(() => ""));
+    }
+  }
+  return {
+    get: <T>(url: string) => request<T>("GET", url),
+    post: <T>(url: string, body: unknown) => request<T>("POST", url, body),
   };
 }
 

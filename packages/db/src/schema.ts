@@ -228,12 +228,17 @@ export const approvals = pgTable(
     action: text("action").notNull(),
     payload: jsonb("payload").$type<Record<string, unknown>>().notNull().default({}),
     status: approvalStatus("status").notNull().default("pending"),
+    /** What prompted it, e.g. the email a reply draft answers. One open approval per source. */
+    sourceId: text("source_id"),
     decidedAt: timestamp("decided_at", { withTimezone: true }),
     executedAt: timestamp("executed_at", { withTimezone: true }),
     result: jsonb("result").$type<Record<string, unknown>>(),
     createdAt: createdAt(),
   },
-  (t) => [index("approvals_user_status").on(t.userId, t.status)],
+  (t) => [
+    index("approvals_user_status").on(t.userId, t.status),
+    uniqueIndex("approvals_user_kind_source").on(t.userId, t.kind, t.sourceId).where(sql`${t.sourceId} is not null`),
+  ],
 );
 
 export const actionsLog = pgTable(
@@ -310,6 +315,39 @@ export const reminders = pgTable(
   (t) => [index("reminders_status_fire").on(t.status, t.fireAt)],
 );
 
+/** A chat with Aide. */
+export const conversations = pgTable(
+  "conversations",
+  {
+    id: id(),
+    userId: owner(),
+    title: text("title").notNull().default("New chat"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("conversations_user_updated").on(t.userId, t.updatedAt)],
+);
+
+/**
+ * One turn of a chat, stored exactly as sent to or received from the model
+ * (text, tool calls, tool results, thinking), so the history can be replayed unchanged.
+ */
+export const chatMessages = pgTable(
+  "chat_messages",
+  {
+    id: id(),
+    userId: owner(),
+    conversationId: uuid("conversation_id")
+      .notNull()
+      .references(() => conversations.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+    role: text("role").$type<"user" | "assistant">().notNull(),
+    content: jsonb("content").$type<unknown[]>().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("chat_messages_conversation_position").on(t.conversationId, t.position)],
+);
+
 /** Tables holding one user's data. Each gets row-level security keyed on user_id. */
 export const USER_SCOPED_TABLES = [
   "connections",
@@ -325,9 +363,13 @@ export const USER_SCOPED_TABLES = [
   "notes",
   "memory_chunks",
   "reminders",
+  "conversations",
+  "chat_messages",
 ] as const;
 
 export type User = typeof users.$inferSelect;
+export type Conversation = typeof conversations.$inferSelect;
+export type ChatMessage = typeof chatMessages.$inferSelect;
 export type Connection = typeof connections.$inferSelect;
 export type Approval = typeof approvals.$inferSelect;
 export type Promise_ = typeof promises.$inferSelect;

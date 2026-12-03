@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createHash } from "node:crypto";
-import { buildAuthUrl, CONNECT_SCOPES, missingScopes, newOAuthState } from "../src/lib/google";
+import { buildAuthUrl, CONNECT_SCOPES, missingScopes, newOAuthState, SEND_SCOPES } from "../src/lib/google";
 
 describe("Google OAuth URL", () => {
   it("asks only for identity when signing in", () => {
@@ -25,5 +25,18 @@ describe("Google OAuth URL", () => {
   it("spots scopes the user unticked", () => {
     expect(missingScopes(CONNECT_SCOPES.join(" "))).toEqual([]);
     expect(missingScopes("openid email https://www.googleapis.com/auth/gmail.readonly")).toEqual(["https://www.googleapis.com/auth/calendar.readonly"]);
+  });
+});
+
+describe("send permission", () => {
+  it("asks for gmail.send separately, with offline access, and checks it was granted", () => {
+    const url = new URL(buildAuthUrl({ clientId: "c", redirectUri: "http://x/cb", intent: "send", state: "s", challenge: "ch" }));
+    expect(url.searchParams.get("scope")).toContain("https://www.googleapis.com/auth/gmail.send");
+    expect(url.searchParams.get("access_type")).toBe("offline");
+    const connect = new URL(buildAuthUrl({ clientId: "c", redirectUri: "http://x/cb", intent: "connect", state: "s", challenge: "ch" }));
+    expect(connect.searchParams.get("scope")).not.toContain("gmail.send");
+    const readOnly = CONNECT_SCOPES.join(" ");
+    expect(missingScopes(readOnly, SEND_SCOPES)).toEqual(["https://www.googleapis.com/auth/gmail.send"]);
+    expect(missingScopes(SEND_SCOPES.join(" "), SEND_SCOPES)).toEqual([]);
   });
 });

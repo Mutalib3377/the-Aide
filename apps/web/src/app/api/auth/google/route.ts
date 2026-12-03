@@ -4,10 +4,11 @@ import { env } from "@/lib/env";
 
 const OAUTH_COOKIE = "aide_oauth";
 
-/** Starts Google OAuth. ?intent=login (default) or ?intent=connect */
+/** Starts Google OAuth. ?intent=login (default), ?intent=connect (read mail and calendar) or ?intent=send (also send email) */
 export async function GET(req: NextRequest) {
   const e = env();
-  const intent: Intent = req.nextUrl.searchParams.get("intent") === "connect" ? "connect" : "login";
+  const asked = req.nextUrl.searchParams.get("intent");
+  const intent: Intent = asked === "connect" || asked === "send" ? asked : "login";
   const { state, verifier, challenge } = newOAuthState();
   const url = buildAuthUrl({ clientId: e.GOOGLE_CLIENT_ID, redirectUri: `${e.APP_URL}/api/auth/google/callback`, intent, state, challenge });
   const res = NextResponse.redirect(url);

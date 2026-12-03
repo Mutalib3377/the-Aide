@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const config: NextConfig = {
-  transpilePackages: ["@aide/core", "@aide/db"],
+  transpilePackages: ["@aide/ai", "@aide/core", "@aide/db", "@aide/sync"],
   serverExternalPackages: ["postgres"],
   poweredByHeader: false,
 };

@@ -9,6 +9,9 @@ const schema = z.object({
   TOKEN_ENCRYPTION_KEY: z.string().min(1),
   GOOGLE_CLIENT_ID: z.string().min(1),
   GOOGLE_CLIENT_SECRET: z.string().min(1),
+  /** Needed for chat. Without it the chat page explains how to turn it on. */
+  ANTHROPIC_API_KEY: z.string().min(1).optional(),
+  VOYAGE_API_KEY: z.string().min(1).optional(),
 });
 
 export type Env = z.infer<typeof schema>;

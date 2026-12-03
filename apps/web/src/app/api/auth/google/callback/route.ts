@@ -1,3 +1,4 @@
+import type { Intent } from "@/lib/google";
 import { NextResponse, type NextRequest } from "next/server";
 import { parseKey } from "@aide/core";
 import { appDb, systemDb } from "@/lib/db";
@@ -10,14 +11,14 @@ export async function GET(req: NextRequest) {
   const back = (path: string) => NextResponse.redirect(new URL(path, e.APP_URL));
   const params = req.nextUrl.searchParams;
   const raw = req.cookies.get("aide_oauth")?.value;
-  let saved: { state: string; verifier: string; intent: "login" | "connect" } | null = null;
+  let saved: { state: string; verifier: string; intent: Intent } | null = null;
   try {
     saved = raw ? JSON.parse(raw) : null;
   } catch {
     saved = null;
   }
 
-  if (params.get("error")) return back(saved?.intent === "connect" ? "/settings?error=denied" : "/login?error=denied");
+  if (params.get("error")) return back(saved && saved.intent !== "login" ? "/settings?error=denied" : "/login?error=denied");
   const code = params.get("code");
   if (!saved || !code || params.get("state") !== saved.state) return back("/login?error=state");
 
@@ -42,6 +43,6 @@ export async function GET(req: NextRequest) {
     return res;
   } catch (err) {
     console.error("Google callback failed", err);
-    return back(saved.intent === "connect" ? "/settings?error=google" : "/login?error=google");
+    return back(saved.intent !== "login" ? "/settings?error=google" : "/login?error=google");
   }
 }

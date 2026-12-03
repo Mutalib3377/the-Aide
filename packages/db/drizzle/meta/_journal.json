@@ -43,6 +43,13 @@
       "when": 1796336408371,
       "tag": "0005_think_state",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796336885934,
+      "tag": "0006_chat_and_approvals",
+      "breakpoints": true
     }
   ]
 }
