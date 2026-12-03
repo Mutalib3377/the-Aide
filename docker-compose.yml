@@ -1,0 +1,58 @@
+# Everything on one machine: Postgres (with pgvector), migrations, the web app and the worker.
+#   cp .env.example .env    # fill in the secrets, see docs/deploy.md
+#   docker compose up -d --build
+# Put a TLS proxy (Caddy, nginx, or your host's load balancer) in front of port 3000 for HTTPS.
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: aide
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      AIDE_APP_PASSWORD: ${AIDE_APP_PASSWORD:?set AIDE_APP_PASSWORD in .env}
+    volumes:
+      - db:/var/lib/postgresql/data
+      - ./deploy/init-db.sh:/docker-entrypoint-initdb.d/init-db.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d aide"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  migrate:
+    build: .
+    image: aide
+    command: ["pnpm", "db:migrate"]
+    env_file: .env
+    environment: &db
+      DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD}@db:5432/aide
+      DATABASE_APP_URL: postgres://aide_app:${AIDE_APP_PASSWORD}@db:5432/aide
+    depends_on:
+      db: { condition: service_healthy }
+    restart: "no"
+
+  web:
+    image: aide
+    restart: unless-stopped
+    env_file: .env
+    environment: *db
+    ports: ["3000:3000"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  worker:
+    image: aide
+    restart: unless-stopped
+    # Run tsx directly (not through pnpm) so the stop signal reaches the worker and it exits cleanly.
+    command: ["apps/worker/node_modules/.bin/tsx", "apps/worker/src/index.ts"]
+    init: true
+    stop_grace_period: 30s
+    env_file: .env
+    environment: *db
+    healthcheck: { disable: true }
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+volumes:
+  db:

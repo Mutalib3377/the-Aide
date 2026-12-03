@@ -3,7 +3,7 @@
 An AI executive assistant: email, calendar, promises and approvals in one dashboard.
 See `docs/README.md` for the full project documentation.
 
-## Status: Phase 1, Sprint 5 done (remind)
+## Status: Phase 1 complete (Sprint 6 done: harden)
 
 Sprint 1 (foundations):
 - Monorepo (pnpm): web app, database package, core package
@@ -66,10 +66,27 @@ Sprint 5 (remind):
   has Aide write the email in her voice. Follow-ups go in the original thread. The draft waits on Approvals like every other email.
 - The worker plans reminders and briefs about once a minute for every user.
 
-Next: Sprint 6 (harden): security review, Google verification, monitoring, deployment.
+Sprint 6 (harden):
+- **Prompt-injection defences, with tests** (`packages/ai/test/injection.test.ts`): email text can't break out of its `<email>` block
+  (wrapper tags and control characters are neutralised); the chat agent has no send, forward or delete tool; a draft to an address she
+  has never emailed is flagged in red on Approvals; reply drafts only ever go to the original sender; other users' email can't be read even by id.
+- **Evals** for sorting and reply drafts (`packages/ai/evals`): 21 labelled emails (including 3 injection attempts) and 7 draft cases with
+  plain pass/fail checks. They use the exact production requests. `pnpm --filter @aide/ai eval` (needs `ANTHROPIC_API_KEY`, costs a little).
+  Writes a report you can read and exits non-zero below the pass mark (sorting 90%, injection 100%, drafts 85%).
+- **Monitoring**: errors from the web app and worker are logged as JSON and, with `ALERT_WEBHOOK_URL`, posted to Slack/Discord
+  (throttled, addresses masked). `/api/health` (and `?strict=1`) for uptime monitors; the worker checks in every tick.
+  Settings tells her if background updates have stopped.
+- **Security**: CSP and security headers, HSTS in production; chat limited to 30 turns per 10 minutes per user.
+- **Her data**: "Download my data" (JSON, no tokens) and "Delete my account" (revokes Google, deletes every row) in Settings.
+  Public `/privacy` (with Google's Limited Use statement) and `/terms` pages.
+- **Deployment**: one Docker image and `docker-compose.yml` (Postgres + migrations + web + worker), tested end to end. See `docs/deploy.md`.
+- **Google verification**: scope justifications, consent screen, demo video and security assessment prep in `docs/google-verification.md`.
+- **First real user**: runbook in `docs/first-user.md`.
 
-Not yet: Gmail and Calendar push notifications (instant updates instead of every 2 minutes). They need a public HTTPS URL
-and a Google Cloud Pub/Sub topic, so they come with the first deployment.
+Next: Phase 2 (see the project documentation).
+
+Not yet: Gmail and Calendar push notifications (instant updates instead of every 2 minutes). They need the deployed HTTPS URL
+and a Google Cloud Pub/Sub topic, so they come once Aide is deployed.
 
 ## Layout
 
@@ -80,7 +97,8 @@ packages/db      Schema, migrations, row-level security, withUser()
 packages/core    Token encryption, permission rules
 packages/sync    Gmail, Calendar and people sync
 packages/ai      Claude client, triage, promises, memory, reply drafts, chat agent and tools, approvals, reminders, morning brief
-docs/            Documentation links
+docs/            Deploy guide, Google verification, first-user runbook
+deploy/          Docker Compose database init
 ```
 
 ## Run it locally
@@ -111,7 +129,7 @@ You need Node 22, pnpm 10 and Postgres 16 with the pgvector extension.
 5. Put the client ID and secret in `apps/web/.env.local`.
 
 Before more than 100 people can connect Gmail, Google requires app verification and a security assessment
-for restricted scopes. Start that process early (planned for Sprint 6).
+for restricted scopes. Checklist: `docs/google-verification.md`. Until then, access expires every 7 days for test users.
 
 ## Tests
 
@@ -122,8 +140,16 @@ pnpm test        # database tests run when TEST_DATABASE_URL and TEST_DATABASE_A
 
 Database tests wipe the database they are given. Point them at a throwaway database such as `aide_test`.
 
+Quality evals (real API calls): `pnpm --filter @aide/ai eval` or `... eval triage` / `... eval drafts --runs 3`.
+
+## Deploy
+
+`docker compose up -d --build` after filling in `.env`. Full guide, monitoring and backups: `docs/deploy.md`.
+
 ## Security notes
 
 - The app reads user data only through `withUser()` on the restricted `aide_app` connection, so row-level security applies to every query.
 - The owner connection (`DATABASE_URL`) is used only for migrations and sign-in.
 - OAuth tokens are encrypted with AES-256-GCM (`TOKEN_ENCRYPTION_KEY`) and never sent to the browser.
+- Email content is untrusted: it is fenced and neutralised in every prompt, the model can only draft (never send), and every email needs her approval.
+- Security headers (CSP, frame-ancestors none, HSTS) are set in `apps/web/next.config.ts`.

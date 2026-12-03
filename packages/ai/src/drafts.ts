@@ -4,6 +4,7 @@ import { schema, withUser, type Db } from "@aide/db";
 import { proposeEmail } from "./approvals";
 import { MODELS, type Llm } from "./llm";
 import { textArray } from "./sql";
+import { asData } from "./untrusted";
 import { trimBody } from "./triage";
 
 export const DraftOutput = z.object({
@@ -39,6 +40,23 @@ export async function dueDraftUsers(systemDb: Db, now = new Date(), lookbackDays
       ),
     );
   return rows.map((r) => r.id);
+}
+
+/** One email of a thread as the drafting prompt shows it. */
+export function fenceEmail(e: { from: string; date: string; subject: string | null; body: string }): string {
+  return `<email>\nFrom: ${asData(e.from)}\nDate: ${e.date}\nSubject: ${asData(e.subject)}\n\n${asData(trimBody(e.body))}\n</email>`;
+}
+
+/** The exact request used to draft a reply (the evals use it too). `history` is already fenced in <email> blocks. */
+export function draftRequest(p: { name: string; today: string; voice: string; history: string; replyTo: string }) {
+  return {
+    model: MODELS.main,
+    system: DRAFT_SYSTEM,
+    user: `Her name: ${p.name}\nToday: ${p.today}\n\nHow she writes:\n${p.voice}\n\nThe thread (oldest first). Draft her reply to the last email from ${asData(p.replyTo)}:\n\n${p.history}`,
+    schema: DraftOutput,
+    maxTokens: 16000,
+    effort: "medium" as const,
+  };
 }
 
 export type DraftDeps = { appDb: Db; llm: Llm; now?: () => Date; maxPerRun?: number; lookbackDays?: number };
@@ -89,7 +107,7 @@ export async function draftReplies(userId: string, deps: DraftDeps): Promise<Dra
   if (!user || !candidates.length) return out;
 
   const voice = samples.length
-    ? samples.map((s, i) => `<example ${i + 1}>\nSubject: ${s.subject ?? ""}\n${trimBody(s.body ?? "").slice(0, 800)}\n</example>`).join("\n\n")
+    ? samples.map((s, i) => `<example ${i + 1}>\nSubject: ${asData(s.subject)}\n${asData(trimBody(s.body ?? "").slice(0, 800))}\n</example>`).join("\n\n")
     : "(No sent email yet.)";
 
   for (const msg of candidates) {
@@ -102,16 +120,9 @@ export async function draftReplies(userId: string, deps: DraftDeps): Promise<Dra
         : [msg];
       const history = thread
         .reverse()
-        .map((t) => `<email>\nFrom: ${t.isFromUser ? `${user.name ?? "Her"} (her)` : (t.fromName ?? t.fromAddress)}\nDate: ${t.receivedAt.toISOString().slice(0, 16).replace("T", " ")} UTC\nSubject: ${t.subject ?? ""}\n\n${trimBody(t.bodyText ?? t.snippet ?? "")}\n</email>`)
+        .map((t) => fenceEmail({ from: t.isFromUser ? `${user.name ?? "Her"} (her)` : (t.fromName ?? t.fromAddress ?? ""), date: `${t.receivedAt.toISOString().slice(0, 16).replace("T", " ")} UTC`, subject: t.subject, body: t.bodyText ?? t.snippet ?? "" }))
         .join("\n\n");
-      const draft = await deps.llm.structured({
-        model: MODELS.main,
-        system: DRAFT_SYSTEM,
-        user: `Her name: ${user.name ?? user.email}\nToday: ${now.toISOString().slice(0, 10)}\n\nHow she writes:\n${voice}\n\nThe thread (oldest first). Draft her reply to the last email from ${msg.fromName ?? msg.fromAddress}:\n\n${history}`,
-        schema: DraftOutput,
-        maxTokens: 16000,
-        effort: "medium",
-      });
+      const draft = await deps.llm.structured(draftRequest({ name: user.name ?? user.email, today: now.toISOString().slice(0, 10), voice, history, replyTo: msg.fromName ?? msg.fromAddress ?? "" }));
       const subject = /^re:/i.test(msg.subject ?? "") ? msg.subject! : `Re: ${msg.subject ?? ""}`.trim();
       await withUser(deps.appDb, userId, async (tx) => {
         if (!draft.should_draft || !draft.body.trim()) {
@@ -187,13 +198,13 @@ export async function draftNudge(userId: string, reminderId: string, deps: { app
 
   const context = [
     `Kind: ${r.kind}`,
-    `Reminder: ${r.text}`,
-    person ? `Person: ${person.name} <${to}>` : `Recipient: ${to}`,
-    promise ? `Promise: ${promise.text}${promise.sourceExcerpt ? ` (their words: "${promise.sourceExcerpt}")` : ""}` : "",
+    `Reminder: ${asData(r.text)}`,
+    person ? `Person: ${asData(person.name)} (${asData(to)})` : `Recipient: ${asData(to)}`,
+    promise ? `Promise: ${asData(promise.text)}${promise.sourceExcerpt ? ` (their words: "${asData(promise.sourceExcerpt)}")` : ""}` : "",
     "Recent emails between them (newest first):",
-    ...recent.map((e) => `<email>\nFrom: ${e.isFromUser ? "her" : (e.fromName ?? e.fromAddress)}\nDate: ${e.receivedAt.toISOString().slice(0, 10)}\nSubject: ${e.subject ?? ""}\n\n${trimBody(e.bodyText ?? e.snippet ?? "").slice(0, 1200)}\n</email>`),
+    ...recent.map((e) => `<email>\nFrom: ${e.isFromUser ? "her" : asData(e.fromName ?? e.fromAddress)}\nDate: ${e.receivedAt.toISOString().slice(0, 10)}\nSubject: ${asData(e.subject)}\n\n${asData(trimBody(e.bodyText ?? e.snippet ?? "").slice(0, 1200))}\n</email>`),
     "How she writes:",
-    ...samples.map((s) => `<example>${trimBody(s.body ?? "").slice(0, 600)}</example>`),
+    ...samples.map((s) => `<example>${asData(trimBody(s.body ?? "").slice(0, 600))}</example>`),
   ]
     .filter(Boolean)
     .join("\n\n");

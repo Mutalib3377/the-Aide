@@ -379,6 +379,15 @@ export const chatMessages = pgTable(
 );
 
 /** Tables holding one user's data. Each gets row-level security keyed on user_id. */
+/** One row per running worker, updated every tick. System-only: the app role can't read it. */
+export const workerHeartbeats = pgTable("worker_heartbeats", {
+  id: text("id").primaryKey(),
+  startedAt: timestamp("started_at", { withTimezone: true }).notNull(),
+  lastTickAt: timestamp("last_tick_at", { withTimezone: true }).notNull(),
+  lastError: text("last_error"),
+  lastErrorAt: timestamp("last_error_at", { withTimezone: true }),
+});
+
 export const USER_SCOPED_TABLES = [
   "connections",
   "organisations",

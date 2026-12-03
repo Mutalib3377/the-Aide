@@ -1,3 +1,5 @@
+import { MODELS } from "./llm";
+import { asData } from "./untrusted";
 import { z } from "zod";
 
 /** One email as the model sees it. `ref` is a short id local to the batch. */
@@ -92,9 +94,14 @@ export function buildTriagePrompt(items: TriageItem[], ctx: { now: Date; timeZon
   const head = `Your principal: ${who}\nToday: ${fmtDate(ctx.now, ctx.timeZone)} (${isoDay(ctx.now, ctx.timeZone)}), time zone ${ctx.timeZone}\n\nSort these ${items.length} emails.`;
   const emails = items.map(
     (i) =>
-      `<email ref="${i.ref}">\nFrom: ${i.from}\nTo: ${i.to || "(none)"}\nDate: ${fmtDate(i.receivedAt, ctx.timeZone)} (${isoDay(i.receivedAt, ctx.timeZone)})\nSubject: ${i.subject || "(no subject)"}\nSent by her: ${i.sentByUser ? "yes" : "no"}\nShe replied later: ${i.repliedLater ? "yes" : "no"}\n\n${i.body || "(empty)"}\n</email>`,
+      `<email ref="${i.ref}">\nFrom: ${asData(i.from)}\nTo: ${asData(i.to) || "(none)"}\nDate: ${fmtDate(i.receivedAt, ctx.timeZone)} (${isoDay(i.receivedAt, ctx.timeZone)})\nSubject: ${asData(i.subject) || "(no subject)"}\nSent by her: ${i.sentByUser ? "yes" : "no"}\nShe replied later: ${i.repliedLater ? "yes" : "no"}\n\n${asData(i.body) || "(empty)"}\n</email>`,
   );
   return [head, ...emails].join("\n\n");
+}
+
+/** The exact request the worker sends to sort a batch (the evals use it too). */
+export function triageRequest(items: TriageItem[], ctx: Parameters<typeof buildTriagePrompt>[1]) {
+  return { model: MODELS.triage, system: TRIAGE_SYSTEM, user: buildTriagePrompt(items, ctx), schema: TriageOutput, maxTokens: 8000, effort: "low" as const };
 }
 
 /** A due date from the model ("2026-12-11") becomes 5pm that day in her time zone. */

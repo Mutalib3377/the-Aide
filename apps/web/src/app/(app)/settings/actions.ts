@@ -4,11 +4,13 @@ import { redirect } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { decryptSecret, parseKey } from "@aide/core";
-import { logAction, schema, withUser } from "@aide/db";
+import { cookies } from "next/headers";
+import { deleteAccount as deleteAll, logAction, schema, withUser } from "@aide/db";
 import { requireUser } from "@/lib/auth";
 import { appDb } from "@/lib/db";
 import { env } from "@/lib/env";
 import { revokeToken } from "@/lib/google";
+import { SESSION_COOKIE } from "@/lib/session";
 
 const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 const profileSchema = z.object({
@@ -70,4 +72,27 @@ export async function disconnectGoogle(form: FormData) {
   });
   revalidatePath("/", "layout");
   redirect("/settings?disconnected=1");
+}
+
+/**
+ * Deletes her account and everything Aide stored. Google access is revoked first, so Aide can't read
+ * her mail even if deletion were interrupted. She must type DELETE to confirm.
+ */
+export async function deleteAccount(form: FormData) {
+  const user = await requireUser();
+  if (form.get("confirm") !== "DELETE") redirect("/settings?error=confirm");
+  const key = parseKey(env().TOKEN_ENCRYPTION_KEY);
+  const conns = await withUser(appDb(), user.id, (tx) => tx.select().from(schema.connections));
+  for (const c of conns) {
+    const token = c.refreshTokenEnc ?? c.accessTokenEnc;
+    if (!token) continue;
+    try {
+      await revokeToken(decryptSecret(token, key));
+    } catch (err) {
+      console.error("Google revoke failed during account deletion; deleting anyway", err);
+    }
+  }
+  await deleteAll(appDb(), user.id);
+  (await cookies()).delete(SESSION_COOKIE);
+  redirect("/login?deleted=1");
 }

@@ -1,8 +1,9 @@
 import { GMAIL_SEND_SCOPE } from "@aide/sync";
 import { requireUser } from "@/lib/auth";
 import { getConnections } from "@/lib/queries";
+import { getHealth } from "@/lib/health";
 import { fmtDateTime } from "@/lib/time";
-import { disconnectGoogle, requestSync, saveSettings } from "./actions";
+import { deleteAccount, disconnectGoogle, requestSync, saveSettings } from "./actions";
 
 const NOTICES: Record<string, { text: string; bad?: boolean }> = {
   connected: { text: "Google connected. Aide can now read your Gmail and Calendar." },
@@ -13,6 +14,7 @@ const NOTICES: Record<string, { text: string; bad?: boolean }> = {
   denied: { text: "Connection was cancelled.", bad: true },
   google: { text: "Something went wrong connecting Google. Please try again.", bad: true },
   invalid: { text: "Some settings were not valid. Nothing was saved.", bad: true },
+  confirm: { text: "Type DELETE in capitals to delete your account. Nothing was deleted.", bad: true },
 };
 
 const PRESETS = [
@@ -26,7 +28,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const sp = await searchParams;
   const key = sp.error ?? (sp.connected ? "connected" : sp.disconnected ? "disconnected" : sp.saved ? "saved" : sp.sync ? "sync" : undefined);
   const notice = key ? NOTICES[key] : undefined;
-  const conns = (await getConnections(user.id)).filter((c) => c.provider === "google");
+  const [allConns, health] = await Promise.all([getConnections(user.id), getHealth()]);
+  const conns = allConns.filter((c) => c.provider === "google");
   const active = conns.find((c) => c.status === "active");
   const canSend = Boolean(active?.scopes.includes(GMAIL_SEND_SCOPE));
   const broken = !active ? conns.find((c) => c.status === "error") : undefined;
@@ -89,6 +92,13 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <a className="btn-p" href="/api/auth/google?intent=send">Allow sending</a>
           </div>
         )}
+        <span className="xs" style={health.worker.status === "running" ? undefined : { color: "#991B1B" }}>
+          {health.worker.status === "running"
+            ? "Background updates are running."
+            : health.worker.status === "stale"
+              ? "Background updates have stopped, so new email, reminders and briefs are paused."
+              : "Background updates aren't running yet, so email won't sync. Start the worker (see the README)."}
+        </span>
         <span className="xs">Outlook, Zoom and WhatsApp arrive in later phases.</span>
       </section>
 
@@ -116,6 +126,21 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         </fieldset>
         <div><button className="btn-p" type="submit">Save settings</button></div>
       </form>
+      <section className="card" style={{ gap: 14 }}>
+        <h2>Your data</h2>
+        <p className="s">
+          Download everything Aide has stored about you, or delete your account. Deleting revokes Aide&apos;s access to Google and permanently removes
+          your email copies, people, promises, drafts, chats and activity log. It can&apos;t be undone. See the <a href="/privacy" className="underline">privacy policy</a>.
+        </p>
+        <div><a className="btn-s" href="/api/export">Download my data</a></div>
+        <form action={deleteAccount} className="flex flex-wrap items-end gap-2.5" style={{ borderTop: "1px solid #F1F1EC", paddingTop: 14 }}>
+          <label className="flex flex-col gap-1">
+            <span className="xs">Type DELETE to confirm</span>
+            <input className="field" name="confirm" autoComplete="off" style={{ width: 180 }} />
+          </label>
+          <button className="btn-s" type="submit" style={{ color: "#991B1B", borderColor: "#FECACA" }}>Delete my account</button>
+        </form>
+      </section>
     </>
   );
 }

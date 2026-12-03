@@ -12,6 +12,11 @@ const schema = z.object({
   /** Needed for chat. Without it the chat page explains how to turn it on. */
   ANTHROPIC_API_KEY: z.string().min(1).optional(),
   VOYAGE_API_KEY: z.string().min(1).optional(),
+  /** Optional Slack/Discord-style incoming webhook for error alerts. */
+  ALERT_WEBHOOK_URL: z.string().url().optional(),
+  /** Shown on the privacy policy and terms: who runs this service and how to reach them. */
+  LEGAL_NAME: z.string().min(1).optional(),
+  CONTACT_EMAIL: z.string().email().optional(),
 });
 
 export type Env = z.infer<typeof schema>;

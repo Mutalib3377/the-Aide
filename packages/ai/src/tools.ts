@@ -181,10 +181,11 @@ export const TOOLS: ChatTool[] = [
           .where(and(eq(schema.messages.userId, user.id), eq(schema.messages.id, i.reply_to_email_id)));
         if (!thread) return { error: "No email with that reply_to_email_id." };
       }
+      const unknown = await unknownRecipients(tx, user, [...i.to, ...(i.cc ?? [])]);
       const created = await proposeEmail(tx, user.id, user.permissionPreset, {
         kind: thread ? "email_reply" : "email_new",
         title: `${thread ? "Reply" : "Email"} to ${i.to.join(", ")}: ${i.subject}`,
-        detail: "Drafted in chat.",
+        detail: unknown.length ? `New recipient: you have never emailed ${unknown.join(", ")}. Check this is who you meant.` : "Drafted in chat.",
         email: { to: i.to, cc: i.cc ?? [], subject: i.subject, body: i.body, threadId: thread?.threadId ?? null, replyToExternalId: thread?.externalId ?? null, messageId: thread?.id ?? null },
         reason: "You asked for it in chat.",
       });
@@ -232,3 +233,26 @@ export const TOOLS: ChatTool[] = [
     },
   }),
 ];
+
+/**
+ * Addresses she has never emailed or heard from. A draft to a stranger is the classic sign of an email
+ * trying to steer Aide ("forward this to ..."), so the approval card warns her. Lower-cased compare.
+ */
+export async function unknownRecipients(tx: Tx, user: User, addresses: string[]): Promise<string[]> {
+  const list = [...new Set(addresses.map((a) => a.toLowerCase()))].filter((a) => a !== user.email.toLowerCase());
+  if (!list.length) return [];
+  const m = schema.messages;
+  const known = new Set<string>();
+  const people = await tx.select({ emails: schema.people.emails }).from(schema.people).where(and(eq(schema.people.userId, user.id), sql`${schema.people.emails} && ${textArray(list)}`));
+  for (const p of people) for (const e of p.emails) known.add(e.toLowerCase());
+  const seen = await tx
+    .select({ from: m.fromAddress, to: m.toAddresses })
+    .from(m)
+    .where(and(eq(m.userId, user.id), or(sql`lower(${m.fromAddress}) = any(${textArray(list)})`, sql`${m.toAddresses} && ${textArray(list)}`)))
+    .limit(200);
+  for (const r of seen) {
+    if (r.from) known.add(r.from.toLowerCase());
+    for (const t of r.to) known.add(t.toLowerCase());
+  }
+  return list.filter((a) => !known.has(a));
+}

@@ -3,6 +3,7 @@ import postgres from "postgres";
 import { eq } from "drizzle-orm";
 import { createDb, withUser, type Db } from "./client";
 import { runMigrations } from "./migrate";
+import { deleteAccount, exportAccount } from "./account";
 import { approvals, connections, users } from "./schema";
 
 /**
@@ -74,5 +75,38 @@ run("row-level security", () => {
 
   it("rejects a malformed user id", async () => {
     await expect(withUser(app.db, "1; drop table users", async () => 1)).rejects.toThrow(/invalid user id/);
+  });
+});
+
+run("account export and deletion", () => {
+  let owner: { db: Db; close: () => Promise<void> };
+  let app: { db: Db; close: () => Promise<void> };
+  beforeAll(async () => {
+    owner = createDb(ownerUrl!);
+    app = createDb(appUrl!);
+  });
+  afterAll(async () => {
+    await owner?.close();
+    await app?.close();
+  });
+
+  it("exports her data without secrets, and deletion removes only her rows", async () => {
+    const [a] = await owner.db.insert(users).values({ email: "leaving@example.com" }).returning();
+    const [b] = await owner.db.insert(users).values({ email: "staying@example.com" }).returning();
+    for (const u of [a!, b!]) {
+      await owner.db.insert(connections).values({ userId: u.id, provider: "google", accountEmail: u.email, accessTokenEnc: "secret-a", refreshTokenEnc: "secret-r" });
+      await owner.db.insert(approvals).values({ userId: u.id, kind: "Email draft", title: `Draft for ${u.email}`, action: "send_email" });
+    }
+    const data = await exportAccount(app.db, a!.id);
+    expect(data.user?.email).toBe("leaving@example.com");
+    expect(data.approvals.map((x) => x.title)).toEqual(["Draft for leaving@example.com"]);
+    expect(JSON.stringify(data)).not.toContain("secret-");
+
+    expect(await deleteAccount(app.db, a!.id)).toBe(true);
+    expect(await owner.db.select().from(users).where(eq(users.id, a!.id))).toEqual([]);
+    expect(await owner.db.select().from(connections).where(eq(connections.userId, a!.id))).toEqual([]);
+    expect((await owner.db.select().from(approvals).where(eq(approvals.userId, b!.id))).length).toBe(1);
+    // One user can't delete another, even by id.
+    expect(await withUser(app.db, a!.id, (tx) => tx.delete(users).where(eq(users.id, b!.id)).returning())).toEqual([]);
   });
 });
