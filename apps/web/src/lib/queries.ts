@@ -4,7 +4,7 @@ import { schema, withUser } from "@aide/db";
 import { appDb } from "./db";
 import { dayBounds } from "./time";
 
-const { approvals, connections, events, messages, promises, actionsLog, people, organisations } = schema;
+const { approvals, connections, events, messages, promises, actionsLog, people, organisations, reminders, briefs } = schema;
 
 export function getConnections(userId: string) {
   return withUser(appDb(), userId, (tx) =>
@@ -38,7 +38,9 @@ export function getToday(userId: string, timeZone: string) {
     ]);
     const needsReply = await tx.select().from(messages).where(eq(messages.triage, "needs_reply")).orderBy(desc(messages.receivedAt)).limit(5);
     const [unsorted] = await tx.select({ n: count() }).from(messages).where(and(isNull(messages.triage), eq(messages.isBulk, false)));
+    const [due] = await tx.select({ n: count() }).from(reminders).where(eq(reminders.status, "sent"));
     return {
+      reminderCount: due?.n ?? 0,
       pending,
       schedule,
       oweCount: owe[0]?.n ?? 0,
@@ -81,6 +83,7 @@ export function getPeople(userId: string) {
         name: people.name,
         emails: people.emails,
         lastContactAt: people.lastContactAt,
+        cadenceDays: people.cadenceDays,
         org: organisations.name,
       })
       .from(people)
@@ -160,5 +163,23 @@ export function getConversationMessages(userId: string, conversationId: string) 
       .from(schema.chatMessages)
       .where(eq(schema.chatMessages.conversationId, conversationId))
       .orderBy(asc(schema.chatMessages.position)),
+  );
+}
+
+/** Today's morning brief, if the worker has written it (day is her local date, YYYY-MM-DD). */
+export function getBrief(userId: string, day: string) {
+  return withUser(appDb(), userId, async (tx) => (await tx.select().from(briefs).where(eq(briefs.day, day)).limit(1))[0] ?? null);
+}
+
+/** Reminders showing now: due, outside quiet hours, not yet dealt with. */
+export function getActiveReminders(userId: string) {
+  return withUser(appDb(), userId, (tx) =>
+    tx
+      .select({ id: reminders.id, kind: reminders.kind, text: reminders.text, fireAt: reminders.fireAt, person: people.name })
+      .from(reminders)
+      .leftJoin(people, eq(reminders.personId, people.id))
+      .where(eq(reminders.status, "sent"))
+      .orderBy(asc(reminders.fireAt))
+      .limit(20),
   );
 }

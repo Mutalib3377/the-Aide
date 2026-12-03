@@ -50,6 +50,13 @@
       "when": 1796336885934,
       "tag": "0006_chat_and_approvals",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796337768325,
+      "tag": "0007_reminders_and_briefs",
+      "breakpoints": true
     }
   ]
 }

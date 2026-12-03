@@ -17,6 +17,7 @@ const profileSchema = z.object({
   quietFrom: hhmm,
   quietTo: hhmm,
   permissionPreset: z.enum(["cautious", "balanced", "handsoff"]),
+  briefByEmail: z.literal("on").optional().transform((v) => v === "on"),
 });
 
 export async function saveSettings(form: FormData) {

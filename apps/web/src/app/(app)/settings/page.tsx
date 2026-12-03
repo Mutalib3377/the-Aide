@@ -100,6 +100,10 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <label className="flex flex-col gap-1"><span className="xs">Quiet hours from</span><input className="field" type="time" name="quietFrom" defaultValue={user.quietFrom} required /></label>
           <label className="flex flex-col gap-1"><span className="xs">Quiet hours until</span><input className="field" type="time" name="quietTo" defaultValue={user.quietTo} required /></label>
         </div>
+        <label className="flex items-center gap-2.5 text-sm" style={{ cursor: "pointer" }}>
+          <input type="checkbox" name="briefByEmail" defaultChecked={user.briefByEmail} style={{ accentColor: "var(--accent)" }} />
+          Also email the morning brief to me (needs "Allow sending")
+        </label>
         <fieldset className="flex flex-col gap-2">
           <legend className="t" style={{ marginBottom: 8 }}>How much Aide does on its own</legend>
           {PRESETS.map((p) => (

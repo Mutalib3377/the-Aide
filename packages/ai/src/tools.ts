@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, gte, ilike, lt, or, sql, type SQL } from "drizzle-orm";
+import { textArray } from "./sql";
 import { z } from "zod";
 import { logAction, schema, type Tx, type User } from "@aide/db";
 import { zonedMidnight } from "@aide/sync";
@@ -151,7 +152,7 @@ export const TOOLS: ChatTool[] = [
             await tx
               .select({ id: m.id, subject: m.subject, date: m.receivedAt, mine: m.isFromUser })
               .from(m)
-              .where(and(eq(m.userId, user.id), or(sql`${m.fromAddress} = any(${r.emails})`, sql`${m.toAddresses} && ${r.emails}`)))
+              .where(and(eq(m.userId, user.id), or(sql`${m.fromAddress} = any(${textArray(r.emails)})`, sql`${m.toAddresses} && ${textArray(r.emails)}`)))
               .orderBy(desc(m.receivedAt))
               .limit(5)
           ).map((e) => ({ email_id: e.id, subject: e.subject, date: e.date.toISOString(), direction: e.mine ? "she wrote" : "they wrote" })),

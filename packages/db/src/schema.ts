@@ -54,6 +54,8 @@ export const users = pgTable("users", {
   quietFrom: text("quiet_from").notNull().default("21:00"),
   quietTo: text("quiet_to").notNull().default("07:00"),
   permissionPreset: permissionPreset("permission_preset").notNull().default("cautious"),
+  /** Also email the morning brief to her own inbox (needs send permission). */
+  briefByEmail: boolean("brief_by_email").notNull().default(false),
   /** Set while a worker is triaging this user's mail, so two workers never do it at once. */
   thinkStartedAt: timestamp("think_started_at", { withTimezone: true }),
   createdAt: createdAt(),
@@ -305,14 +307,42 @@ export const reminders = pgTable(
   {
     id: id(),
     userId: owner(),
+    /** promise_due (she owes), promise_owed (someone owes her), follow_up (no reply to her email), keep_in_touch. */
+    kind: text("kind").$type<ReminderKind>().notNull().default("promise_due"),
     promiseId: uuid("promise_id").references(() => promises.id, { onDelete: "cascade" }),
+    personId: uuid("person_id").references(() => people.id, { onDelete: "cascade" }),
+    messageId: uuid("message_id").references(() => messages.id, { onDelete: "cascade" }),
     text: text("text").notNull(),
     fireAt: timestamp("fire_at", { withTimezone: true }).notNull(),
     channel: reminderChannel("channel").notNull().default("dashboard"),
     status: reminderStatus("status").notNull().default("scheduled"),
+    /** One reminder per cause, e.g. "promise:<id>". Stops the planner creating duplicates. */
+    dedupeKey: text("dedupe_key"),
+    firedAt: timestamp("fired_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
-  (t) => [index("reminders_status_fire").on(t.status, t.fireAt)],
+  (t) => [
+    index("reminders_status_fire").on(t.status, t.fireAt),
+    uniqueIndex("reminders_user_dedupe").on(t.userId, t.dedupeKey).where(sql`${t.dedupeKey} is not null`),
+  ],
+);
+
+export type ReminderKind = "promise_due" | "promise_owed" | "follow_up" | "keep_in_touch";
+
+/** The morning brief for one local day. */
+export const briefs = pgTable(
+  "briefs",
+  {
+    id: id(),
+    userId: owner(),
+    /** Her local date, YYYY-MM-DD. */
+    day: text("day").notNull(),
+    data: jsonb("data").$type<Record<string, unknown>>().notNull().default({}),
+    summary: jsonb("summary").$type<Record<string, unknown> | null>(),
+    emailedAt: timestamp("emailed_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("briefs_user_day").on(t.userId, t.day)],
 );
 
 /** A chat with Aide. */
@@ -365,11 +395,14 @@ export const USER_SCOPED_TABLES = [
   "reminders",
   "conversations",
   "chat_messages",
+  "briefs",
 ] as const;
 
 export type User = typeof users.$inferSelect;
 export type Conversation = typeof conversations.$inferSelect;
 export type ChatMessage = typeof chatMessages.$inferSelect;
+export type Reminder = typeof reminders.$inferSelect;
+export type Brief = typeof briefs.$inferSelect;
 export type Connection = typeof connections.$inferSelect;
 export type Approval = typeof approvals.$inferSelect;
 export type Promise_ = typeof promises.$inferSelect;
