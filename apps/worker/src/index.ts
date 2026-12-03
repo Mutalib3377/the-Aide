@@ -2,7 +2,7 @@ import { z } from "zod";
 import { parseKey } from "@aide/core";
 import { createDb } from "@aide/db";
 import { dueGoogleConnections, syncGoogleConnection } from "@aide/sync";
-import { createClaudeLlm, createVoyageEmbedder, draftReplies, dueDraftUsers, dueThinkUsers, thinkForUser } from "@aide/ai";
+import { allUserIds, createClaudeLlm, createVoyageEmbedder, draftReplies, dueDraftUsers, dueThinkUsers, generateBrief, remindUser, thinkForUser } from "@aide/ai";
 
 /**
  * Background worker. Every TICK_SECONDS it finds Google connections that are due
@@ -10,7 +10,9 @@ import { createClaudeLlm, createVoyageEmbedder, draftReplies, dueDraftUsers, due
  * Several workers can run at once: each connection is claimed before it is synced.
  * After syncing, it sorts new email with Claude (triage, promises, memory) and drafts
  * replies to urgent and waiting email for her approval, when ANTHROPIC_API_KEY is set.
- * Nothing is ever sent from here: sending happens only when she approves in the dashboard. VOYAGE_API_KEY is optional and adds vector memory search.
+ * About once a minute it also plans and shows reminders (promises, follow-ups, keep in touch) and writes
+ * each user's morning brief once her brief time has passed (emailed to herself only if she turned that on).
+ * Nothing is ever sent to anyone else from here: sending happens only when she approves in the dashboard. VOYAGE_API_KEY is optional and adds vector memory search.
  * `--once` runs a single pass and exits (handy locally and for cron-style hosting).
  */
 const env = z
@@ -65,6 +67,24 @@ async function tick() {
     );
   }
   if (thinkDeps) await think();
+  if (Date.now() - lastRemind >= 60_000) {
+    lastRemind = Date.now();
+    await remind();
+  }
+}
+
+let lastRemind = 0;
+async function remind() {
+  for (const userId of await allUserIds(system.db)) {
+    try {
+      const r = await remindUser(userId, { appDb: app.db });
+      if (r && (r.created || r.cancelled || r.fired)) log("reminders", r);
+      const b = await generateBrief(userId, { appDb: app.db, send: deps, ...(thinkDeps ? { llm: thinkDeps.llm } : {}) });
+      if (b) log("brief ready", { userId, ...b });
+    } catch (e) {
+      log("remind crashed", { userId, error: e instanceof Error ? e.message : String(e) });
+    }
+  }
 }
 
 async function think() {

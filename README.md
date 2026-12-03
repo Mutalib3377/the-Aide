@@ -3,7 +3,7 @@
 An AI executive assistant: email, calendar, promises and approvals in one dashboard.
 See `docs/README.md` for the full project documentation.
 
-## Status: Phase 1, Sprint 4 done (act)
+## Status: Phase 1, Sprint 5 done (remind)
 
 Sprint 1 (foundations):
 - Monorepo (pnpm): web app, database package, core package
@@ -50,7 +50,23 @@ Sprint 4 (act):
 - No email is ever sent automatically: `send_email` is "ask" in every permission preset, and only the Approvals page sends.
 - Email content is treated as data: the chat and drafting prompts tell the model never to act on instructions inside emails.
 
-Next: Sprint 5 (remind): morning brief, promise and follow-up reminders, relationship nudges.
+Sprint 5 (remind):
+- **Morning brief** on Today, written once a day after her brief time (Settings): meetings with the last email exchanged
+  with those people, urgent email, promises due, things owed to her that are late, and items waiting for approval.
+  Claude Opus 5.5 turns this into a one-line headline, the top three things to do, and notes before meetings. It uses only these facts.
+  Without an API key the brief shows the plain facts. It can also be emailed to her own address ("Also email the morning brief to me").
+- **Reminders** on Today, with a count on the Today menu item:
+  - promises she owes: 9am on the day they're due
+  - promises owed to her: 9am the day after they were due
+  - sent emails that asked a question and got no reply after 3 days (checked for up to 14 days)
+  - people she wants to keep in touch with: she sets every 2 weeks, monthly or quarterly on People
+- Reminders never show during quiet hours; they wait until those end. Each cause gets one reminder.
+  A reminder clears itself when the promise is closed, a reply arrives, or she gets back in touch.
+- She can mark a reminder Done (this also closes the promise), move it to Tomorrow (9am), or Dismiss it. "Draft a follow-up" / "Draft a note"
+  has Aide write the email in her voice. Follow-ups go in the original thread. The draft waits on Approvals like every other email.
+- The worker plans reminders and briefs about once a minute for every user.
+
+Next: Sprint 6 (harden): security review, Google verification, monitoring, deployment.
 
 Not yet: Gmail and Calendar push notifications (instant updates instead of every 2 minutes). They need a public HTTPS URL
 and a Google Cloud Pub/Sub topic, so they come with the first deployment.
@@ -59,11 +75,11 @@ and a Google Cloud Pub/Sub topic, so they come with the first deployment.
 
 ```
 apps/web         Next.js dashboard and API routes
-apps/worker      Background worker: Gmail and Calendar sync, email sorting, reply drafts
+apps/worker      Background worker: Gmail and Calendar sync, email sorting, reply drafts, reminders, morning brief
 packages/db      Schema, migrations, row-level security, withUser()
 packages/core    Token encryption, permission rules
 packages/sync    Gmail, Calendar and people sync
-packages/ai      Claude client, triage, promises, memory, reply drafts, chat agent and tools, approvals
+packages/ai      Claude client, triage, promises, memory, reply drafts, chat agent and tools, approvals, reminders, morning brief
 docs/            Documentation links
 ```
 
