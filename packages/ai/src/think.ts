@@ -1,9 +1,9 @@
 import { and, desc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { logAction, schema, withUser, type Db, type Tx } from "@aide/db";
 import { isAutomatedAddress, zonedMidnight } from "@aide/sync";
-import { MODELS, LlmRefused, type Llm } from "./llm";
+import { LlmRefused, type Llm } from "./llm";
 import { emailMemoryText, type Embedder } from "./memory";
-import { buildTriagePrompt, parseDueDate, trimBody, TRIAGE_SYSTEM, TriageOutput, type TriageItem, type TriageResult } from "./triage";
+import { parseDueDate, trimBody, triageRequest, type TriageItem, type TriageResult } from "./triage";
 
 export type ThinkDeps = {
   appDb: Db;
@@ -112,14 +112,7 @@ export async function thinkForUser(userId: string, deps: ThinkDeps): Promise<Thi
       }));
       let results: TriageResult[];
       try {
-        const out = await deps.llm.structured({
-          model: MODELS.triage,
-          system: TRIAGE_SYSTEM,
-          user: buildTriagePrompt(items, { now, timeZone: user.timezone, userName: user.name, userEmail: user.email }),
-          schema: TriageOutput,
-          maxTokens: 8000,
-          effort: "low",
-        });
+        const out = await deps.llm.structured(triageRequest(items, { now, timeZone: user.timezone, userName: user.name, userEmail: user.email }));
         results = out.results;
       } catch (e) {
         const msg = e instanceof Error ? e.message : String(e);

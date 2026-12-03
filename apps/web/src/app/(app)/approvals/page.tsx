@@ -66,7 +66,7 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
                   <h2>{a.title}</h2>
                 </div>
               </div>
-              {a.detail && <p className="s" style={a.detail.startsWith("Needs you") ? { color: "#92400E", fontWeight: 600 } : undefined}>{a.detail}</p>}
+              {a.detail && <p className="s" style={a.detail.startsWith("New recipient") ? { color: "#991B1B", fontWeight: 600 } : a.detail.startsWith("Needs you") ? { color: "#92400E", fontWeight: 600 } : undefined}>{a.detail}</p>}
               {error && <p role="alert" className="s" style={{ background: "#FEF2F2", color: "#991B1B", padding: "8px 10px", borderRadius: 8 }}>Last try didn’t send: {error}</p>}
               <div className="grid gap-2" style={{ gridTemplateColumns: "60px 1fr", alignItems: "center" }}>
                 <label className="xs" htmlFor={`to-${a.id}`}>To</label>

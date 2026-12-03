@@ -8,3 +8,4 @@ dist
 .turbo
 next-env.d.ts
 *.tsbuildinfo
+packages/ai/evals/out/

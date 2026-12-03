@@ -1,6 +1,8 @@
+import { eq } from "drizzle-orm";
 import { z } from "zod";
-import { parseKey } from "@aide/core";
-import { createDb } from "@aide/db";
+import { hostname } from "node:os";
+import { createReporter, parseKey } from "@aide/core";
+import { createDb, schema } from "@aide/db";
 import { dueGoogleConnections, syncGoogleConnection } from "@aide/sync";
 import { allUserIds, createClaudeLlm, createVoyageEmbedder, draftReplies, dueDraftUsers, dueThinkUsers, generateBrief, remindUser, thinkForUser } from "@aide/ai";
 
@@ -27,6 +29,7 @@ const env = z
     SYNC_CONCURRENCY: z.coerce.number().int().positive().default(3),
     ANTHROPIC_API_KEY: z.string().min(1).optional(),
     VOYAGE_API_KEY: z.string().min(1).optional(),
+    ALERT_WEBHOOK_URL: z.string().url().optional(),
   })
   .parse(process.env);
 
@@ -49,6 +52,20 @@ const thinkDeps = env.ANTHROPIC_API_KEY
     }
   : null;
 
+const report = createReporter({ service: "worker", webhookUrl: env.ALERT_WEBHOOK_URL });
+const workerId = `${hostname()}:${process.pid}`;
+const startedAt = new Date();
+
+/** Lets /api/health see that a worker is alive (and its last error). */
+async function heartbeat(error?: unknown) {
+  const now = new Date();
+  const err = error === undefined ? {} : { lastError: (error instanceof Error ? error.message : String(error)).slice(0, 300), lastErrorAt: now };
+  await system.db
+    .insert(schema.workerHeartbeats)
+    .values({ id: workerId, startedAt, lastTickAt: now, ...err })
+    .onConflictDoUpdate({ target: schema.workerHeartbeats.id, set: { lastTickAt: now, ...err } });
+}
+
 const log = (msg: string, extra: Record<string, unknown> = {}) => console.log(JSON.stringify({ at: new Date().toISOString(), msg, ...extra }));
 
 async function tick() {
@@ -61,7 +78,7 @@ async function tick() {
           const s = await syncGoogleConnection(id, deps);
           if (s) log(s.error ? "sync failed" : "sync done", { ...s, ms: Date.now() - started });
         } catch (e) {
-          log("sync crashed", { connectionId: id, error: e instanceof Error ? e.message : String(e) });
+          report("sync", e, { connectionId: id });
         }
       }),
     );
@@ -82,7 +99,7 @@ async function remind() {
       const b = await generateBrief(userId, { appDb: app.db, send: deps, ...(thinkDeps ? { llm: thinkDeps.llm } : {}) });
       if (b) log("brief ready", { userId, ...b });
     } catch (e) {
-      log("remind crashed", { userId, error: e instanceof Error ? e.message : String(e) });
+      report("remind", e, { userId });
     }
   }
 }
@@ -98,31 +115,43 @@ async function think() {
       const d = await draftReplies(userId, thinkDeps!);
       if (d.drafted || d.skipped || d.errors.length) log(d.errors.length ? "drafting had errors" : "drafts ready", { userId, ...d });
     } catch (e) {
-      log("think crashed", { userId, error: e instanceof Error ? e.message : String(e) });
+      report("think", e, { userId });
     }
   }
 }
 
 let stopping = false;
+let wake: () => void = () => {};
 async function main() {
   log("worker started", { tick: env.TICK_SECONDS, every: env.SYNC_EVERY_MINUTES, ai: thinkDeps ? (thinkDeps.embed ? "on, with vector memory" : "on") : "off (set ANTHROPIC_API_KEY)" });
   if (process.argv.includes("--once")) {
     await tick();
+    await heartbeat();
   } else {
     while (!stopping) {
       try {
         await tick();
+        await heartbeat();
       } catch (e) {
-        log("tick failed", { error: e instanceof Error ? e.message : String(e) });
+        report("tick", e);
+        await heartbeat(e).catch(() => {});
       }
-      await new Promise((r) => setTimeout(r, env.TICK_SECONDS * 1000));
+      await new Promise<void>((r) => {
+        wake = r;
+        setTimeout(r, env.TICK_SECONDS * 1000);
+      });
     }
   }
+  await system.db.delete(schema.workerHeartbeats).where(eq(schema.workerHeartbeats.id, workerId)).catch(() => {});
   await Promise.all([system.close(), app.close()]);
   log("worker stopped");
 }
 
-for (const sig of ["SIGINT", "SIGTERM"] as const) process.on(sig, () => (stopping = true));
+for (const sig of ["SIGINT", "SIGTERM"] as const)
+  process.on(sig, () => {
+    stopping = true;
+    wake(); // don't wait out the sleep: hosts kill the process a few seconds after asking it to stop
+  });
 main().catch((e) => {
   console.error(e);
   process.exit(1);

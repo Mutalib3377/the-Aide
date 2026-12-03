@@ -57,6 +57,13 @@
       "when": 1796337768325,
       "tag": "0007_reminders_and_briefs",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796338857454,
+      "tag": "0008_worker_heartbeats",
+      "breakpoints": true
     }
   ]
 }
