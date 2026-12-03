@@ -14,7 +14,7 @@ export default async function CalendarPage() {
     <>
       <div className="flex flex-col gap-1">
         <h1>Calendar</h1>
-        <p className="s text-sm">Your upcoming meetings. Syncing starts in Sprint 2.</p>
+        <p className="s text-sm">Your upcoming meetings, synced from Google Calendar.</p>
       </div>
       {list.length === 0 ? (
         <section className="card"><p className="empty">No upcoming meetings yet.</p></section>

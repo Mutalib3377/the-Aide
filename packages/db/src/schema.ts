@@ -71,7 +71,15 @@ export const connections = pgTable(
     expiresAt: timestamp("expires_at", { withTimezone: true }),
     status: connectionStatus("status").notNull().default("active"),
     lastSyncAt: timestamp("last_sync_at", { withTimezone: true }),
-    syncCursor: text("sync_cursor"),
+    /** Gmail history id: the point incremental sync continues from. */
+    gmailHistoryId: text("gmail_history_id"),
+    /** Calendar sync token: lets Google return only changed events. */
+    calendarSyncToken: text("calendar_sync_token"),
+    /** Set by "Sync now"; the worker picks it up on its next tick. */
+    syncRequestedAt: timestamp("sync_requested_at", { withTimezone: true }),
+    /** Set while a worker holds this connection, so two workers never sync it at once. */
+    syncStartedAt: timestamp("sync_started_at", { withTimezone: true }),
+    lastError: text("last_error"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -91,7 +99,7 @@ export const organisations = pgTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [index("organisations_user").on(t.userId)],
+  (t) => [index("organisations_user").on(t.userId), uniqueIndex("organisations_user_domain").on(t.userId, t.domain)],
 );
 
 export const people = pgTable(
@@ -136,6 +144,8 @@ export const messages = pgTable(
     labels: text("labels").array().notNull().default(sql`'{}'::text[]`),
     receivedAt: timestamp("received_at", { withTimezone: true }).notNull(),
     isFromUser: boolean("is_from_user").notNull().default(false),
+    /** Newsletters and notifications (List-Unsubscribe header or a Gmail category). */
+    isBulk: boolean("is_bulk").notNull().default(false),
     triage: triage("triage"),
     triageReason: text("triage_reason"),
     createdAt: createdAt(),

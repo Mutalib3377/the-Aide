@@ -7,6 +7,7 @@ const ITEMS = [
   { href: "/inbox", label: "Inbox" },
   { href: "/calendar", label: "Calendar" },
   { href: "/promises", label: "Promises" },
+  { href: "/people", label: "People" },
   { href: "/activity", label: "Activity log" },
   { href: "/settings", label: "Settings" },
 ];

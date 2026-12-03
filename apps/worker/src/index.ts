@@ -1,0 +1,77 @@
+import { z } from "zod";
+import { parseKey } from "@aide/core";
+import { createDb } from "@aide/db";
+import { dueGoogleConnections, syncGoogleConnection } from "@aide/sync";
+
+/**
+ * Background worker. Every TICK_SECONDS it finds Google connections that are due
+ * (never synced, "Sync now" pressed, or not synced for SYNC_EVERY_MINUTES) and syncs them.
+ * Several workers can run at once: each connection is claimed before it is synced.
+ * `--once` runs a single pass and exits (handy locally and for cron-style hosting).
+ */
+const env = z
+  .object({
+    DATABASE_URL: z.string().url(),
+    DATABASE_APP_URL: z.string().url(),
+    TOKEN_ENCRYPTION_KEY: z.string().min(1),
+    GOOGLE_CLIENT_ID: z.string().min(1),
+    GOOGLE_CLIENT_SECRET: z.string().min(1),
+    TICK_SECONDS: z.coerce.number().int().positive().default(15),
+    SYNC_EVERY_MINUTES: z.coerce.number().int().positive().default(2),
+    SYNC_CONCURRENCY: z.coerce.number().int().positive().default(3),
+  })
+  .parse(process.env);
+
+const system = createDb(env.DATABASE_URL, { max: 2 });
+const app = createDb(env.DATABASE_APP_URL, { max: 10 });
+const deps = {
+  appDb: app.db,
+  systemDb: system.db,
+  key: parseKey(env.TOKEN_ENCRYPTION_KEY),
+  clientId: env.GOOGLE_CLIENT_ID,
+  clientSecret: env.GOOGLE_CLIENT_SECRET,
+};
+
+const log = (msg: string, extra: Record<string, unknown> = {}) => console.log(JSON.stringify({ at: new Date().toISOString(), msg, ...extra }));
+
+async function tick() {
+  const due = await dueGoogleConnections(system.db, env.SYNC_EVERY_MINUTES);
+  for (let i = 0; i < due.length; i += env.SYNC_CONCURRENCY) {
+    await Promise.all(
+      due.slice(i, i + env.SYNC_CONCURRENCY).map(async (id) => {
+        const started = Date.now();
+        try {
+          const s = await syncGoogleConnection(id, deps);
+          if (s) log(s.error ? "sync failed" : "sync done", { ...s, ms: Date.now() - started });
+        } catch (e) {
+          log("sync crashed", { connectionId: id, error: e instanceof Error ? e.message : String(e) });
+        }
+      }),
+    );
+  }
+}
+
+let stopping = false;
+async function main() {
+  log("worker started", { tick: env.TICK_SECONDS, every: env.SYNC_EVERY_MINUTES });
+  if (process.argv.includes("--once")) {
+    await tick();
+  } else {
+    while (!stopping) {
+      try {
+        await tick();
+      } catch (e) {
+        log("tick failed", { error: e instanceof Error ? e.message : String(e) });
+      }
+      await new Promise((r) => setTimeout(r, env.TICK_SECONDS * 1000));
+    }
+  }
+  await Promise.all([system.close(), app.close()]);
+  log("worker stopped");
+}
+
+for (const sig of ["SIGINT", "SIGTERM"] as const) process.on(sig, () => (stopping = true));
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

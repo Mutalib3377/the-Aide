@@ -3,24 +3,35 @@
 An AI executive assistant: email, calendar, promises and approvals in one dashboard.
 See `docs/README.md` for the full project documentation.
 
-## Status: Phase 1, Sprint 1 (foundations)
+## Status: Phase 1, Sprint 2 done (sync)
 
-Done in this sprint:
-- Monorepo (pnpm): `apps/web` (Next.js 16), `packages/db` (Drizzle + Postgres), `packages/core` (encryption, permissions)
-- Full database schema for Phase 1–3 with row-level security (each user only ever sees their own rows)
-- Sign in with Google; connect Gmail and Calendar (read-only) with encrypted token storage
-- Dashboard shell: Today, Inbox, Calendar, Promises, Activity log, Settings (daily rhythm, permission preset)
-- Activity log for sign-in, connections and settings changes
-- Tests: encryption, permissions, sessions, Google OAuth flow, time zones, row-level security
+Sprint 1 (foundations):
+- Monorepo (pnpm): web app, database package, core package
+- Full schema with row-level security; Google sign-in; Gmail and Calendar connection (read-only, encrypted tokens)
+- Dashboard shell, activity log, settings, tests and CI
 
-Next: Sprint 2 adds the worker that syncs Gmail and Calendar.
+Sprint 2 (sync):
+- `packages/sync`: Gmail and Calendar sync. First run imports the last 90 days (up to 2,000 emails, newest first);
+  after that only changes are fetched (Gmail history, Calendar sync tokens). Deleted email and cancelled events are removed.
+  Expired history or tokens fall back to a full sync. Retries on rate limits; refreshes Google access automatically.
+- People and organisations built from who she emails and meets with. Newsletters, automated senders and big meetings are left out.
+- `apps/worker`: background worker that syncs every connection every 2 minutes, or straight away after "Sync now".
+  Safe to run more than one: each connection is claimed before it is synced.
+- Dashboard: "All mail" tab, People page, sync status and "Sync now" in Settings, and a clear "reconnect Google" warning when access expires.
+
+Next: Sprint 3 sorts email into Urgent / Handled / FYI with a reason, and finds promises in email.
+
+Not yet: Gmail and Calendar push notifications (instant updates instead of every 2 minutes). They need a public HTTPS URL
+and a Google Cloud Pub/Sub topic, so they come with the first deployment.
 
 ## Layout
 
 ```
 apps/web         Next.js dashboard and API routes
+apps/worker      Background worker: Gmail and Calendar sync
 packages/db      Schema, migrations, row-level security, withUser()
 packages/core    Token encryption, permission rules
+packages/sync    Gmail, Calendar and people sync
 docs/            Documentation links
 ```
 
@@ -36,7 +47,9 @@ You need Node 22, pnpm 10 and Postgres 16 with the pgvector extension.
    ```
 3. Copy `.env.example` to `apps/web/.env.local` and fill it in (see "Google setup" below).
 4. Apply migrations: `DATABASE_URL=postgres://... pnpm db:migrate`
-5. Start: `pnpm dev`, then open http://localhost:3000
+5. Start the web app: `pnpm dev`, then open http://localhost:3000
+6. In a second terminal, start the worker: `pnpm --filter @aide/worker dev`
+   (or `pnpm --filter @aide/worker once` for a single sync pass)
 
 ## Google setup (one time)
 

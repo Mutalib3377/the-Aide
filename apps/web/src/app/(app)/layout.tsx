@@ -6,6 +6,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const user = await requireUser();
   const [conns, today] = await Promise.all([getConnections(user.id), getToday(user.id, user.timezone)]);
   const active = conns.filter((c) => c.status === "active");
+  const broken = conns.filter((c) => c.status === "error");
   return (
     <div className="shell">
       <aside className="side">
@@ -27,8 +28,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                 </span>
               ))}
             </div>
-          ) : (
+          ) : !broken.length ? (
             <span className="xs">Nothing connected yet</span>
+          ) : null}
+          {broken.length > 0 && (
+            <a href="/settings" className="pill" style={{ background: "#FEF2F2", color: "#991B1B", alignSelf: "flex-start" }}>Google needs reconnecting</a>
           )}
           <span className="xs truncate" title={user.email}>{user.email}</span>
           <form action="/api/auth/logout" method="post">

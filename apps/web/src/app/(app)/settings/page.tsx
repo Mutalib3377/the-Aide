@@ -1,12 +1,13 @@
 import { requireUser } from "@/lib/auth";
 import { getConnections } from "@/lib/queries";
 import { fmtDateTime } from "@/lib/time";
-import { disconnectGoogle, saveSettings } from "./actions";
+import { disconnectGoogle, requestSync, saveSettings } from "./actions";
 
 const NOTICES: Record<string, { text: string; bad?: boolean }> = {
   connected: { text: "Google connected. Aide can now read your Gmail and Calendar." },
   disconnected: { text: "Google disconnected and access revoked." },
   saved: { text: "Settings saved." },
+  sync: { text: "Sync requested. New email and events appear within a minute." },
   scopes: { text: "Google didn’t grant Gmail and Calendar access. Please connect again and leave both boxes ticked.", bad: true },
   denied: { text: "Connection was cancelled.", bad: true },
   google: { text: "Something went wrong connecting Google. Please try again.", bad: true },
@@ -22,10 +23,20 @@ const PRESETS = [
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const user = await requireUser();
   const sp = await searchParams;
-  const key = sp.error ?? (sp.connected ? "connected" : sp.disconnected ? "disconnected" : sp.saved ? "saved" : undefined);
+  const key = sp.error ?? (sp.connected ? "connected" : sp.disconnected ? "disconnected" : sp.saved ? "saved" : sp.sync ? "sync" : undefined);
   const notice = key ? NOTICES[key] : undefined;
   const conns = (await getConnections(user.id)).filter((c) => c.provider === "google");
   const active = conns.find((c) => c.status === "active");
+  const broken = !active ? conns.find((c) => c.status === "error") : undefined;
+  const syncState = !active
+    ? null
+    : active.syncStartedAt
+      ? "syncing now"
+      : active.syncRequestedAt
+        ? "sync requested"
+        : active.lastSyncAt
+          ? `last synced ${fmtDateTime(active.lastSyncAt, user.timezone)}`
+          : "first sync pending (the first one can take a few minutes)";
   return (
     <>
       <h1>Settings</h1>
@@ -42,12 +53,21 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <span className="t">Google · Gmail and Calendar</span>
             <span className="xs">
               {active
-                ? `${active.accountEmail} · read-only · ${active.lastSyncAt ? `last synced ${fmtDateTime(active.lastSyncAt, user.timezone)}` : "first sync pending"}`
-                : "Read your email and calendar. Never sends anything without your approval."}
+                ? `${active.accountEmail} · read-only · ${syncState}`
+                : broken
+                  ? `${broken.accountEmail} · access expired`
+                  : "Read your email and calendar. Never sends anything without your approval."}
             </span>
+            {(active?.lastError || broken?.lastError) && (
+              <span className="xs" style={{ color: "#991B1B" }}>{active?.lastError ?? broken?.lastError}</span>
+            )}
           </div>
           {active ? (
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
+              <form action={requestSync}>
+                <input type="hidden" name="id" value={active.id} />
+                <button className="btn-s" type="submit" disabled={Boolean(active.syncStartedAt || active.syncRequestedAt)}>Sync now</button>
+              </form>
               <a className="btn-s" href="/api/auth/google?intent=connect">Reconnect</a>
               <form action={disconnectGoogle}>
                 <input type="hidden" name="id" value={active.id} />
@@ -55,7 +75,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               </form>
             </div>
           ) : (
-            <a className="btn-p" href="/api/auth/google?intent=connect">Connect</a>
+            <a className="btn-p" href="/api/auth/google?intent=connect">{broken ? "Reconnect" : "Connect"}</a>
           )}
         </div>
         <span className="xs">Outlook, Zoom and WhatsApp arrive in later phases.</span>

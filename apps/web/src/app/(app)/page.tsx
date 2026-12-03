@@ -19,7 +19,15 @@ export default async function TodayPage() {
         </span>
       </header>
 
-      {!t.googleConnected && (
+      {t.googleNeedsReconnect && (
+        <section className="card" style={{ borderColor: "#FECACA", background: "#FEF2F2" }} role="alert">
+          <h2>Google needs reconnecting</h2>
+          <p className="s">Aide lost access to your Gmail and Calendar, so nothing new is coming in. This happens when access is revoked or your password changes.</p>
+          <div><a className="btn-p" href="/api/auth/google?intent=connect">Reconnect Google</a></div>
+        </section>
+      )}
+
+      {!t.googleConnected && !t.googleNeedsReconnect && (
         <section className="card" style={{ borderColor: "#C7D2FE", background: "#F5F5FF" }}>
           <h2>Connect Gmail and Calendar to get started</h2>
           <p className="s">Aide reads your email and schedule to sort your inbox, track promises and plan your day. Read-only for now; nothing is sent without you.</p>

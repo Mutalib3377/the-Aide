@@ -1,10 +1,10 @@
 import "server-only";
-import { and, asc, count, desc, eq, gte, lt } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, lt, sql } from "drizzle-orm";
 import { schema, withUser } from "@aide/db";
 import { appDb } from "./db";
 import { dayBounds } from "./time";
 
-const { approvals, connections, events, messages, promises, actionsLog } = schema;
+const { approvals, connections, events, messages, promises, actionsLog, people, organisations } = schema;
 
 export function getConnections(userId: string) {
   return withUser(appDb(), userId, (tx) =>
@@ -16,6 +16,9 @@ export function getConnections(userId: string) {
         status: connections.status,
         scopes: connections.scopes,
         lastSyncAt: connections.lastSyncAt,
+        lastError: connections.lastError,
+        syncRequestedAt: connections.syncRequestedAt,
+        syncStartedAt: connections.syncStartedAt,
       })
       .from(connections)
       .orderBy(asc(connections.createdAt)),
@@ -40,13 +43,36 @@ export function getToday(userId: string, timeZone: string) {
       owedCount: owed[0]?.n ?? 0,
       urgent,
       googleConnected: conns.some((c) => c.provider === "google" && c.status === "active"),
+      googleNeedsReconnect: conns.some((c) => c.provider === "google" && c.status === "error"),
     };
   });
 }
 
-export function getInbox(userId: string, tab: "urgent" | "handled" | "fyi") {
+export function getInbox(userId: string, tab: "all" | "urgent" | "handled" | "fyi") {
   return withUser(appDb(), userId, (tx) =>
-    tx.select().from(messages).where(eq(messages.triage, tab)).orderBy(desc(messages.receivedAt)).limit(100),
+    tx
+      .select()
+      .from(messages)
+      .where(tab === "all" ? and(eq(messages.source, "email"), eq(messages.isFromUser, false)) : eq(messages.triage, tab))
+      .orderBy(desc(messages.receivedAt))
+      .limit(100),
+  );
+}
+
+export function getPeople(userId: string) {
+  return withUser(appDb(), userId, (tx) =>
+    tx
+      .select({
+        id: people.id,
+        name: people.name,
+        emails: people.emails,
+        lastContactAt: people.lastContactAt,
+        org: organisations.name,
+      })
+      .from(people)
+      .leftJoin(organisations, eq(people.orgId, organisations.id))
+      .orderBy(sql`${people.lastContactAt} desc nulls last`, asc(people.name))
+      .limit(500),
   );
 }
 

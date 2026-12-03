@@ -22,6 +22,20 @@
       "when": 1796334894133,
       "tag": "0002_row_level_security",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796335803757,
+      "tag": "0003_sync_state",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796335804465,
+      "tag": "0004_drop_sync_cursor",
+      "breakpoints": true
     }
   ]
 }

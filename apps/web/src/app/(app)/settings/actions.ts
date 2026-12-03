@@ -36,6 +36,16 @@ export async function saveSettings(form: FormData) {
   redirect("/settings?saved=1");
 }
 
+export async function requestSync(form: FormData) {
+  const user = await requireUser();
+  const id = z.string().uuid().parse(form.get("id"));
+  await withUser(appDb(), user.id, (tx) =>
+    tx.update(schema.connections).set({ syncRequestedAt: new Date() }).where(and(eq(schema.connections.id, id), eq(schema.connections.status, "active"))),
+  );
+  revalidatePath("/settings");
+  redirect("/settings?sync=1");
+}
+
 export async function disconnectGoogle(form: FormData) {
   const user = await requireUser();
   const id = z.string().uuid().parse(form.get("id"));

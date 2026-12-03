@@ -1,0 +1,22 @@
+{
+  "name": "@aide/sync",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@aide/core": "workspace:*",
+    "@aide/db": "workspace:*",
+    "drizzle-orm": "^0.45.4"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "postgres": "^3.4.10",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}
