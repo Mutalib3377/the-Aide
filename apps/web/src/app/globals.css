@@ -304,8 +304,9 @@ details.xs > summary:hover { color: var(--ink); }
   }
   .side .side-extra, .side .side-brand, .nav-label { display: none; }
   .side nav, .side .nav-group { display: contents; }
-  .nav { position: relative; min-height: 44px; width: 44px; padding: 0; justify-content: center; }
+  .nav { position: relative; min-height: 44px; width: 40px; padding: 0; justify-content: center; }
   .nav .nav-text { display: none; }
+  .nav-optional { display: none; }
   .nav .count { position: absolute; top: 3px; right: 1px; min-width: 16px; height: 16px; font-size: 10px; padding: 0 4px; }
   .main { padding: 26px 18px 40px; }
   .segmented { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; scrollbar-width: none; }

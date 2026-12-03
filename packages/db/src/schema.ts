@@ -56,6 +56,10 @@ export const users = pgTable("users", {
   permissionPreset: permissionPreset("permission_preset").notNull().default("cautious"),
   /** Also email the morning brief to her own inbox (needs send permission). */
   briefByEmail: boolean("brief_by_email").notNull().default(false),
+  /** Which meetings the note-taker joins: off, ask each time, only calls with people outside her company, or all calls with a video link. */
+  meetingJoin: text("meeting_join").$type<MeetingJoinMode>().notNull().default("external"),
+  /** Meetings whose title contains any of these words are never joined (e.g. "1:1", "personal"). */
+  meetingSkipWords: text("meeting_skip_words").array().notNull().default(sql`'{}'::text[]`),
   /** Set while a worker is triaging this user's mail, so two workers never do it at once. */
   thinkStartedAt: timestamp("think_started_at", { withTimezone: true }),
   createdAt: createdAt(),
@@ -179,24 +183,51 @@ export const events = pgTable(
     location: text("location"),
     joinDecision: joinDecision("join_decision"),
     joinReason: text("join_reason"),
+    /** She chose join or skip for this meeting herself; the rules no longer change it. */
+    joinOverride: boolean("join_override").notNull().default(false),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (t) => [uniqueIndex("events_user_external").on(t.userId, t.externalId), index("events_user_start").on(t.userId, t.startsAt)],
 );
 
-export const meetings = pgTable("meetings", {
-  id: id(),
-  userId: owner(),
-  eventId: uuid("event_id").references(() => events.id, { onDelete: "set null" }),
-  status: meetingStatus("status").notNull().default("scheduled"),
-  transcript: jsonb("transcript").$type<{ at: string; speaker: string; text: string }[]>(),
-  summary: text("summary"),
-  decisions: jsonb("decisions").$type<string[]>(),
-  risks: jsonb("risks").$type<string[]>(),
-  createdAt: createdAt(),
-  updatedAt: updatedAt(),
-});
+export type MeetingJoinMode = "off" | "ask" | "external" | "all";
+export type TranscriptLine = { at: string; speaker: string; text: string };
+export type ActionItem = { owner: string; mine: boolean; text: string; due: string | null; quote: string };
+export type MeetingMinutes = { actionItems: ActionItem[]; followUp: { subject: string; body: string } | null };
+
+/**
+ * A meeting Aide has notes for. Status: scheduled (bot booked), recording, processing (transcript in,
+ * minutes being written), ready, failed. A transcript can come from the note-taker bot or be pasted in.
+ */
+export const meetings = pgTable(
+  "meetings",
+  {
+    id: id(),
+    userId: owner(),
+    eventId: uuid("event_id").references(() => events.id, { onDelete: "set null" }),
+    title: text("title").notNull().default("Meeting"),
+    startedAt: timestamp("started_at", { withTimezone: true }),
+    /** upload (pasted by her) or recall (the note-taker bot). */
+    source: text("source").$type<"upload" | "recall">().notNull().default("upload"),
+    botId: text("bot_id"),
+    status: meetingStatus("status").notNull().default("scheduled"),
+    transcript: jsonb("transcript").$type<TranscriptLine[]>(),
+    summary: text("summary"),
+    decisions: jsonb("decisions").$type<string[]>(),
+    risks: jsonb("risks").$type<string[]>(),
+    minutes: jsonb("minutes").$type<MeetingMinutes>(),
+    aiAttempts: integer("ai_attempts").notNull().default(0),
+    lastError: text("last_error"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("meetings_user_event").on(t.userId, t.eventId).where(sql`${t.eventId} is not null`),
+    index("meetings_status").on(t.status),
+    index("meetings_user_started").on(t.userId, t.startedAt),
+  ],
+);
 
 export const promises = pgTable(
   "promises",
@@ -416,5 +447,6 @@ export type Connection = typeof connections.$inferSelect;
 export type Approval = typeof approvals.$inferSelect;
 export type Promise_ = typeof promises.$inferSelect;
 export type Event = typeof events.$inferSelect;
+export type Meeting = typeof meetings.$inferSelect;
 export type Message = typeof messages.$inferSelect;
 export type ActionLog = typeof actionsLog.$inferSelect;

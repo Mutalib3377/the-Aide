@@ -44,7 +44,7 @@ export default async function PromisesPage({ searchParams }: { searchParams: Pro
                       <summary>Where this came from</summary>
                       <blockquote className="quote">“{p.sourceExcerpt}”</blockquote>
                       <span>
-                        {p.sourceType === "email" && p.sourceSubject ? `Email “${p.sourceSubject}”` : p.sourceType}
+                        {p.sourceType === "meeting" && p.meetingId ? <Link href={`/meetings/${p.meetingId}`} className="underline">Meeting “{p.sourceSubject}”</Link> : p.sourceType === "email" && p.sourceSubject ? `Email “${p.sourceSubject}”` : p.sourceType}
                         {p.sourceAt && `, ${fmtDay(p.sourceAt, user.timezone)}`}
                       </span>
                     </details>

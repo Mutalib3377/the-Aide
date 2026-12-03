@@ -64,6 +64,13 @@
       "when": 1796338857454,
       "tag": "0008_worker_heartbeats",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796341876136,
+      "tag": "0009_meetings",
+      "breakpoints": true
     }
   ]
 }

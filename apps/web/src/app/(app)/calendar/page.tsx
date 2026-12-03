@@ -1,11 +1,12 @@
+import Link from "next/link";
 import { Video } from "lucide-react";
 import { requireUser } from "@/lib/auth";
-import { getUpcomingEvents } from "@/lib/queries";
+import { getRecentEvents, getUpcomingEvents } from "@/lib/queries";
 import { fmtDay, fmtTime } from "@/lib/time";
 
 export default async function CalendarPage() {
   const user = await requireUser();
-  const list = await getUpcomingEvents(user.id);
+  const [list, recent] = await Promise.all([getUpcomingEvents(user.id), getRecentEvents(user.id)]);
   const byDay = new Map<string, typeof list>();
   for (const e of list) {
     const k = fmtDay(e.startsAt, user.timezone);
@@ -25,9 +26,9 @@ export default async function CalendarPage() {
             <h2 className="section-title" style={{ paddingLeft: 4 }}>{day}</h2>
             <div className="card card-tight">
               {items.map((e) => {
-                const people = e.attendees.map((a) => a.name ?? a.email);
+                const people = e.attendees.filter((a) => a.email.toLowerCase() !== user.email.toLowerCase()).map((a) => a.name ?? a.email);
                 return (
-                  <div key={e.id} className="row" style={{ flexWrap: "nowrap", alignItems: "flex-start" }}>
+                  <Link key={e.id} href={`/calendar/${e.id}`} className="row" style={{ flexWrap: "nowrap", alignItems: "flex-start", color: "inherit" }}>
                     <span className="text-[13px] font-medium tabular-nums" style={{ flex: "0 0 112px", color: "var(--ink-2)" }}>
                       {e.allDay ? "All day" : `${fmtTime(e.startsAt, user.timezone)} – ${fmtTime(e.endsAt, user.timezone)}`}
                     </span>
@@ -35,12 +36,26 @@ export default async function CalendarPage() {
                       <span className="t flex items-center gap-1.5">{e.title}{e.videoLink && <Video size={14} aria-label="Video call" style={{ color: "var(--muted)" }} />}</span>
                       {people.length > 0 && <span className="xs truncate">{people.slice(0, 3).join(", ")}{people.length > 3 ? ` and ${people.length - 3} more` : ""}</span>}
                     </div>
-                  </div>
+                    {e.joinDecision === "join" && <span className="chip chip-green" style={{ flex: "none" }}>Notes</span>}
+                    {e.joinDecision === "ask" && <span className="chip" style={{ flex: "none" }}>Notes?</span>}
+                  </Link>
                 );
               })}
             </div>
           </section>
         ))
+      )}
+      {recent.length > 0 && (
+        <details className="card card-tight">
+          <summary className="section-title" style={{ padding: "14px 0" }}>Earlier this week <span className="xs">· add notes</span></summary>
+          {recent.map((e) => (
+            <Link key={e.id} href={`/calendar/${e.id}`} className="row" style={{ color: "inherit", flexWrap: "nowrap" }}>
+              <span className="xs tabular-nums" style={{ flex: "0 0 112px" }}>{fmtDay(e.startsAt, user.timezone)}</span>
+              <span className="text-[14px] truncate flex-1">{e.title}</span>
+              {e.hasNotes && <span className="chip chip-green">Minutes</span>}
+            </Link>
+          ))}
+        </details>
       )}
     </div>
   );

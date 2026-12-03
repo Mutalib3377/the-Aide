@@ -4,7 +4,7 @@ import { hostname } from "node:os";
 import { createReporter, parseKey } from "@aide/core";
 import { createDb, schema } from "@aide/db";
 import { dueGoogleConnections, syncGoogleConnection } from "@aide/sync";
-import { allUserIds, createClaudeLlm, createVoyageEmbedder, draftReplies, dueDraftUsers, dueThinkUsers, generateBrief, remindUser, thinkForUser } from "@aide/ai";
+import { allUserIds, createClaudeLlm, createVoyageEmbedder, draftReplies, dueDraftUsers, dueMinutesUsers, dueThinkUsers, generateBrief, planJoinsForUser, remindUser, thinkForUser, writeMinutes } from "@aide/ai";
 
 /**
  * Background worker. Every TICK_SECONDS it finds Google connections that are due
@@ -14,6 +14,8 @@ import { allUserIds, createClaudeLlm, createVoyageEmbedder, draftReplies, dueDra
  * replies to urgent and waiting email for her approval, when ANTHROPIC_API_KEY is set.
  * About once a minute it also plans and shows reminders (promises, follow-ups, keep in touch) and writes
  * each user's morning brief once her brief time has passed (emailed to herself only if she turned that on).
+ * It also applies her meeting rules (which calls the note-taker should join) and writes minutes for
+ * meetings with a new transcript, saving action items as promises and drafting a recap for approval.
  * Nothing is ever sent to anyone else from here: sending happens only when she approves in the dashboard. VOYAGE_API_KEY is optional and adds vector memory search.
  * `--once` runs a single pass and exits (handy locally and for cron-style hosting).
  */
@@ -96,6 +98,8 @@ async function remind() {
     try {
       const r = await remindUser(userId, { appDb: app.db });
       if (r && (r.created || r.cancelled || r.fired)) log("reminders", r);
+      const joins = await planJoinsForUser(userId, { appDb: app.db });
+      if (joins) log("meeting rules applied", { userId, changed: joins });
       const b = await generateBrief(userId, { appDb: app.db, send: deps, ...(thinkDeps ? { llm: thinkDeps.llm } : {}) });
       if (b) log("brief ready", { userId, ...b });
     } catch (e) {
@@ -116,6 +120,14 @@ async function think() {
       if (d.drafted || d.skipped || d.errors.length) log(d.errors.length ? "drafting had errors" : "drafts ready", { userId, ...d });
     } catch (e) {
       report("think", e, { userId });
+    }
+  }
+  for (const userId of await dueMinutesUsers(system.db)) {
+    try {
+      const s = await writeMinutes(userId, thinkDeps!);
+      if (s.written || s.failed) log(s.errors.length ? "minutes had errors" : "minutes ready", { userId, ...s });
+    } catch (e) {
+      report("minutes", e, { userId });
     }
   }
 }
