@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@aide/core": "workspace:*",
+    "@aide/ai": "workspace:*",
     "@aide/db": "workspace:*",
     "@aide/sync": "workspace:*",
     "tsx": "^4.23.15",

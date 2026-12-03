@@ -2,11 +2,14 @@ import { z } from "zod";
 import { parseKey } from "@aide/core";
 import { createDb } from "@aide/db";
 import { dueGoogleConnections, syncGoogleConnection } from "@aide/sync";
+import { createClaudeLlm, createVoyageEmbedder, dueThinkUsers, thinkForUser } from "@aide/ai";
 
 /**
  * Background worker. Every TICK_SECONDS it finds Google connections that are due
  * (never synced, "Sync now" pressed, or not synced for SYNC_EVERY_MINUTES) and syncs them.
  * Several workers can run at once: each connection is claimed before it is synced.
+ * After syncing, it sorts new email with Claude (triage, promises, memory) when
+ * ANTHROPIC_API_KEY is set. VOYAGE_API_KEY is optional and adds vector memory search.
  * `--once` runs a single pass and exits (handy locally and for cron-style hosting).
  */
 const env = z
@@ -19,6 +22,8 @@ const env = z
     TICK_SECONDS: z.coerce.number().int().positive().default(15),
     SYNC_EVERY_MINUTES: z.coerce.number().int().positive().default(2),
     SYNC_CONCURRENCY: z.coerce.number().int().positive().default(3),
+    ANTHROPIC_API_KEY: z.string().min(1).optional(),
+    VOYAGE_API_KEY: z.string().min(1).optional(),
   })
   .parse(process.env);
 
@@ -31,6 +36,15 @@ const deps = {
   clientId: env.GOOGLE_CLIENT_ID,
   clientSecret: env.GOOGLE_CLIENT_SECRET,
 };
+
+const thinkDeps = env.ANTHROPIC_API_KEY
+  ? {
+      appDb: app.db,
+      systemDb: system.db,
+      llm: createClaudeLlm({ apiKey: env.ANTHROPIC_API_KEY }),
+      ...(env.VOYAGE_API_KEY ? { embed: createVoyageEmbedder(env.VOYAGE_API_KEY) } : {}),
+    }
+  : null;
 
 const log = (msg: string, extra: Record<string, unknown> = {}) => console.log(JSON.stringify({ at: new Date().toISOString(), msg, ...extra }));
 
@@ -49,11 +63,24 @@ async function tick() {
       }),
     );
   }
+  if (thinkDeps) await think();
+}
+
+async function think() {
+  for (const userId of await dueThinkUsers(system.db)) {
+    const started = Date.now();
+    try {
+      const s = await thinkForUser(userId, thinkDeps!);
+      if (s && (s.sorted || s.autoFiled || s.failed)) log(s.errors.length ? "triage had errors" : "triage done", { ...s, ms: Date.now() - started });
+    } catch (e) {
+      log("triage crashed", { userId, error: e instanceof Error ? e.message : String(e) });
+    }
+  }
 }
 
 let stopping = false;
 async function main() {
-  log("worker started", { tick: env.TICK_SECONDS, every: env.SYNC_EVERY_MINUTES });
+  log("worker started", { tick: env.TICK_SECONDS, every: env.SYNC_EVERY_MINUTES, ai: thinkDeps ? (thinkDeps.embed ? "on, with vector memory" : "on") : "off (set ANTHROPIC_API_KEY)" });
   if (process.argv.includes("--once")) {
     await tick();
   } else {

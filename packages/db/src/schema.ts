@@ -54,6 +54,8 @@ export const users = pgTable("users", {
   quietFrom: text("quiet_from").notNull().default("21:00"),
   quietTo: text("quiet_to").notNull().default("07:00"),
   permissionPreset: permissionPreset("permission_preset").notNull().default("cautious"),
+  /** Set while a worker is triaging this user's mail, so two workers never do it at once. */
+  thinkStartedAt: timestamp("think_started_at", { withTimezone: true }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
@@ -148,6 +150,8 @@ export const messages = pgTable(
     isBulk: boolean("is_bulk").notNull().default(false),
     triage: triage("triage"),
     triageReason: text("triage_reason"),
+    /** Failed triage attempts; a message is skipped after three, so one bad email can't block the rest. */
+    aiAttempts: integer("ai_attempts").notNull().default(0),
     createdAt: createdAt(),
   },
   (t) => [
@@ -209,7 +213,7 @@ export const promises = pgTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [index("promises_user_status_due").on(t.userId, t.status, t.dueAt)],
+  (t) => [index("promises_user_status_due").on(t.userId, t.status, t.dueAt), index("promises_user_source").on(t.userId, t.sourceType, t.sourceId)],
 );
 
 export const approvals = pgTable(
@@ -286,6 +290,7 @@ export const memoryChunks = pgTable(
   },
   (t) => [
     index("memory_chunks_user").on(t.userId),
+    uniqueIndex("memory_chunks_user_source").on(t.userId, t.sourceType, t.sourceId),
     index("memory_chunks_embedding").using("hnsw", t.embedding.op("vector_cosine_ops")),
   ],
 );

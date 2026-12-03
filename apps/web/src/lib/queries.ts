@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, count, desc, eq, gte, lt, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, isNull, lt, sql } from "drizzle-orm";
 import { schema, withUser } from "@aide/db";
 import { appDb } from "./db";
 import { dayBounds } from "./time";
@@ -36,27 +36,41 @@ export function getToday(userId: string, timeZone: string) {
       tx.select().from(messages).where(eq(messages.triage, "urgent")).orderBy(desc(messages.receivedAt)).limit(5),
       tx.select({ provider: connections.provider, status: connections.status }).from(connections),
     ]);
+    const needsReply = await tx.select().from(messages).where(eq(messages.triage, "needs_reply")).orderBy(desc(messages.receivedAt)).limit(5);
+    const [unsorted] = await tx.select({ n: count() }).from(messages).where(and(isNull(messages.triage), eq(messages.isBulk, false)));
     return {
       pending,
       schedule,
       oweCount: owe[0]?.n ?? 0,
       owedCount: owed[0]?.n ?? 0,
       urgent,
+      needsReply,
+      unsortedCount: unsorted?.n ?? 0,
       googleConnected: conns.some((c) => c.provider === "google" && c.status === "active"),
       googleNeedsReconnect: conns.some((c) => c.provider === "google" && c.status === "error"),
     };
   });
 }
 
-export function getInbox(userId: string, tab: "all" | "urgent" | "handled" | "fyi") {
-  return withUser(appDb(), userId, (tx) =>
-    tx
-      .select()
-      .from(messages)
-      .where(tab === "all" ? and(eq(messages.source, "email"), eq(messages.isFromUser, false)) : eq(messages.triage, tab))
-      .orderBy(desc(messages.receivedAt))
-      .limit(100),
-  );
+export type InboxTab = "all" | "urgent" | "needs_reply" | "handled" | "fyi";
+
+/** Received email only: what she sent is in Gmail and feeds promises, not the inbox. */
+export function getInbox(userId: string, tab: InboxTab) {
+  return withUser(appDb(), userId, async (tx) => {
+    const received = and(eq(messages.source, "email"), eq(messages.isFromUser, false));
+    const [list, counts] = await Promise.all([
+      tx
+        .select()
+        .from(messages)
+        .where(tab === "all" ? received : and(received, eq(messages.triage, tab)))
+        .orderBy(desc(messages.receivedAt))
+        .limit(100),
+      tx.select({ triage: messages.triage, n: count() }).from(messages).where(received).groupBy(messages.triage),
+    ]);
+    const byTriage = Object.fromEntries(counts.map((c) => [c.triage ?? "unsorted", c.n])) as Record<string, number>;
+    const total = counts.reduce((a, c) => a + c.n, 0);
+    return { list, counts: { all: total, ...byTriage } as Record<InboxTab | "unsorted", number | undefined> };
+  });
 }
 
 export function getPeople(userId: string) {
@@ -82,9 +96,27 @@ export function getUpcomingEvents(userId: string) {
   );
 }
 
+/** Open promises with who they involve and the email they came from. */
 export function getPromises(userId: string) {
   return withUser(appDb(), userId, (tx) =>
-    tx.select().from(promises).where(eq(promises.status, "open")).orderBy(asc(promises.dueAt)).limit(200),
+    tx
+      .select({
+        id: promises.id,
+        direction: promises.direction,
+        text: promises.text,
+        dueAt: promises.dueAt,
+        sourceType: promises.sourceType,
+        sourceExcerpt: promises.sourceExcerpt,
+        person: people.name,
+        sourceSubject: messages.subject,
+        sourceAt: messages.receivedAt,
+      })
+      .from(promises)
+      .leftJoin(people, eq(promises.personId, people.id))
+      .leftJoin(messages, and(eq(promises.sourceType, "email"), sql`${promises.sourceId} = ${messages.id}::text`))
+      .where(eq(promises.status, "open"))
+      .orderBy(sql`${promises.dueAt} asc nulls last`, desc(promises.createdAt))
+      .limit(200),
   );
 }
 

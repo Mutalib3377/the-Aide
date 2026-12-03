@@ -15,7 +15,7 @@ export default async function TodayPage() {
           <h1>{greeting(user.timezone)}{first ? `, ${first}` : ""}</h1>
         </div>
         <span className="s">
-          {t.schedule.length} meetings · {t.pending.length} approvals · {t.oweCount} promises you owe
+          {t.schedule.length} meetings · {t.urgent.length} urgent · {t.needsReply.length} to reply · {t.oweCount} promises you owe
         </span>
       </header>
 
@@ -100,6 +100,25 @@ export default async function TodayPage() {
                 <span className="t">{m.fromName ?? m.fromAddress}</span>
                 <span className="text-sm font-medium">{m.subject}</span>
                 {m.triageReason && <span className="xs">Why: {m.triageReason}</span>}
+              </div>
+            ))
+          )}
+          {t.unsortedCount > 0 && <span className="xs">Aide is still sorting {t.unsortedCount} email{t.unsortedCount === 1 ? "" : "s"}.</span>}
+        </section>
+
+        <section className="card">
+          <div className="head">
+            <h2>Waiting for your reply</h2>
+            <Link className="btn-s" href="/inbox?tab=needs_reply">See all</Link>
+          </div>
+          {t.needsReply.length === 0 ? (
+            <p className="empty">No one is waiting on you.</p>
+          ) : (
+            t.needsReply.map((m) => (
+              <div key={m.id} className="item" style={{ gap: 4 }}>
+                <span className="t">{m.fromName ?? m.fromAddress}</span>
+                <span className="text-sm font-medium">{m.subject}</span>
+                {m.triageReason && <span className="xs">{m.triageReason}</span>}
               </div>
             ))
           )}

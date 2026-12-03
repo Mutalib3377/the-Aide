@@ -36,6 +36,13 @@
       "when": 1796335804465,
       "tag": "0004_drop_sync_cursor",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796336408371,
+      "tag": "0005_think_state",
+      "breakpoints": true
     }
   ]
 }
