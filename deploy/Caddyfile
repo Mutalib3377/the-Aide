@@ -1,0 +1,5 @@
+# HTTPS for Aide. Caddy gets and renews the certificate automatically once DOMAIN points at this server.
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy web:3000
+}

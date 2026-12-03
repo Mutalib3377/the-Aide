@@ -10,28 +10,94 @@ Aide is three processes sharing one Postgres database:
 
 One Docker image (`Dockerfile`) runs all three; the command picks which.
 
-## Option A: one server with Docker Compose (simplest)
+## Option A: your own server (recommended to start)
 
-Good for the first users. Any small VM works (2 vCPU, 4 GB RAM).
+About an hour, mostly waiting. Cost: a domain (about $10–15 a year) and a small server (about $5–25 a month).
+You'll copy and paste a few commands; `deploy/setup.sh` does the rest.
 
-1. Install Docker, clone the repo, then `cp .env.example .env` and fill it in:
-   - `POSTGRES_PASSWORD`, `AIDE_APP_PASSWORD`: long random strings (`openssl rand -base64 24`). Compose builds the database URLs from these.
-   - `APP_URL`: your public HTTPS address, e.g. `https://aide.example.com`
-   - `SESSION_SECRET` (`openssl rand -base64 48`) and `TOKEN_ENCRYPTION_KEY` (`openssl rand -base64 32`).
-     **Back up `TOKEN_ENCRYPTION_KEY` somewhere safe.** Without it, stored Google tokens can't be decrypted and everyone must reconnect.
-   - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `ANTHROPIC_API_KEY`, and optionally `VOYAGE_API_KEY`, `ALERT_WEBHOOK_URL`.
-   - `LEGAL_NAME`, `CONTACT_EMAIL` for the privacy policy and terms.
-2. `docker compose up -d --build`. This starts Postgres, runs the migrations, then starts the web app and the worker.
-3. HTTPS: the simplest is [Caddy](https://caddyserver.com) on the same machine with a two-line Caddyfile:
-   ```
-   aide.example.com {
-     reverse_proxy localhost:3000
-   }
-   ```
-4. In Google Cloud console, add `https://aide.example.com/api/auth/google/callback` as an authorised redirect URI.
-5. Check `https://aide.example.com/api/health?strict=1` returns 200.
+### Step 1. Buy a domain
 
-Updating: `git pull && docker compose up -d --build` (migrations run first, automatically).
+Any registrar works: Cloudflare Registrar, Porkbun or Namecheap for `.com`, or a local registrar for `.ng` / `.com.ng`.
+You'll use a subdomain for Aide, e.g. `aide.yourcompany.com`. Use a domain you control: Google verification needs it.
+
+### Step 2. Create the server
+
+At Hetzner Cloud, DigitalOcean or similar, create a server with:
+- **Ubuntu 24.04**, **2 vCPU and 4 GB RAM** (2 GB is too little for the first build)
+- a region close to your users (for Lagos: London, Frankfurt or similar)
+- your SSH key added (the provider shows you how; it's safer than a password)
+
+Note the server's public IP address.
+
+### Step 3. Point the domain at the server
+
+In your registrar's DNS settings, add an **A record**: name `aide`, value = the server's IP.
+On Cloudflare, set it to **DNS only** (grey cloud) so the server can get its own HTTPS certificate.
+Check it from your computer after a few minutes: `ping aide.yourcompany.com` should show the server's IP.
+
+### Step 4. Google Cloud
+
+In the Google Cloud project you used for local testing (or a new one for production; see "Google setup" in the README):
+1. Credentials → your OAuth client → add the authorised redirect URI `https://aide.yourcompany.com/api/auth/google/callback`
+2. Google Auth Platform → Branding → add `yourcompany.com` under authorised domains
+3. Audience → add each early user as a **test user** (up to 100 until verification; see `docs/google-verification.md`)
+
+Keep the client ID and client secret handy.
+
+### Step 5. Claude API key
+
+At platform.claude.com, create an API key for Aide. Set a monthly spend limit under billing so a surprise can't run up a bill.
+
+### Step 6. Install Aide
+
+Connect to the server and run:
+
+```bash
+ssh root@aide.yourcompany.com
+```
+
+```bash
+git clone https://github.com/Mutalib3377/the-Aide.git aide && cd aide
+```
+
+(If the repository is private, GitHub asks for a username and a token: create a read-only fine-grained token for this repo.)
+
+```bash
+sudo bash deploy/setup.sh
+```
+
+It asks for the domain, a contact email and company name (for the privacy policy), the Google client ID and secret, the Claude key,
+and an optional Slack/Discord webhook for error alerts. Then it installs Docker and a firewall, generates the other secrets,
+builds and starts Aide with HTTPS, and schedules nightly backups. At the end it prints the address.
+
+**Then copy `TOKEN_ENCRYPTION_KEY` from `.env` into your password manager** (`grep TOKEN_ENCRYPTION_KEY .env`).
+
+### Step 7. Check it
+
+1. Open `https://aide.yourcompany.com`, sign in with Google, connect Gmail and Calendar.
+2. Settings should say "Background updates are running" and show the first sync.
+3. Add an uptime monitor for `https://aide.yourcompany.com/api/health?strict=1` (see Monitoring below).
+4. Copy backups off the server (Backups below).
+
+### Updating to a new version
+
+```bash
+cd aide && git pull && docker compose --profile https up -d --build
+```
+
+Migrations run automatically before the new version starts.
+
+### Useful commands (on the server, in the `aide` folder)
+
+| What | Command |
+|---|---|
+| Status | `docker compose ps` |
+| Logs | `docker compose logs -f web worker` |
+| Restart | `docker compose --profile https restart` |
+| Back up now | `sudo bash deploy/backup.sh` |
+| Change a setting | edit `.env`, then `docker compose --profile https up -d` |
+
+Running locally without HTTPS: `docker compose up -d --build` serves http://localhost:3000.
 
 ## Option B: a managed platform
 
@@ -57,7 +123,14 @@ The worker must stay running. Serverless "scale to zero" hosting is fine for the
 
 ## Backups
 
-- Turn on daily automated backups with at least 7 days retention (managed Postgres does this; on a VM, a nightly `pg_dump` to object storage).
+- On your own server, `setup.sh` installs a nightly backup (`deploy/backup.sh`, 03:17, 14 days kept in `/var/backups/aide`).
+  Copy them off the server too, e.g. the provider's snapshot/backup add-on, or `rclone` to object storage.
+  Restore (replaces the current data):
+  1. `docker compose stop web worker`
+  2. `docker compose exec -T db psql -U postgres -c "DROP DATABASE aide WITH (FORCE)" -c "CREATE DATABASE aide"`
+  3. `gunzip -c /var/backups/aide/aide-YYYYMMDD-HHMM.sql.gz | docker compose exec -T db psql -U postgres -d aide`
+  4. `docker compose --profile https up -d`
+- On managed Postgres, turn on daily automated backups with at least 7 days retention.
 - The privacy policy says deleted data leaves backups within 30 days. Keep retention at 30 days or less, or update the policy.
 - Test a restore once before onboarding real users.
 

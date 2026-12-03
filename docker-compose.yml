@@ -1,7 +1,8 @@
-# Everything on one machine: Postgres (with pgvector), migrations, the web app and the worker.
-#   cp .env.example .env    # fill in the secrets, see docs/deploy.md
-#   docker compose up -d --build
-# Put a TLS proxy (Caddy, nginx, or your host's load balancer) in front of port 3000 for HTTPS.
+# Everything on one machine: Postgres (with pgvector), migrations, the web app, the worker and (optionally) HTTPS.
+#   On a server:  sudo bash deploy/setup.sh        (does all of this for you; see docs/deploy.md)
+#   By hand:      cp .env.example .env, fill it in, then
+#                 docker compose --profile https up -d --build     (with DOMAIN set: HTTPS via Caddy)
+#                 docker compose up -d --build                     (local: http://localhost:3000)
 services:
   db:
     image: pgvector/pgvector:pg16
@@ -37,7 +38,8 @@ services:
     restart: unless-stopped
     env_file: .env
     environment: *db
-    ports: ["3000:3000"]
+    # Only reachable from this machine; the public gets in through Caddy (HTTPS).
+    ports: ["127.0.0.1:3000:3000"]
     depends_on:
       migrate: { condition: service_completed_successfully }
 
@@ -54,5 +56,20 @@ services:
     depends_on:
       migrate: { condition: service_completed_successfully }
 
+  caddy:
+    image: caddy:2
+    profiles: ["https"]
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [web]
+
 volumes:
   db:
+  caddy_data:
+  caddy_config:
