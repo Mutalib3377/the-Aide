@@ -39,8 +39,16 @@ export function getToday(userId: string, timeZone: string) {
     const needsReply = await tx.select().from(messages).where(eq(messages.triage, "needs_reply")).orderBy(desc(messages.receivedAt)).limit(5);
     const [unsorted] = await tx.select({ n: count() }).from(messages).where(and(isNull(messages.triage), eq(messages.isBulk, false)));
     const [due] = await tx.select({ n: count() }).from(reminders).where(eq(reminders.status, "sent"));
+    const triageCounts = await tx
+      .select({ triage: messages.triage, n: count() })
+      .from(messages)
+      .where(and(eq(messages.isFromUser, false), sql`${messages.triage} in ('urgent', 'needs_reply')`))
+      .groupBy(messages.triage);
+    const triageCount = (k: string) => triageCounts.find((c) => c.triage === k)?.n ?? 0;
     return {
       reminderCount: due?.n ?? 0,
+      urgentCount: triageCount("urgent"),
+      needsReplyCount: triageCount("needs_reply"),
       pending,
       schedule,
       oweCount: owe[0]?.n ?? 0,

@@ -2,20 +2,28 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { getInbox, type InboxTab } from "@/lib/queries";
 import { fmtDateTime } from "@/lib/time";
+import { initials } from "@/lib/ui";
 
 const TABS: { id: InboxTab; label: string }[] = [
-  { id: "all", label: "All mail" },
+  { id: "all", label: "All" },
   { id: "urgent", label: "Urgent" },
   { id: "needs_reply", label: "Needs reply" },
   { id: "handled", label: "Handled" },
   { id: "fyi", label: "FYI" },
 ];
 
-const BADGE: Record<string, { label: string; bg: string; fg: string }> = {
-  urgent: { label: "Urgent", bg: "#FEE2E2", fg: "#B91C1C" },
-  needs_reply: { label: "Needs reply", bg: "#FEF3C7", fg: "#92400E" },
-  handled: { label: "Handled", bg: "#DCFCE7", fg: "#166534" },
-  fyi: { label: "FYI", bg: "#F4F4F5", fg: "#52525B" },
+/** Only the two categories that ask something of her get a colour. */
+const TAG: Record<string, { label: string; cls: string }> = {
+  urgent: { label: "Urgent", cls: "chip chip-red" },
+  needs_reply: { label: "Needs reply", cls: "chip chip-amber" },
+};
+
+const EMPTY: Record<InboxTab, string> = {
+  all: "No email yet. It appears here after the first sync.",
+  urgent: "Nothing urgent.",
+  needs_reply: "No one is waiting on you.",
+  handled: "Nothing here yet.",
+  fyi: "Nothing here yet.",
 };
 
 export default async function InboxPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
@@ -25,49 +33,46 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
   const { list, counts } = await getInbox(user.id, tab);
   const unsorted = counts.unsorted ?? 0;
   return (
-    <>
-      <div className="flex flex-col gap-1">
+    <div className="page">
+      <header className="page-head">
         <h1>Inbox</h1>
-        <p className="s text-sm">
-          Your email from Gmail, sorted by Aide. Each email says why it landed where it did.
-          {unsorted > 0 && ` Aide is still sorting ${unsorted} email${unsorted === 1 ? "" : "s"}.`}
-        </p>
-      </div>
-      <div className="flex flex-wrap gap-2" role="tablist">
+        <p>Sorted by what needs you.{unsorted > 0 && ` Still sorting ${unsorted}.`}</p>
+      </header>
+
+      <nav className="segmented" aria-label="Inbox filters">
         {TABS.map((t) => (
-          <Link key={t.id} role="tab" aria-selected={t.id === tab} href={`/inbox?tab=${t.id}`} className="btn-s" style={t.id === tab ? { background: "var(--ink)", color: "#fff", borderColor: "var(--ink)" } : undefined}>
+          <Link key={t.id} href={t.id === "all" ? "/inbox" : `/inbox?tab=${t.id}`} aria-current={t.id === tab ? "page" : undefined}>
             {t.label}
-            {counts[t.id] ? <span style={{ opacity: 0.7, marginLeft: 6 }}>{counts[t.id]}</span> : null}
+            {counts[t.id] ? <span>{counts[t.id]}</span> : null}
           </Link>
         ))}
-      </div>
-      <section className="card" style={{ padding: "4px 18px", gap: 0 }}>
+      </nav>
+
+      <section className="card card-tight">
         {list.length === 0 ? (
-          <p className="empty" style={{ padding: "28px 0" }}>{tab === "urgent" ? "Nothing urgent. Nice." : "No email here yet."}</p>
+          <p className="empty" style={{ padding: "22px 0" }}>{EMPTY[tab]}</p>
         ) : (
           list.map((m) => {
-            const badge = m.triage ? BADGE[m.triage] : undefined;
+            const tag = tab === "all" && m.triage ? TAG[m.triage] : undefined;
+            const from = m.fromName ?? m.fromAddress ?? "Unknown sender";
             return (
-              <div key={m.id} className="row">
-                <div className="flex flex-col gap-1 min-w-0" style={{ flex: "1 1 300px" }}>
-                  <div className="flex gap-2 items-baseline flex-wrap">
-                    <span className="t">{m.fromName ?? m.fromAddress}</span>
-                    <span className="xs">{fmtDateTime(m.receivedAt, user.timezone)}</span>
-                    {badge ? (
-                      <span className="pill" style={{ background: badge.bg, color: badge.fg, fontWeight: 500, padding: "2px 8px" }}>{badge.label}</span>
-                    ) : (
-                      <span className="pill" style={{ background: "#F4F4F5", color: "#71717A", fontWeight: 500, padding: "2px 8px" }}>Sorting…</span>
-                    )}
+              <article key={m.id} className="row" style={{ flexWrap: "nowrap", alignItems: "flex-start", gap: 14 }}>
+                <div className="avatar" aria-hidden style={{ marginTop: 2 }}>{initials(from)}</div>
+                <div className="flex flex-col gap-0.5 min-w-0 flex-1">
+                  <div className="flex items-baseline gap-2.5">
+                    <span className="t truncate">{from}</span>
+                    {tag && <span className={tag.cls}>{tag.label}</span>}
+                    {!m.triage && <span className="chip">Sorting</span>}
+                    <span className="xs ml-auto whitespace-nowrap tabular-nums">{fmtDateTime(m.receivedAt, user.timezone)}</span>
                   </div>
-                  <span className="text-sm font-medium">{m.subject || "(no subject)"}</span>
-                  {m.snippet && <span className="s">{m.snippet}</span>}
-                  {m.triageReason && <span className="xs">Why: {m.triageReason}</span>}
+                  <span className="text-[14px] font-medium truncate" style={{ color: "var(--ink-2)" }}>{m.subject || "(no subject)"}</span>
+                  <span className="s truncate">{m.triageReason ?? m.snippet}</span>
                 </div>
-              </div>
+              </article>
             );
           })
         )}
       </section>
-    </>
+    </div>
   );
 }
