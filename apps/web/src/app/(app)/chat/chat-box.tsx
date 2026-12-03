@@ -2,12 +2,13 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { ArrowUp } from "lucide-react";
 
 type Msg = { role: "user" | "assistant"; text: string; tools: string[]; approvals?: { id: string; title: string }[] };
 
-const SUGGESTIONS = ["What needs my attention today?", "What did Femi say about the SOW?", "What do I owe people this week?", "Draft a reply to my most urgent email"];
+const SUGGESTIONS = ["What needs my attention today?", "What do I owe people this week?", "Draft a reply to my most urgent email"];
 
-export function ChatBox({ conversationId, initial, enabled, firstName }: { conversationId: string | null; initial: Msg[]; enabled: boolean; firstName: string | null }) {
+export function ChatBox({ conversationId, initial, enabled, firstName, title }: { conversationId: string | null; initial: Msg[]; enabled: boolean; firstName: string | null; title: string | null }) {
   const router = useRouter();
   const [msgs, setMsgs] = useState<Msg[]>(initial);
   const [text, setText] = useState("");
@@ -68,54 +69,44 @@ export function ChatBox({ conversationId, initial, enabled, firstName }: { conve
   }
 
   return (
-    <section className="card" style={{ minHeight: 480, gap: 12 }}>
-      <div className="flex flex-col gap-3" style={{ flex: 1, overflowY: "auto", maxHeight: "62vh" }} aria-live="polite">
-        {msgs.length === 0 && (
-          <div className="flex flex-col gap-3" style={{ padding: "20px 0" }}>
-            <p className="t">{firstName ? `Hi ${firstName}, ` : ""}what can I help with?</p>
-            <div className="flex flex-wrap gap-2">
+    <section className="chat">
+      <div className="chat-scroll" aria-live="polite">
+        {msgs.length === 0 ? (
+          <div className="chat-empty">
+            <h1>{firstName ? `Hi ${firstName}.` : "Hi."} What can I help with?</h1>
+            <p className="s">Ask about your email, calendar, people or promises. Drafts wait for you in Approvals.</p>
+            <div className="flex flex-wrap gap-2 justify-center" style={{ marginTop: 6 }}>
               {SUGGESTIONS.map((s) => (
-                <button key={s} className="btn-s" onClick={() => send(s)} disabled={!enabled || busy}>{s}</button>
+                <button key={s} className="btn-s btn-sm" onClick={() => send(s)} disabled={!enabled || busy}>{s}</button>
               ))}
             </div>
           </div>
+        ) : (
+          title && <p className="section-title" style={{ textAlign: "center", marginBottom: 8 }}>{title}</p>
         )}
         {msgs.map((m, i) => (
-          <div key={i} style={{ alignSelf: m.role === "user" ? "flex-end" : "flex-start", maxWidth: "85%" }}>
-            <div
-              style={{
-                whiteSpace: "pre-wrap",
-                padding: "10px 14px",
-                borderRadius: 14,
-                fontSize: 14,
-                lineHeight: 1.5,
-                background: m.role === "user" ? "var(--ink)" : "#F4F4F5",
-                color: m.role === "user" ? "#fff" : "inherit",
-              }}
-            >
-              {m.text || (m.role === "assistant" && busy && i === msgs.length - 1 ? "…" : "")}
-            </div>
+          <div key={i} className={m.role === "user" ? "msg msg-me" : "msg"}>
+            <div className="bubble">{m.text || (m.role === "assistant" && busy && i === msgs.length - 1 ? "…" : "")}</div>
             {m.approvals?.map((a) => (
-              <Link key={a.id} href={`/approvals#${a.id}`} className="pill" style={{ display: "inline-block", marginTop: 6, background: "#EEF2FF", color: "#3730A3", padding: "4px 10px" }}>
-                Draft waiting for approval: {a.title} →
+              <Link key={a.id} href={`/approvals#${a.id}`} className="chip chip-green" style={{ marginTop: 8 }}>
+                Draft ready to review: {a.title} →
               </Link>
             ))}
           </div>
         ))}
-        {status && <span className="xs" role="status">{status}</span>}
+        {status && <span className="xs" role="status" style={{ paddingLeft: 4 }}>{status}</span>}
         <div ref={end} />
       </div>
-      {!enabled && <p className="s" role="alert">Chat isn’t switched on yet. Add <code>ANTHROPIC_API_KEY</code> to the server’s environment and restart.</p>}
+      {!enabled && <p className="notice"><span className="notice-text">Ask Aide isn’t switched on yet. Add <code>ANTHROPIC_API_KEY</code> to the server and restart.</span></p>}
       <form
-        className="flex gap-2"
+        className="composer"
         onSubmit={(e) => {
           e.preventDefault();
           void send(text);
         }}
       >
         <textarea
-          className="field"
-          rows={2}
+          rows={1}
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
@@ -124,12 +115,11 @@ export function ChatBox({ conversationId, initial, enabled, firstName }: { conve
               void send(text);
             }
           }}
-          placeholder="Ask Aide anything, or say what to draft…"
+          placeholder="Message Aide"
           aria-label="Message Aide"
           disabled={!enabled}
-          style={{ flex: 1, resize: "vertical" }}
         />
-        <button className="btn-p" type="submit" disabled={!enabled || busy || !text.trim()}>{busy ? "…" : "Send"}</button>
+        <button className="send" type="submit" aria-label="Send" disabled={!enabled || busy || !text.trim()}><ArrowUp size={18} strokeWidth={2.2} /></button>
       </form>
     </section>
   );

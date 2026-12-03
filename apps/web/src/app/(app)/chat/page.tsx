@@ -14,30 +14,24 @@ export default async function ChatPage({ searchParams }: { searchParams: Promise
   const history = current ? displayMessages(await getConversationMessages(user.id, current.id)) : [];
   const enabled = Boolean(env().ANTHROPIC_API_KEY);
   return (
-    <>
-      <div className="flex flex-col gap-1">
-        <h1>Chat with Aide</h1>
-        <p className="s text-sm">Ask about your email, calendar, people and promises, or have Aide draft an email. Drafts wait for you on Approvals; nothing is sent without you.</p>
-      </div>
-      <div className="grid gap-4" style={{ gridTemplateColumns: "minmax(0,1fr) 240px", alignItems: "start" }}>
-        <ChatBox key={current?.id ?? "new"} conversationId={current?.id ?? null} initial={history} enabled={enabled} firstName={user.name?.split(" ")[0] ?? null} />
-        <aside className="card" style={{ gap: 6 }}>
-          <div className="head">
-            <h2>Chats</h2>
-            <Link className="btn-s" href="/chat">New</Link>
-          </div>
-          {conversations.length === 0 ? (
-            <p className="empty">No chats yet.</p>
-          ) : (
-            conversations.map((x) => (
-              <Link key={x.id} href={`/chat?c=${x.id}`} className="nav" aria-current={x.id === current?.id ? "page" : undefined} style={{ flexDirection: "column", alignItems: "flex-start", gap: 2 }}>
-                <span className="text-sm" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: "100%" }}>{x.title}</span>
-                <span className="xs">{fmtDay(x.updatedAt, user.timezone)}</span>
-              </Link>
-            ))
-          )}
-        </aside>
-      </div>
-    </>
+    <div className="page chat-layout">
+      <ChatBox key={current?.id ?? "new"} conversationId={current?.id ?? null} initial={history} enabled={enabled} firstName={user.name?.split(" ")[0] ?? null} title={current?.title ?? null} />
+      <aside className="chat-list">
+        <div className="flex items-center justify-between" style={{ padding: "0 10px 8px" }}>
+          <span className="section-title">Recent</span>
+          <Link className="btn-g btn-sm" href="/chat">New chat</Link>
+        </div>
+        {conversations.length === 0 ? (
+          <p className="xs" style={{ padding: "0 10px" }}>Your chats will appear here.</p>
+        ) : (
+          conversations.slice(0, 12).map((x) => (
+            <Link key={x.id} href={`/chat?c=${x.id}`} className="chat-link" aria-current={x.id === current?.id ? "page" : undefined}>
+              <span className="truncate">{x.title}</span>
+              <span className="xs">{fmtDay(x.updatedAt, user.timezone)}</span>
+            </Link>
+          ))
+        )}
+      </aside>
+    </div>
   );
 }

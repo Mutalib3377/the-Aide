@@ -1,33 +1,61 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { CalendarDays, Handshake, History, House, Inbox, ListChecks, MessageCircle, Settings, Users, type LucideIcon } from "lucide-react";
 
-const ITEMS = [
-  { href: "/", label: "Today" },
-  { href: "/chat", label: "Chat with Aide" },
-  { href: "/approvals", label: "Approvals" },
-  { href: "/inbox", label: "Inbox" },
-  { href: "/calendar", label: "Calendar" },
-  { href: "/promises", label: "Promises" },
-  { href: "/people", label: "People" },
-  { href: "/activity", label: "Activity log" },
-  { href: "/settings", label: "Settings" },
+type Item = { href: string; label: string; icon: LucideIcon };
+const GROUPS: { label: string; items: Item[] }[] = [
+  {
+    label: "Today",
+    items: [
+      { href: "/", label: "Overview", icon: House },
+      { href: "/inbox", label: "Inbox", icon: Inbox },
+      { href: "/approvals", label: "Approvals", icon: ListChecks },
+      { href: "/chat", label: "Ask Aide", icon: MessageCircle },
+    ],
+  },
+  {
+    label: "Plan",
+    items: [
+      { href: "/calendar", label: "Calendar", icon: CalendarDays },
+      { href: "/promises", label: "Promises", icon: Handshake },
+      { href: "/people", label: "People", icon: Users },
+    ],
+  },
+];
+const FOOTER: Item[] = [
+  { href: "/activity", label: "Activity", icon: History },
+  { href: "/settings", label: "Settings", icon: Settings },
 ];
 
-export function Nav({ badges }: { badges: Partial<Record<string, number>> }) {
+/** Counts only where they mean "something is waiting for you" (shown in green). */
+export function Nav({ counts }: { counts: Partial<Record<string, number>> }) {
   const path = usePathname();
+  const link = (i: Item) => {
+    const on = i.href === "/" ? path === "/" : path.startsWith(i.href);
+    const n = counts[i.href];
+    const Icon = i.icon;
+    return (
+      <Link key={i.href} href={i.href} className="nav" aria-current={on ? "page" : undefined}>
+        <Icon aria-hidden />
+        <span className="nav-text">{i.label}</span>
+        {n ? <span className="count count-on" aria-label={`${n} waiting`}>{n}</span> : null}
+      </Link>
+    );
+  };
   return (
-    <nav aria-label="Main" className="flex flex-col gap-0.5">
-      {ITEMS.map((i) => {
-        const on = i.href === "/" ? path === "/" : path.startsWith(i.href);
-        const n = badges[i.href];
-        return (
-          <Link key={i.href} href={i.href} className="nav" aria-current={on ? "page" : undefined}>
-            <span>{i.label}</span>
-            {n ? <span className="badge">{n}</span> : null}
-          </Link>
-        );
-      })}
-    </nav>
+    <>
+      <nav aria-label="Main" className="flex flex-col gap-5">
+        {GROUPS.map((g) => (
+          <div key={g.label} className="nav-group">
+            <span className="nav-label">{g.label}</span>
+            {g.items.map(link)}
+          </div>
+        ))}
+      </nav>
+      <nav aria-label="Account" className="nav-group" style={{ marginTop: "auto" }}>
+        {FOOTER.map(link)}
+      </nav>
+    </>
   );
 }

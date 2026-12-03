@@ -9,35 +9,18 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const { error, deleted } = await searchParams;
   const message = error ? (ERRORS[error] ?? ERRORS.google) : null;
   return (
-    <main className="min-h-screen flex items-center justify-center p-4">
-      <div className="card w-full max-w-sm" style={{ padding: 28, gap: 20 }}>
-        <div className="flex items-center gap-3">
-          <div className="logo">A</div>
-          <div className="flex flex-col">
-            <b>Aide</b>
-            <span className="xs">Your executive PA</span>
-          </div>
+    <main className="min-h-screen flex items-center justify-center p-5">
+      <div className="card w-full" style={{ maxWidth: 380, padding: "36px 32px 28px", gap: 22, alignItems: "center", textAlign: "center" }}>
+        <div className="logo" style={{ width: 52, height: 52, borderRadius: 15, fontSize: 22 }}>A</div>
+        <div className="flex flex-col gap-2">
+          <h1 style={{ fontSize: 26 }}>Aide</h1>
+          <p className="s">Your inbox sorted, promises kept and replies drafted. Nothing is sent until you approve it.</p>
         </div>
-        <div className="flex flex-col gap-1.5">
-          <h1>Welcome</h1>
-          <p className="s">Your executive assistant. Aide reads your Gmail and Google Calendar to sort your inbox, keep track of promises, remind you to follow up, brief you each morning and draft replies. Nothing is sent until you approve it.</p>
-        </div>
-        {deleted && (
-          <p role="status" className="s" style={{ background: "#F0FDF4", color: "#166534", padding: "10px 12px", borderRadius: 8 }}>
-            Your account and data have been deleted, and Aide&apos;s Google access was revoked.
-          </p>
-        )}
-        {message && (
-          <p role="alert" className="s" style={{ background: "#FEF2F2", color: "#991B1B", padding: "10px 12px", borderRadius: 8 }}>
-            {message}
-          </p>
-        )}
-        <a className="btn-p" href="/api/auth/google?intent=login" style={{ minHeight: 42 }}>
-          Continue with Google
-        </a>
+        {deleted && <p role="status" className="notice notice-good" style={{ textAlign: "left" }}><span className="notice-text">Your account and data were deleted, and Google access was revoked.</span></p>}
+        {message && <p role="alert" className="notice notice-bad" style={{ textAlign: "left" }}><span className="notice-text">{message}</span></p>}
+        <a className="btn-p w-full" href="/api/auth/google?intent=login" style={{ minHeight: 44 }}>Continue with Google</a>
         <p className="xs">
-          Your data is encrypted and never used to train AI models. By continuing you agree to the <a href="/terms" className="underline">terms</a> and{" "}
-          <a href="/privacy" className="underline">privacy policy</a>.
+          Never used to train AI models. <a href="/terms" className="underline">Terms</a> · <a href="/privacy" className="underline">Privacy</a>
         </p>
       </div>
     </main>

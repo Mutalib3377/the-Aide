@@ -10,7 +10,7 @@ export default function LegalLayout({ children }: { children: React.ReactNode })
           <b>Aide</b>
         </Link>
         {children}
-        <p className="xs" style={{ borderTop: "1px solid #F1F1EC", paddingTop: 12 }}>
+        <p className="xs" style={{ borderTop: "1px solid var(--hairline)", paddingTop: 12 }}>
           <Link href="/privacy">Privacy policy</Link> · <Link href="/terms">Terms</Link>
         </p>
       </article>
