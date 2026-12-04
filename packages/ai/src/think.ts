@@ -3,6 +3,7 @@ import { logAction, schema, withUser, type Db, type Tx } from "@aide/db";
 import { isAutomatedAddress, zonedMidnight } from "@aide/sync";
 import { LlmRefused, type Llm } from "./llm";
 import { emailMemoryText, type Embedder } from "./memory";
+import { firstMatch, isCategoryAction, loadRules, ruleReason } from "./rules";
 import { parseDueDate, trimBody, triageRequest, type TriageItem, type TriageResult } from "./triage";
 
 export type ThinkDeps = {
@@ -23,6 +24,8 @@ export type ThinkSummary = {
   urgent: number;
   needsReply: number;
   autoFiled: number;
+  /** Sorted by one of her rules. */
+  ruled: number;
   promises: number;
   remembered: number;
   failed: number;
@@ -69,7 +72,7 @@ export async function thinkForUser(userId: string, deps: ThinkDeps): Promise<Thi
     .returning({ id: schema.users.id });
   if (!claimed.length) return null;
 
-  const summary: ThinkSummary = { userId, sorted: 0, urgent: 0, needsReply: 0, autoFiled: 0, promises: 0, remembered: 0, failed: 0, errors: [] };
+  const summary: ThinkSummary = { userId, sorted: 0, urgent: 0, needsReply: 0, autoFiled: 0, ruled: 0, promises: 0, remembered: 0, failed: 0, errors: [] };
   try {
     const user = await withUser(deps.appDb, userId, async (tx) => (await tx.select().from(schema.users).where(eq(schema.users.id, userId)))[0]);
     if (!user) return summary;
@@ -84,9 +87,32 @@ export async function thinkForUser(userId: string, deps: ThinkDeps): Promise<Thi
     );
     if (!pending.length) return summary;
 
-    // Newsletters and robots are filed without asking the model.
-    const automated = pending.filter((m) => !m.isFromUser && (m.isBulk || (m.fromAddress && isAutomatedAddress(m.fromAddress))));
-    const toRead = pending.filter((m) => !automated.includes(m));
+    // Her rules come first. Rules that set the category (FYI, handled) decide on their own; "urgent" and
+    // "never draft" still go to the model, so promises are found, and the rule is applied after.
+    const rules = await withUser(deps.appDb, userId, (tx) => loadRules(tx, userId));
+    const ruleFor = new Map(pending.flatMap((m) => {
+      const r = firstMatch(rules, m);
+      return r ? [[m.id, r] as const] : [];
+    }));
+    const decided = pending.filter((m) => {
+      const r = ruleFor.get(m.id);
+      return r && isCategoryAction(r.action) && r.action.type !== "urgent";
+    });
+    if (decided.length) {
+      await withUser(deps.appDb, userId, async (tx) => {
+        for (const m of decided) {
+          const r = ruleFor.get(m.id)!;
+          await tx.update(schema.messages).set({ triage: r.action.type as "fyi" | "handled", triageReason: ruleReason(r), ruleId: r.id }).where(eq(schema.messages.id, m.id));
+        }
+      });
+      summary.ruled += decided.length;
+      summary.sorted += decided.length;
+    }
+    const rest = pending.filter((m) => !decided.includes(m));
+
+    // Newsletters and robots are filed without asking the model (unless one of her rules picked them out).
+    const automated = rest.filter((m) => !ruleFor.has(m.id) && !m.isFromUser && (m.isBulk || (m.fromAddress && isAutomatedAddress(m.fromAddress))));
+    const toRead = rest.filter((m) => !automated.includes(m));
     if (automated.length) {
       await withUser(deps.appDb, userId, (tx) =>
         tx
@@ -136,9 +162,12 @@ export async function thinkForUser(userId: string, deps: ThinkDeps): Promise<Thi
             summary.failed++;
             continue;
           }
-          const category = m.isFromUser ? "handled" : r.category;
-          const reason = m.isFromUser ? "You sent this." : r.reason.trim().slice(0, 300);
-          await tx.update(schema.messages).set({ triage: category, triageReason: reason }).where(eq(schema.messages.id, m.id));
+          const rule = ruleFor.get(m.id);
+          const forcedUrgent = rule?.action.type === "urgent";
+          const category = m.isFromUser ? "handled" : forcedUrgent ? "urgent" : r.category;
+          const reason = m.isFromUser ? "You sent this." : forcedUrgent ? `${ruleReason(rule!)} ${r.reason.trim()}`.slice(0, 300) : r.reason.trim().slice(0, 300);
+          await tx.update(schema.messages).set({ triage: category, triageReason: reason, ruleId: rule?.id ?? null }).where(eq(schema.messages.id, m.id));
+          if (rule) summary.ruled++;
           summary.sorted++;
           if (category === "urgent") summary.urgent++;
           if (category === "needs_reply") summary.needsReply++;
@@ -167,8 +196,9 @@ export async function thinkForUser(userId: string, deps: ThinkDeps): Promise<Thi
 }
 
 function describe(s: ThinkSummary): string {
-  const parts = [`Sorted ${s.sorted + s.autoFiled} email${s.sorted + s.autoFiled === 1 ? "" : "s"}`];
-  const detail = [s.urgent && `${s.urgent} urgent`, s.needsReply && `${s.needsReply} need a reply`, s.autoFiled && `${s.autoFiled} newsletters and notifications filed`].filter(Boolean);
+  const total = s.sorted + s.autoFiled;
+  const parts = [`Sorted ${total} email${total === 1 ? "" : "s"}`];
+  const detail = [s.urgent && `${s.urgent} urgent`, s.needsReply && `${s.needsReply} need a reply`, s.autoFiled && `${s.autoFiled} newsletters and notifications filed`, s.ruled && `${s.ruled} by your rules`].filter(Boolean);
   if (detail.length) parts[0] += `: ${detail.join(", ")}`;
   if (s.promises) parts.push(`Found ${s.promises} promise${s.promises === 1 ? "" : "s"}`);
   return `${parts.join(". ")}.`;

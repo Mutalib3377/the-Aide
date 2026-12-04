@@ -36,7 +36,8 @@ describe("prompt injection: untrusted text stays data", () => {
   });
 
   it("the chat agent has no tool that sends, forwards or deletes", () => {
-    expect(TOOLS.map((t) => t.name).sort()).toEqual(["add_promise", "complete_promise", "draft_email", "get_calendar", "list_promises", "lookup_person", "read_email", "search_email", "search_memory"]);
+    // add_email_rule only saves a paused rule; she turns it on herself.
+    expect(TOOLS.map((t) => t.name).sort()).toEqual(["add_email_rule", "add_promise", "complete_promise", "draft_email", "get_calendar", "list_promises", "lookup_person", "read_email", "search_email", "search_memory"]);
   });
 });
 

@@ -4,6 +4,8 @@ import { eq } from "drizzle-orm";
 import { createDb, schema, withUser, type Db } from "@aide/db";
 import { runMigrations } from "@aide/db/src/migrate";
 import { dueThinkUsers, MAX_ATTEMPTS, thinkForUser } from "../src/think";
+import { applyRuleToRecent, describeRule, ruleMatches } from "../src/rules";
+import { dueDraftUsers } from "../src/drafts";
 import { LlmRefused, type Llm } from "../src/llm";
 import { searchMemory, type Embedder } from "../src/memory";
 import type { TriageResult } from "../src/triage";
@@ -164,5 +166,56 @@ run("Thinking about email", () => {
     // A claim older than ten minutes is treated as abandoned.
     await owner.db.update(schema.users).set({ thinkStartedAt: new Date(now.getTime() - 11 * 60_000) });
     expect(await thinkForUser(userId, deps())).not.toBeNull();
+  });
+
+  it("puts her rules first: FYI without the model, urgent kept as urgent, robots she cares about rescued", async () => {
+    await owner.db.insert(schema.rules).values([
+      { userId, name: "Chidi is FYI", trigger: "email", condition: { field: "from", contains: "chidi@" }, action: { type: "fyi" } },
+      { userId, name: "Uber matters", trigger: "email", condition: { field: "from", contains: "uber.com" }, action: { type: "urgent" } },
+      { userId, name: "Off", trigger: "email", enabled: false, condition: { field: "any", contains: "SOW" }, action: { type: "handled" } },
+    ]);
+    const s = await thinkForUser(userId, deps());
+    const m = await byExt();
+    expect(m.get("m3")).toMatchObject({ triage: "fyi", triageReason: "Your rule: Chidi is FYI." });
+    expect(llm.calls.map((c) => c.user).join()).not.toContain("Coffee next week?");
+    expect(m.get("m5")!.triage).toBe("urgent");
+    expect(m.get("m5")!.triageReason).toMatch(/^Your rule: Uber matters\./);
+    expect(m.get("m1")!.triage).toBe("urgent");
+    expect(m.get("m1")!.ruleId).toBeNull();
+    expect(s).toMatchObject({ ruled: 2, autoFiled: 1 });
+  });
+
+  it("never drafts for email her rule says not to", async () => {
+    await owner.db.insert(schema.rules).values({ userId, name: "No drafts for Femi", trigger: "email", condition: { field: "from", contains: "northwind.com" }, action: { type: "no_draft" } });
+    await thinkForUser(userId, deps());
+    expect((await byExt()).get("m1")!.triage).toBe("urgent");
+    expect(await dueDraftUsers(owner.db, now)).toEqual([userId]); // Chidi's coffee still needs a reply
+    await owner.db.update(schema.messages).set({ triage: "fyi" }).where(eq(schema.messages.externalId, "m3"));
+    expect(await dueDraftUsers(owner.db, now)).toEqual([]);
+  });
+
+  it("applies a new rule to recent email straight away", async () => {
+    await thinkForUser(userId, deps());
+    const [rule] = await owner.db.insert(schema.rules).values({ userId, name: "Digest", trigger: "email", condition: { field: "subject", contains: "coffee" }, action: { type: "handled" } }).returning();
+    expect(await withUser(app.db, userId, (tx) => applyRuleToRecent(tx, rule!, now))).toBe(1);
+    expect((await byExt()).get("m3")).toMatchObject({ triage: "handled", ruleId: rule!.id });
+  });
+});
+
+describe("rule matching", () => {
+  const mail = { fromAddress: "femi@northwind.com", fromName: "Femi Ade", subject: "Invoice 42", bodyText: "Please pay by Friday", isFromUser: false };
+  it("matches sender, subject or anywhere, ignoring case", () => {
+    expect(ruleMatches({ field: "from", contains: "NORTHWIND.com" }, mail)).toBe(true);
+    expect(ruleMatches({ field: "from", contains: "Femi" }, mail)).toBe(true);
+    expect(ruleMatches({ field: "subject", contains: "invoice" }, mail)).toBe(true);
+    expect(ruleMatches({ field: "subject", contains: "friday" }, mail)).toBe(false);
+    expect(ruleMatches({ field: "any", contains: "friday" }, mail)).toBe(true);
+  });
+  it("never matches blanks or her own sent mail", () => {
+    expect(ruleMatches({ field: "any", contains: "  " }, mail)).toBe(false);
+    expect(ruleMatches({ field: "any", contains: "invoice" }, { ...mail, isFromUser: true })).toBe(false);
+  });
+  it("reads as a sentence", () => {
+    expect(describeRule({ field: "from", contains: "board@aster.ng" }, { type: "urgent" })).toBe("When email is from “board@aster.ng”: mark urgent");
   });
 });
