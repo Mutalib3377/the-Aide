@@ -12,3 +12,4 @@ export * from "./reminders";
 export * from "./untrusted";
 export * from "./meetings";
 export * from "./rules";
+export * from "./recall";

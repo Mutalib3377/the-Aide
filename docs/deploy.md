@@ -48,6 +48,10 @@ Keep the client ID and client secret handy.
 
 At platform.claude.com, create an API key for Aide. Set a monthly spend limit under billing so a surprise can't run up a bill.
 
+### Step 5b. Recall.ai key (optional, for the note-taker)
+
+The note-taker that joins calls and writes minutes is run by Recall.ai. Sign up at recall.ai, note which region your account is in (shown in the dashboard URL, e.g. `us-east-1`), and create an API key. The setup script asks for both; you can also add them to `.env` later as `RECALL_API_KEY` and `RECALL_REGION` and run `docker compose up -d`. Recall bills per hour of recording, so set a usage alert in their dashboard. Aide only books a bot for meetings marked "Take notes" (her meeting rules decide, and she can override each one), and cancels it if the meeting is skipped, moved or deleted. No webhook setup is needed: the worker checks on bots itself.
+
 ### Step 6. Install Aide
 
 Connect to the server and run:

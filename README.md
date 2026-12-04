@@ -88,7 +88,7 @@ Phase 2 (Meetings), in progress:
 - **Before the meeting**: who's coming, the last email with each, open promises both ways and the last meeting with them.
 - **Minutes**: paste a transcript (Zoom, Meet, Teams, WebVTT or plain notes) and Aide writes the summary, decisions, open questions and action items. Action items become promises; a recap email waits in Approvals. Minutes are editable.
 - **Email rules** (Inbox → Rules, or ask in chat: rules made in chat start paused until you turn them on): when email is from, has a subject containing, or mentions some text, mark it urgent, FYI, file it, or never draft a reply. Rules beat Aide's own sorting and apply to the last two weeks when added.
-- Not yet: the Recall.ai note-taker bot. It needs the deployed HTTPS address for its webhooks.
+- **Note-taker bot** (Recall.ai, set `RECALL_API_KEY`): the worker books a bot a minute before each call marked "Take notes", cancels it if the meeting is skipped, moved or loses its link, follows it through the call and collects the transcript for the minutes. Polling only, so no webhook or public URL is needed.
 
 Not yet: Gmail and Calendar push notifications (instant updates instead of every 2 minutes). They need the deployed HTTPS URL
 and a Google Cloud Pub/Sub topic, so they come once Aide is deployed.

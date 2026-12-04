@@ -8,7 +8,7 @@ import { addTranscript } from "./actions";
 const STATUS: Record<string, { label: string; cls: string } | undefined> = {
   processing: { label: "Writing minutes", cls: "chip chip-amber" },
   failed: { label: "Couldn’t write minutes", cls: "chip chip-red" },
-  recording: { label: "Recording", cls: "chip chip-red" },
+  recording: { label: "Note-taker in the call", cls: "chip chip-green" },
 };
 
 export default async function MeetingsPage({ searchParams }: { searchParams: Promise<{ error?: string; add?: string }> }) {

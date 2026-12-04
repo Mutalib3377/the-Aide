@@ -151,7 +151,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <input className="field" name="meetingSkipWords" defaultValue={user.meetingSkipWords.join(", ")} placeholder="1:1, personal, interview" />
           </label>
         </fieldset>
-        <p className="xs" style={{ paddingLeft: 4 }}>The note-taker announces itself when it joins. It goes live once Aide is deployed; until then, paste transcripts on the Meetings page.</p>
+        <p className="xs" style={{ paddingLeft: 4 }}>The note-taker joins as “your note-taker (Aide)” and says hello in the chat, so everyone knows notes are being taken. If it isn’t switched on for your Aide yet, paste transcripts on the Meetings page.</p>
         <div style={{ marginTop: 8 }}><button className="btn-s" type="submit">Save meeting settings</button></div>
       </form>
 

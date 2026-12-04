@@ -223,7 +223,7 @@ export function getEventDetail(userId: string, user: { email: string }, id: stri
   return withUser(appDb(), userId, async (tx) => {
     const [event] = await tx.select().from(events).where(eq(events.id, id));
     if (!event) return null;
-    const [meeting] = await tx.select({ id: schema.meetings.id, status: schema.meetings.status, summary: schema.meetings.summary }).from(schema.meetings).where(eq(schema.meetings.eventId, id));
+    const [meeting] = await tx.select({ id: schema.meetings.id, status: schema.meetings.status, summary: schema.meetings.summary, botId: schema.meetings.botId, botStatus: schema.meetings.botStatus, lastError: schema.meetings.lastError }).from(schema.meetings).where(eq(schema.meetings.eventId, id));
     return { event, meeting: meeting ?? null, prep: await meetingPrep(tx, user, event) };
   });
 }

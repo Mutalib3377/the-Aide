@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BOT_STATUS_LABEL } from "@aide/ai";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { requireUser } from "@/lib/auth";
@@ -38,12 +39,23 @@ export default async function MeetingPage({ params, searchParams }: { params: Pr
           <p className="s">This usually takes under a minute. Refresh to check.</p>
         </section>
       )}
-      {m.status === "failed" && (
+      {(m.status === "recording" || m.status === "scheduled") && (
+        <section className="card">
+          <span className="flex items-center gap-2.5 t"><span className="dot" aria-hidden /> Note-taker: {BOT_STATUS_LABEL[m.botStatus ?? "ready"] ?? "In the call"}</span>
+          <p className="s">The minutes appear here a few minutes after the call ends.</p>
+        </section>
+      )}
+      {m.status === "failed" && (m.transcript?.length ? (
         <div className="notice notice-bad">
           <span className="notice-text">Aide couldn’t write these minutes{m.lastError ? `: ${m.lastError}` : "."}</span>
           <form action={retryMinutes}><input type="hidden" name="id" value={m.id} /><button className="btn-s btn-sm" type="submit">Try again</button></form>
         </div>
-      )}
+      ) : (
+        <div className="notice notice-bad">
+          <span className="notice-text">The note-taker didn’t get notes for this call{m.lastError ? `: ${m.lastError}` : "."} You can paste the transcript instead.</span>
+          {m.eventId && <Link className="btn-s btn-sm" href={`/calendar/${m.eventId}`}>Paste transcript</Link>}
+        </div>
+      ))}
 
       {editing ? (
         <form action={editMinutes} className="card">

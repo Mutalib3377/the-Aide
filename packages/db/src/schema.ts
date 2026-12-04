@@ -214,6 +214,12 @@ export const meetings = pgTable(
     /** upload (pasted by her) or recall (the note-taker bot). */
     source: text("source").$type<"upload" | "recall">().notNull().default("upload"),
     botId: text("bot_id"),
+    /** When the bot was asked to join, and the call link it was given: a change to either means a new bot. */
+    botJoinAt: timestamp("bot_join_at", { withTimezone: true }),
+    botMeetingUrl: text("bot_meeting_url"),
+    /** The latest status Recall.ai reported (joining_call, in_call_recording, done, fatal...). */
+    botStatus: text("bot_status"),
+    botCheckedAt: timestamp("bot_checked_at", { withTimezone: true }),
     status: meetingStatus("status").notNull().default("scheduled"),
     transcript: jsonb("transcript").$type<TranscriptLine[]>(),
     summary: text("summary"),
@@ -229,6 +235,7 @@ export const meetings = pgTable(
     uniqueIndex("meetings_user_event").on(t.userId, t.eventId).where(sql`${t.eventId} is not null`),
     index("meetings_status").on(t.status),
     index("meetings_user_started").on(t.userId, t.startedAt),
+    index("meetings_bot").on(t.source, t.status).where(sql`${t.botId} is not null`),
   ],
 );
 

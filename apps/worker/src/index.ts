@@ -4,7 +4,7 @@ import { hostname } from "node:os";
 import { createReporter, parseKey } from "@aide/core";
 import { createDb, schema } from "@aide/db";
 import { dueGoogleConnections, syncGoogleConnection } from "@aide/sync";
-import { allUserIds, createClaudeLlm, createVoyageEmbedder, draftReplies, dueDraftUsers, dueMinutesUsers, dueThinkUsers, generateBrief, planJoinsForUser, remindUser, thinkForUser, writeMinutes } from "@aide/ai";
+import { allUserIds, bookBots, checkBots, createRecallClient, dueBotUsers, RECALL_REGIONS, createClaudeLlm, createVoyageEmbedder, draftReplies, dueDraftUsers, dueMinutesUsers, dueThinkUsers, generateBrief, planJoinsForUser, remindUser, thinkForUser, writeMinutes } from "@aide/ai";
 
 /**
  * Background worker. Every TICK_SECONDS it finds Google connections that are due
@@ -16,6 +16,8 @@ import { allUserIds, createClaudeLlm, createVoyageEmbedder, draftReplies, dueDra
  * each user's morning brief once her brief time has passed (emailed to herself only if she turned that on).
  * It also applies her meeting rules (which calls the note-taker should join) and writes minutes for
  * meetings with a new transcript, saving action items as promises and drafting a recap for approval.
+ * With RECALL_API_KEY set, it books the Recall.ai note-taker for meetings marked "take notes", cancels it
+ * when plans change, and collects the transcript after the call (all by polling: no public URL needed).
  * Nothing is ever sent to anyone else from here: sending happens only when she approves in the dashboard. VOYAGE_API_KEY is optional and adds vector memory search.
  * `--once` runs a single pass and exits (handy locally and for cron-style hosting).
  */
@@ -32,6 +34,8 @@ const env = z
     ANTHROPIC_API_KEY: z.string().min(1).optional(),
     VOYAGE_API_KEY: z.string().min(1).optional(),
     ALERT_WEBHOOK_URL: z.string().url().optional(),
+    RECALL_API_KEY: z.string().min(1).optional(),
+    RECALL_REGION: z.enum(RECALL_REGIONS).default("us-east-1"),
   })
   .parse(process.env);
 
@@ -53,6 +57,8 @@ const thinkDeps = env.ANTHROPIC_API_KEY
       ...(env.VOYAGE_API_KEY ? { embed: createVoyageEmbedder(env.VOYAGE_API_KEY) } : {}),
     }
   : null;
+
+const recall = env.RECALL_API_KEY ? createRecallClient({ apiKey: env.RECALL_API_KEY, region: env.RECALL_REGION }) : null;
 
 const report = createReporter({ service: "worker", webhookUrl: env.ALERT_WEBHOOK_URL });
 const workerId = `${hostname()}:${process.pid}`;
@@ -85,6 +91,7 @@ async function tick() {
       }),
     );
   }
+  if (recall) await followBots();
   if (thinkDeps) await think();
   if (Date.now() - lastRemind >= 60_000) {
     lastRemind = Date.now();
@@ -100,10 +107,26 @@ async function remind() {
       if (r && (r.created || r.cancelled || r.fired)) log("reminders", r);
       const joins = await planJoinsForUser(userId, { appDb: app.db });
       if (joins) log("meeting rules applied", { userId, changed: joins });
+      if (recall) {
+        const bots = await bookBots(userId, { appDb: app.db, recall });
+        if (bots.booked || bots.cancelled || bots.errors.length) log(bots.errors.length ? "note-taker booking had errors" : "note-taker booked", { userId, ...bots });
+      }
       const b = await generateBrief(userId, { appDb: app.db, send: deps, ...(thinkDeps ? { llm: thinkDeps.llm } : {}) });
       if (b) log("brief ready", { userId, ...b });
     } catch (e) {
       report("remind", e, { userId });
+    }
+  }
+}
+
+/** Checks on note-taker bots that are due or in a call (each at most every two minutes). */
+async function followBots() {
+  for (const userId of await dueBotUsers(system.db)) {
+    try {
+      const s = await checkBots(userId, { appDb: app.db, recall: recall! });
+      if (s.transcripts || s.failed || s.errors.length) log(s.errors.length ? "note-taker check had errors" : "note-taker update", { userId, ...s });
+    } catch (e) {
+      report("bots", e, { userId });
     }
   }
 }
@@ -135,7 +158,7 @@ async function think() {
 let stopping = false;
 let wake: () => void = () => {};
 async function main() {
-  log("worker started", { tick: env.TICK_SECONDS, every: env.SYNC_EVERY_MINUTES, ai: thinkDeps ? (thinkDeps.embed ? "on, with vector memory" : "on") : "off (set ANTHROPIC_API_KEY)" });
+  log("worker started", { tick: env.TICK_SECONDS, every: env.SYNC_EVERY_MINUTES, ai: thinkDeps ? (thinkDeps.embed ? "on, with vector memory" : "on") : "off (set ANTHROPIC_API_KEY)", noteTaker: recall ? `on (${env.RECALL_REGION})` : "off (set RECALL_API_KEY)" });
   if (process.argv.includes("--once")) {
     await tick();
     await heartbeat();

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BOT_STATUS_LABEL } from "@aide/ai";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Video } from "lucide-react";
 import { requireUser } from "@/lib/auth";
@@ -34,6 +35,8 @@ export default async function EventPage({ params, searchParams }: { params: Prom
           <div className="flex flex-col gap-0.5 min-w-0" style={{ flex: "1 1 240px" }}>
             <span className="t">{notesOn ? "Aide will take notes" : e.joinDecision === "ask" ? "Take notes on this call?" : "No notes for this call"}</span>
             <span className="xs">{e.joinReason ?? "Your meeting rules decide."}{e.joinOverride && " "}</span>
+            {notesOn && meeting?.botId && meeting.status === "scheduled" && <span className="xs flex items-center gap-1.5" style={{ color: "var(--green-ink)" }}><span className="dot" aria-hidden />Note-taker booked. It joins a minute before the start.</span>}
+            {notesOn && meeting?.status === "failed" && meeting.lastError && <span className="xs" style={{ color: "var(--danger)" }}>{meeting.lastError}</span>}
           </div>
           <div className="flex gap-1.5">
             <form action={setJoin}><input type="hidden" name="id" value={e.id} /><input type="hidden" name="decision" value={notesOn ? "skip" : "join"} /><button className={notesOn ? "btn-s btn-sm" : "btn-p btn-sm"} type="submit">{notesOn ? "Skip this one" : "Take notes"}</button></form>
@@ -44,8 +47,8 @@ export default async function EventPage({ params, searchParams }: { params: Prom
 
       {meeting && meeting.status !== "scheduled" ? (
         <Link href={`/meetings/${meeting.id}`} className="card" style={{ color: "inherit" }}>
-          <span className="flex items-center gap-2 text-[13px] font-medium" style={{ color: "var(--green-ink)" }}><span className="dot" aria-hidden /> Minutes</span>
-          <p className="s">{meeting.status === "ready" ? meeting.summary : meeting.status === "processing" ? "Writing the minutes…" : "Open to see what happened."}</p>
+          <span className="flex items-center gap-2 text-[13px] font-medium" style={{ color: "var(--green-ink)" }}><span className={`dot ${meeting.status === "failed" ? "dot-red" : ""}`} aria-hidden /> {meeting.status === "failed" ? "No notes from the note-taker" : "Minutes"}</span>
+          <p className="s">{meeting.status === "ready" ? meeting.summary : meeting.status === "processing" ? "Writing the minutes…" : meeting.status === "recording" ? `Note-taker: ${BOT_STATUS_LABEL[meeting.botStatus ?? ""] ?? "In the call"}` : meeting.status === "failed" && meeting.lastError ? meeting.lastError : "Open to see what happened."}</p>
         </Link>
       ) : (
         <section className="flex flex-col gap-2">
@@ -77,8 +80,8 @@ export default async function EventPage({ params, searchParams }: { params: Prom
         </section>
       )}
 
-      {past && !meeting && (
-        <details className="card">
+      {past && (!meeting || meeting.status === "failed") && (
+        <details className="card" open={meeting?.status === "failed"}>
           <summary className="t">Add notes from this meeting</summary>
           <form action={addTranscript} className="flex flex-col gap-3" style={{ marginTop: 14 }}>
             <input type="hidden" name="eventId" value={e.id} />

@@ -78,6 +78,13 @@
       "when": 1796403377238,
       "tag": "0010_email_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796411275601,
+      "tag": "0011_meeting_bots",
+      "breakpoints": true
     }
   ]
 }
