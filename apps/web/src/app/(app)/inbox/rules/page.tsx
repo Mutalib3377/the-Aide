@@ -56,14 +56,14 @@ export default async function RulesPage({ searchParams }: { searchParams: Promis
       {rules.length > 0 && (
         <section className="card card-tight">
           {rules.map((r) => (
-            <div key={r.id} className="row" style={{ flexWrap: "nowrap", opacity: r.enabled ? 1 : 0.55 }}>
+            <div key={r.id} className="row" style={{ flexWrap: "nowrap", opacity: r.enabled ? 1 : 0.75 }}>
               <div className="flex flex-col gap-0.5 min-w-0 flex-1">
                 <span className="text-[14.5px] font-medium truncate">
                   <span style={{ color: "var(--muted)", fontWeight: 400 }}>{FIELD[r.condition.field]} </span>“{r.condition.contains}”
                 </span>
                 <span className="xs">{ACTION_LABEL[r.action.type]}{r.matched ? ` · matched ${r.matched} email${r.matched === 1 ? "" : "s"}` : ""}{r.enabled ? "" : " · paused"}</span>
               </div>
-              <form action={toggleRule}><input type="hidden" name="id" value={r.id} /><button className="btn-g btn-sm" type="submit">{r.enabled ? "Pause" : "Turn on"}</button></form>
+              <form action={toggleRule}><input type="hidden" name="id" value={r.id} /><button className={r.enabled ? "btn-g btn-sm" : "btn-p btn-sm"} type="submit">{r.enabled ? "Pause" : "Turn on"}</button></form>
               <form action={deleteRule}><input type="hidden" name="id" value={r.id} /><button className="btn-g btn-sm text-danger" type="submit" aria-label={`Delete rule ${r.name}`}>Delete</button></form>
             </div>
           ))}

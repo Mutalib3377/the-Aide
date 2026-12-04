@@ -41,8 +41,9 @@ export async function toggleRule(form: FormData) {
   await withUser(appDb(), user.id, async (tx) => {
     const [r] = await tx.select().from(schema.rules).where(eq(schema.rules.id, id));
     if (!r) return;
-    await tx.update(schema.rules).set({ enabled: !r.enabled }).where(and(eq(schema.rules.id, id)));
-    await logAction(tx, { userId: user.id, actor: "user", action: r.enabled ? "rule.paused" : "rule.resumed", summary: `${r.enabled ? "Paused" : "Turned back on"}: ${r.name}`, objectType: "rule", objectId: id });
+    const [updated] = await tx.update(schema.rules).set({ enabled: !r.enabled }).where(and(eq(schema.rules.id, id))).returning();
+    const applied = updated!.enabled ? await applyRuleToRecent(tx, updated!) : 0;
+    await logAction(tx, { userId: user.id, actor: "user", action: r.enabled ? "rule.paused" : "rule.resumed", summary: `${r.enabled ? "Paused" : "Turned on"}: ${r.name}`, ...(applied ? { reason: `Applied to ${applied} recent email${applied === 1 ? "" : "s"}.` } : {}), objectType: "rule", objectId: id });
   });
   revalidatePath("/inbox/rules");
 }
