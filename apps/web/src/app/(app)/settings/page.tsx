@@ -4,6 +4,7 @@ import { getConnections } from "@/lib/queries";
 import { getHealth } from "@/lib/health";
 import { fmtDateTime } from "@/lib/time";
 import { deleteAccount, disconnectGoogle, requestSync, saveSettings } from "./actions";
+import { saveMeetingSettings } from "../meetings/actions";
 
 const NOTICES: Record<string, { text: string; bad?: boolean }> = {
   connected: { text: "Google connected. Aide can now read your Gmail and Calendar." },
@@ -16,6 +17,13 @@ const NOTICES: Record<string, { text: string; bad?: boolean }> = {
   invalid: { text: "Some settings were not valid. Nothing was saved.", bad: true },
   confirm: { text: "Type DELETE in capitals to delete your account. Nothing was deleted.", bad: true },
 };
+
+const JOIN = [
+  { id: "external", label: "Calls with people outside my company", text: "Skips internal meetings." },
+  { id: "all", label: "Every call with a video link", text: "" },
+  { id: "ask", label: "Ask me each time", text: "Choose per meeting on the Calendar." },
+  { id: "off", label: "Off", text: "You can still paste a transcript on the Meetings page." },
+] as const;
 
 const PRESETS = [
   { id: "cautious", label: "Cautious", text: "Aide drafts everything. Nothing happens without your tap." },
@@ -128,6 +136,25 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <div style={{ marginTop: 8 }}><button className="btn-p" type="submit">Save changes</button></div>
       </form>
 
+      <form action={saveMeetingSettings} className="flex flex-col gap-2">
+        <h2 className="section-title" style={{ paddingLeft: 4 }}>Meeting notes</h2>
+        <fieldset className="card card-tight">
+          <legend className="sr-only">Which meetings Aide takes notes on</legend>
+          {JOIN.map((j) => (
+            <label key={j.id} className="row" style={{ flexWrap: "nowrap", cursor: "pointer", alignItems: "flex-start" }}>
+              <input type="radio" name="meetingJoin" value={j.id} defaultChecked={user.meetingJoin === j.id} style={{ marginTop: 4 }} />
+              <span className="flex flex-col gap-0.5"><span className="t">{j.label}</span>{j.text && <span className="s">{j.text}</span>}</span>
+            </label>
+          ))}
+          <label className="row" style={{ flexDirection: "column", alignItems: "stretch", gap: 6 }}>
+            <span className="xs">Never take notes when the title contains (comma separated)</span>
+            <input className="field" name="meetingSkipWords" defaultValue={user.meetingSkipWords.join(", ")} placeholder="1:1, personal, interview" />
+          </label>
+        </fieldset>
+        <p className="xs" style={{ paddingLeft: 4 }}>The note-taker announces itself when it joins. It goes live once Aide is deployed; until then, paste transcripts on the Meetings page.</p>
+        <div style={{ marginTop: 8 }}><button className="btn-s" type="submit">Save meeting settings</button></div>
+      </form>
+
       <section className="flex flex-col gap-2">
         <h2 className="section-title" style={{ paddingLeft: 4 }}>Your data</h2>
         <div className="card card-tight">
@@ -151,6 +178,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         </div>
       </section>
 
+      <a href="/activity" className="btn-s mobile-only" style={{ justifyContent: "center" }}>Activity log</a>
       <form action="/api/auth/logout" method="post" className="mobile-only">
         <button className="btn-s" type="submit" style={{ width: "100%" }}>Sign out</button>
       </form>

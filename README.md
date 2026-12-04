@@ -83,7 +83,11 @@ Sprint 6 (harden):
 - **Google verification**: scope justifications, consent screen, demo video and security assessment prep in `docs/google-verification.md`.
 - **First real user**: runbook in `docs/first-user.md`.
 
-Next: Phase 2 (see the project documentation).
+Phase 2 (Meetings), in progress:
+- **Meeting rules**: which calls the note-taker joins (outside people only, all, ask each time, or off, plus words that always skip). Override per meeting on its Calendar page.
+- **Before the meeting**: who's coming, the last email with each, open promises both ways and the last meeting with them.
+- **Minutes**: paste a transcript (Zoom, Meet, Teams, WebVTT or plain notes) and Aide writes the summary, decisions, open questions and action items. Action items become promises; a recap email waits in Approvals. Minutes are editable.
+- Not yet: the Recall.ai note-taker bot. It needs the deployed HTTPS address for its webhooks.
 
 Not yet: Gmail and Calendar push notifications (instant updates instead of every 2 minutes). They need the deployed HTTPS URL
 and a Google Cloud Pub/Sub topic, so they come once Aide is deployed.

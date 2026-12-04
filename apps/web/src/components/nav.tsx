@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarDays, Handshake, History, House, Inbox, ListChecks, MessageCircle, Settings, Users, type LucideIcon } from "lucide-react";
+import { CalendarDays, Handshake, History, House, Inbox, ListChecks, MessageCircle, NotebookPen, Settings, Users, type LucideIcon } from "lucide-react";
 
 type Item = { href: string; label: string; icon: LucideIcon };
 const GROUPS: { label: string; items: Item[] }[] = [
@@ -18,6 +18,7 @@ const GROUPS: { label: string; items: Item[] }[] = [
     label: "Plan",
     items: [
       { href: "/calendar", label: "Calendar", icon: CalendarDays },
+      { href: "/meetings", label: "Meetings", icon: NotebookPen },
       { href: "/promises", label: "Promises", icon: Handshake },
       { href: "/people", label: "People", icon: Users },
     ],
@@ -36,7 +37,7 @@ export function Nav({ counts }: { counts: Partial<Record<string, number>> }) {
     const n = counts[i.href];
     const Icon = i.icon;
     return (
-      <Link key={i.href} href={i.href} className="nav" aria-current={on ? "page" : undefined}>
+      <Link key={i.href} href={i.href} className={i.href === "/activity" ? "nav nav-optional" : "nav"} aria-current={on ? "page" : undefined}>
         <Icon aria-hidden />
         <span className="nav-text">{i.label}</span>
         {n ? <span className="count count-on" aria-label={`${n} waiting`}>{n}</span> : null}

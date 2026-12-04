@@ -1,6 +1,7 @@
 import "server-only";
 import { and, asc, count, desc, eq, gte, isNull, lt, sql } from "drizzle-orm";
 import { schema, withUser } from "@aide/db";
+import { meetingPrep } from "@aide/ai";
 import { appDb } from "./db";
 import { dayBounds } from "./time";
 
@@ -119,12 +120,14 @@ export function getPromises(userId: string) {
         sourceType: promises.sourceType,
         sourceExcerpt: promises.sourceExcerpt,
         person: people.name,
-        sourceSubject: messages.subject,
-        sourceAt: messages.receivedAt,
+        sourceSubject: sql<string | null>`coalesce(${messages.subject}, ${schema.meetings.title})`,
+        sourceAt: sql<Date | null>`coalesce(${messages.receivedAt}, ${schema.meetings.startedAt})`.mapWith(messages.receivedAt),
+        meetingId: schema.meetings.id,
       })
       .from(promises)
       .leftJoin(people, eq(promises.personId, people.id))
       .leftJoin(messages, and(eq(promises.sourceType, "email"), sql`${promises.sourceId} = ${messages.id}::text`))
+      .leftJoin(schema.meetings, and(eq(promises.sourceType, "meeting"), sql`${promises.sourceId} = ${schema.meetings.id}::text`))
       .where(eq(promises.status, "open"))
       .orderBy(sql`${promises.dueAt} asc nulls last`, desc(promises.createdAt))
       .limit(200),
@@ -188,6 +191,52 @@ export function getActiveReminders(userId: string) {
       .leftJoin(people, eq(reminders.personId, people.id))
       .where(eq(reminders.status, "sent"))
       .orderBy(asc(reminders.fireAt))
+      .limit(20),
+  );
+}
+
+/** Meetings with notes, newest first. */
+export function getMeetings(userId: string) {
+  const m = schema.meetings;
+  return withUser(appDb(), userId, (tx) =>
+    tx
+      .select({ id: m.id, title: m.title, status: m.status, startedAt: m.startedAt, createdAt: m.createdAt, summary: m.summary, eventId: m.eventId, actions: sql<number>`coalesce(jsonb_array_length(${m.minutes}->'actionItems'), 0)::int` })
+      .from(m)
+      .orderBy(desc(sql`coalesce(${m.startedAt}, ${m.createdAt})`))
+      .limit(100),
+  );
+}
+
+export function getMeeting(userId: string, id: string) {
+  return withUser(appDb(), userId, async (tx) => {
+    const [meeting] = await tx.select().from(schema.meetings).where(eq(schema.meetings.id, id));
+    if (!meeting) return null;
+    const [event] = meeting.eventId ? await tx.select().from(events).where(eq(events.id, meeting.eventId)) : [];
+    const [recap] = await tx.select({ id: schema.approvals.id, status: schema.approvals.status }).from(schema.approvals).where(eq(schema.approvals.sourceId, `meeting:${id}`));
+    const openPromises = await tx.select({ id: promises.id, status: promises.status }).from(promises).where(and(eq(promises.sourceType, "meeting"), eq(promises.sourceId, id)));
+    return { meeting, event: event ?? null, recap: recap ?? null, promiseCount: openPromises.filter((p) => p.status === "open").length };
+  });
+}
+
+/** One calendar event, its notes if any, and what she should know walking in. */
+export function getEventDetail(userId: string, user: { email: string }, id: string) {
+  return withUser(appDb(), userId, async (tx) => {
+    const [event] = await tx.select().from(events).where(eq(events.id, id));
+    if (!event) return null;
+    const [meeting] = await tx.select({ id: schema.meetings.id, status: schema.meetings.status, summary: schema.meetings.summary }).from(schema.meetings).where(eq(schema.meetings.eventId, id));
+    return { event, meeting: meeting ?? null, prep: await meetingPrep(tx, user, event) };
+  });
+}
+
+/** Meetings from the last few days, newest first, so she can add notes after the fact. */
+export function getRecentEvents(userId: string, days = 5) {
+  const now = new Date();
+  return withUser(appDb(), userId, (tx) =>
+    tx
+      .select({ id: events.id, title: events.title, startsAt: events.startsAt, hasNotes: sql<boolean>`exists (select 1 from meetings m where m.event_id = ${events.id} and m.status <> 'scheduled')` })
+      .from(events)
+      .where(and(lt(events.endsAt, now), gte(events.startsAt, new Date(now.getTime() - days * 86400_000)), eq(events.allDay, false)))
+      .orderBy(desc(events.startsAt))
       .limit(20),
   );
 }
