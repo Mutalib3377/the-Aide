@@ -252,3 +252,44 @@ export function getRules(userId: string) {
       .orderBy(asc(r.createdAt)),
   );
 }
+
+/** Emails in and emails that needed her, per local day, for the last 7 days (oldest first). */
+export function getWeek(userId: string, timeZone: string) {
+  const { start: todayStart } = dayBounds(timeZone);
+  const from = new Date(todayStart.getTime() - 6 * 86400_000);
+  return withUser(appDb(), userId, async (tx) => {
+    const rows = await tx
+      .select({
+        day: sql<string>`to_char(${messages.receivedAt} at time zone ${timeZone}, 'YYYY-MM-DD')`,
+        total: count(),
+        needs: sql<number>`count(*) filter (where ${messages.triage} in ('urgent', 'needs_reply'))`.mapWith(Number),
+      })
+      .from(messages)
+      .where(and(eq(messages.isFromUser, false), gte(messages.receivedAt, from)))
+      .groupBy(sql`1`);
+    const days: { day: string; total: number; needs: number }[] = [];
+    for (let i = 0; i < 7; i++) {
+      const at = new Date(from.getTime() + i * 86400_000 + 12 * 3600_000);
+      const key = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(at);
+      const r = rows.find((x) => x.day === key);
+      days.push({ day: key, total: r?.total ?? 0, needs: r?.needs ?? 0 });
+    }
+    return days;
+  });
+}
+
+/** Promises she made in the last 30 days: kept, open, overdue. */
+export function getPromiseStats(userId: string) {
+  const since = new Date(Date.now() - 30 * 86400_000);
+  return withUser(appDb(), userId, async (tx) => {
+    const [r] = await tx
+      .select({
+        done: sql<number>`count(*) filter (where ${promises.status} = 'done')`.mapWith(Number),
+        open: sql<number>`count(*) filter (where ${promises.status} = 'open' and (${promises.dueAt} is null or ${promises.dueAt} >= now()))`.mapWith(Number),
+        overdue: sql<number>`count(*) filter (where ${promises.status} = 'open' and ${promises.dueAt} < now())`.mapWith(Number),
+      })
+      .from(promises)
+      .where(and(eq(promises.direction, "owe"), sql`(${promises.status} = 'open' or ${promises.updatedAt} >= ${since.toISOString()}::timestamptz)`));
+    return { done: r?.done ?? 0, open: r?.open ?? 0, overdue: r?.overdue ?? 0 };
+  });
+}

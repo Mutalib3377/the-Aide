@@ -1,13 +1,14 @@
 import Link from "next/link";
-import { ArrowRight, CircleAlert, Video } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Bell, CalendarDays, Check, CircleAlert, Clock, Handshake, HeartHandshake, MailQuestion, Plus, Video, type LucideIcon } from "lucide-react";
 import { localDay, type BriefData, type BriefSummary } from "@aide/ai";
 import { requireUser } from "@/lib/auth";
-import { getActiveReminders, getBrief, getToday } from "@/lib/queries";
+import { getActiveReminders, getBrief, getPromiseStats, getToday, getWeek } from "@/lib/queries";
 import { env } from "@/lib/env";
-import { fmtDay, fmtTime, greeting } from "@/lib/time";
+import { fmtTime, greeting } from "@/lib/time";
 import { actOnReminder, draftFollowUp } from "./reminders/actions";
 
 const KIND: Record<string, string> = { promise_due: "You promised", promise_owed: "Owed to you", follow_up: "No reply yet", keep_in_touch: "Keep in touch" };
+const KIND_ICON: Record<string, LucideIcon> = { promise_due: Handshake, promise_owed: Handshake, follow_up: MailQuestion, keep_in_touch: HeartHandshake };
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 export default async function TodayPage() {
@@ -24,10 +25,13 @@ export default async function TodayPage() {
   ].filter(Boolean);
   const summary = parts.length ? `${parts.join(", ").replace(/, ([^,]*)$/, " and $1")}.` : "A clear day. Nothing needs you right now.";
 
+  const [week, stats] = await Promise.all([getWeek(user.id, user.timezone), getPromiseStats(user.id)]);
+  const upcoming = t.schedule.filter((e) => e.allDay || e.endsAt >= now);
+  const shownMeetings = (upcoming.length ? upcoming : t.schedule).slice(0, 3);
+
   return (
     <div className="page">
       <header className="page-head">
-        <span className="eyebrow">{fmtDay(now, user.timezone)}</span>
         <h1>{greeting(user.timezone)}{first ? `, ${first}` : ""}</h1>
         <p>{summary}</p>
       </header>
@@ -46,76 +50,203 @@ export default async function TodayPage() {
         </div>
       )}
 
-      <Brief brief={brief} briefTime={user.briefTime} />
+      <div className="bento bento-top">
+        <TodayCard t={t} />
+        <WeekCard week={week} />
+        <PromiseCard {...stats} />
+      </div>
 
-      <section className="stats" aria-label="At a glance">
-        <Link href="/approvals" className="stat"><b>{t.pending.length}</b><span>To approve</span></Link>
-        <Link href="/inbox?tab=urgent" className="stat"><b>{t.urgentCount}</b><span>Urgent emails</span></Link>
-        <Link href="/inbox?tab=needs_reply" className="stat"><b>{t.needsReplyCount}</b><span>Waiting on you</span></Link>
-        <Link href="/promises" className="stat"><b>{t.oweCount}</b><span>Promises you owe</span></Link>
-      </section>
-
-      <div className="grid-cards">
-        <section className="card">
-          <div className="head">
-            <h2>Up next</h2>
-            <Link className="btn-g btn-sm" href="/calendar">Calendar <ArrowRight aria-hidden /></Link>
+      <div className="bento bento-mid">
+        <Brief brief={brief} briefTime={user.briefTime} />
+        <section className="flex flex-col gap-3.5" aria-label="Reminders">
+          <div className="section-row">
+            <h2>Reminders{reminders.length ? ` (${reminders.length})` : ""}</h2>
+            {reminders.length > 2 && <Link href="/reminders">See all <ArrowRight aria-hidden /></Link>}
           </div>
-          {t.schedule.length === 0 ? (
-            <p className="empty">{t.googleConnected ? "No meetings today." : "Your schedule appears once Calendar is connected."}</p>
-          ) : (
-            <div>
-              {t.schedule.map((e) => {
-                const past = !e.allDay && e.endsAt < now;
-                return (
-                  <div key={e.id} className="row" style={{ alignItems: "flex-start", gap: 16, flexWrap: "nowrap", opacity: past ? 0.45 : 1 }}>
-                    <span className="text-[13.5px] font-medium tabular-nums" style={{ flex: "0 0 52px", color: "var(--ink-2)" }}>{e.allDay ? "All day" : fmtTime(e.startsAt, user.timezone)}</span>
-                    <div className="flex flex-col gap-0.5 min-w-0">
-                      <span className="t">{e.title}</span>
-                      <span className="xs flex items-center gap-1.5">
-                        {plural(e.attendees.length, "person", "people")}
-                        {e.videoLink ? <><span aria-hidden>·</span><Video size={13} aria-hidden /> Video call</> : null}
-                      </span>
+          <div className="task-row">
+            {reminders.slice(0, 2).map((r) => {
+              const Icon = KIND_ICON[r.kind] ?? Bell;
+              const canFinish = r.kind === "promise_due" || r.kind === "promise_owed";
+              return (
+                <article key={r.id} className="task">
+                  <div className="flex items-center justify-between">
+                    <span className="task-icon"><Icon aria-hidden /></span>
+                    <span className="kind">{KIND[r.kind]}</span>
+                  </div>
+                  <p>{r.text}</p>
+                  <div className="task-foot">
+                    <div className="flex items-center -ml-2.5">
+                      {canDraft && r.kind !== "promise_due" ? (
+                        <form action={draftFollowUp}>
+                          <input type="hidden" name="id" value={r.id} />
+                          <button className="btn-g btn-sm" type="submit">Draft</button>
+                        </form>
+                      ) : null}
+                      <ReminderButton id={r.id} action={canFinish ? "snooze" : "dismiss"} label={canFinish ? "Tomorrow" : "Dismiss"} />
                     </div>
+                    <form action={actOnReminder}>
+                      <input type="hidden" name="id" value={r.id} />
+                      <input type="hidden" name="action" value={canFinish ? "done" : "snooze"} />
+                      <button className="done-btn" type="submit" aria-label={canFinish ? "Mark done" : "Remind me tomorrow"} title={canFinish ? "Done" : "Tomorrow"}>
+                        {canFinish ? <Check aria-hidden /> : <Clock aria-hidden />}
+                      </button>
+                    </form>
                   </div>
-                );
-              })}
-            </div>
-          )}
-        </section>
-
-        <section className="card">
-          <div className="head">
-            <h2>Reminders</h2>
-            {reminders.length > 0 && <span className="count count-on">{reminders.length}</span>}
+                </article>
+              );
+            })}
+            {reminders.length === 0 && (
+              <article className="task">
+                <span className="task-icon"><Check aria-hidden /></span>
+                <p>Nothing to chase. Aide reminds you about promises, unanswered emails and people to keep in touch with.</p>
+              </article>
+            )}
+            <Link href="/chat" className="task-add"><Plus aria-hidden />Ask Aide</Link>
           </div>
-          {reminders.length === 0 ? (
-            <p className="empty">Nothing to chase. Aide will remind you about promises, unanswered emails and people to keep in touch with.</p>
-          ) : (
-            <div>
-              {reminders.slice(0, 4).map((r) => (
-                <div key={r.id} className="item">
-                  <span className="kind">{KIND[r.kind]}</span>
-                  <span className="text-[14.5px] leading-snug">{r.text}</span>
-                  <div className="flex flex-wrap items-center gap-1 -ml-2.5" style={{ marginTop: 2 }}>
-                    {canDraft && r.kind !== "promise_due" && (
-                      <form action={draftFollowUp} className="ml-2.5 mr-1">
-                        <input type="hidden" name="id" value={r.id} />
-                        <button className="btn-s btn-sm" type="submit">{r.kind === "keep_in_touch" ? "Draft a note" : "Draft follow-up"}</button>
-                      </form>
-                    )}
-                    {(r.kind === "promise_due" || r.kind === "promise_owed") && <ReminderButton id={r.id} action="done" label="Done" />}
-                    <ReminderButton id={r.id} action="snooze" label="Tomorrow" />
-                    <ReminderButton id={r.id} action="dismiss" label="Dismiss" />
-                  </div>
-                </div>
-              ))}
-              {reminders.length > 4 && <p className="xs" style={{ paddingTop: 10 }}>{reminders.length - 4} more after these.</p>}
-            </div>
-          )}
         </section>
       </div>
+
+      <section className="flex flex-col gap-3.5" aria-label="Up next">
+        <div className="section-row">
+          <h2>Up next</h2>
+          <Link href="/calendar">Calendar <ArrowRight aria-hidden /></Link>
+        </div>
+        {shownMeetings.length === 0 ? (
+          <section className="card card-white"><p className="empty">{t.googleConnected ? "No meetings today." : "Your schedule appears once Calendar is connected."}</p></section>
+        ) : (
+          <div className="meet-row">
+            {shownMeetings.map((e) => (
+              <Link key={e.id} href={`/calendar/${e.id}`} className={`meet ${!e.allDay && e.endsAt < now ? "meet-past" : ""}`}>
+                <span className="meta tabular-nums">{e.allDay ? "All day" : `${fmtTime(e.startsAt, user.timezone)} – ${fmtTime(e.endsAt, user.timezone)}`}</span>
+                <h3>{e.title}</h3>
+                <span className="meta" style={{ marginTop: "auto" }}>
+                  {e.joinDecision === "join" && <><i aria-hidden />Notes on<span aria-hidden>·</span></>}
+                  {plural(e.attendees.length, "person", "people")}
+                  {e.videoLink ? <><span aria-hidden>·</span><Video size={14} aria-hidden />Video</> : null}
+                </span>
+              </Link>
+            ))}
+          </div>
+        )}
+      </section>
     </div>
+  );
+}
+
+type Today = Awaited<ReturnType<typeof getToday>>;
+
+function TodayCard({ t }: { t: Today }) {
+  const total = t.pending.length + t.needsReplyCount;
+  return (
+    <section className="card card-forest" aria-label="Today">
+      <div className="card-head">
+        <h2>Needs you</h2>
+        <Link href="/approvals" className="icon-btn" aria-label="Approvals"><ArrowUpRight aria-hidden /></Link>
+      </div>
+      <div className="big-row">
+        <Link href="/approvals" className="big"><b>{t.pending.length}</b><span>Drafts to approve</span></Link>
+        <span className="vr" aria-hidden />
+        <Link href="/inbox?tab=needs_reply" className="big"><b>{t.needsReplyCount}</b><span>People waiting on you</span></Link>
+      </div>
+      <div className="bar" aria-hidden><i style={{ width: total ? `${Math.max(8, (t.pending.length / total) * 100)}%` : "0%" }} /></div>
+      <div className="tiles">
+        <Link href="/inbox?tab=urgent" className="tile tile-light"><CircleAlert aria-hidden /><b>{t.urgentCount}</b><span>Urgent</span></Link>
+        <Link href="/calendar" className="tile"><CalendarDays aria-hidden /><b>{t.schedule.length}</b><span>Meetings</span></Link>
+        <Link href="/promises" className="tile"><Handshake aria-hidden /><b>{t.oweCount}</b><span>You owe</span></Link>
+      </div>
+    </section>
+  );
+}
+
+/** Smooth line through points (Catmull-Rom to Bézier). */
+function smooth(pts: [number, number][]): string {
+  if (!pts.length) return "";
+  let d = `M${pts[0]![0]},${pts[0]![1]}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i - 1] ?? pts[i]!, p1 = pts[i]!, p2 = pts[i + 1]!, p3 = pts[i + 2] ?? p2;
+    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    d += ` C${c1[0]!.toFixed(1)},${c1[1]!.toFixed(1)} ${c2[0]!.toFixed(1)},${c2[1]!.toFixed(1)} ${p2[0]},${p2[1]!.toFixed(1)}`;
+  }
+  return d;
+}
+
+function WeekCard({ week }: { week: { day: string; total: number; needs: number }[] }) {
+  const W = 300, H = 120, pad = 10;
+  const max = Math.max(4, ...week.map((d) => d.total));
+  const x = (i: number) => pad + (i * (W - pad * 2)) / 6;
+  const y = (v: number) => H - pad - (v / max) * (H - pad * 2);
+  const all = week.map((d, i) => [x(i), y(d.total)] as [number, number]);
+  const needs = week.map((d, i) => [x(i), y(d.needs)] as [number, number]);
+  const sum = week.reduce((a, d) => a + d.total, 0);
+  const last = all[6]!;
+  return (
+    <section className="card card-white" aria-label="This week">
+      <div className="card-head">
+        <h2>This week</h2>
+        <Link href="/inbox" className="icon-btn" aria-label="Inbox"><ArrowUpRight aria-hidden /></Link>
+      </div>
+      <div className="legend">
+        <span><i style={{ background: "var(--forest-flat)" }} />Emails in</span>
+        <span><i style={{ background: "#9fd4b4" }} />Needed you</span>
+      </div>
+      <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${sum} emails in the last 7 days`}>
+        <defs>
+          <linearGradient id="wk" x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0" stopColor="#17603f" stopOpacity="0.22" />
+            <stop offset="1" stopColor="#17603f" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        {[0.25, 0.5, 0.75].map((f) => <line key={f} x1={pad} x2={W - pad} y1={pad + f * (H - pad * 2)} y2={pad + f * (H - pad * 2)} stroke="rgba(0,0,0,0.06)" strokeDasharray="3 4" />)}
+        <path d={`${smooth(all)} L${x(6)},${H - pad} L${x(0)},${H - pad} Z`} fill="url(#wk)" />
+        <path d={smooth(needs)} fill="none" stroke="#9fd4b4" strokeWidth="2.5" strokeLinecap="round" />
+        <path d={smooth(all)} fill="none" stroke="#17603f" strokeWidth="2.75" strokeLinecap="round" />
+        <circle cx={last[0]} cy={last[1]} r="5.5" fill="#fff" stroke="#17603f" strokeWidth="2.75" />
+      </svg>
+      <div className="chart-days">
+        {week.map((d, i) => (
+          <span key={d.day} title={`${d.total} in, ${d.needs} needed you`}>
+            <span className={i === 6 ? "on" : ""} style={{ display: "grid", placeItems: "center", height: 28 }}>
+              {new Intl.DateTimeFormat("en-GB", { weekday: "narrow", timeZone: "UTC" }).format(new Date(`${d.day}T12:00:00Z`))}
+            </span>
+          </span>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function PromiseCard({ done, open, overdue }: { done: number; open: number; overdue: number }) {
+  const total = done + open + overdue;
+  const pct = total ? Math.round((done / total) * 100) : 0;
+  const R = 54, C = 2 * Math.PI * R;
+  const seg = (n: number) => (total ? (n / total) * C : 0);
+  return (
+    <section className="card card-white" aria-label="Your promises">
+      <div className="card-head">
+        <h2>Promises</h2>
+        <Link href="/promises" className="icon-btn" aria-label="Open promises"><ArrowUpRight aria-hidden /></Link>
+      </div>
+      <div className="flex items-center gap-5 flex-wrap">
+        <div className="ring-wrap">
+          <svg viewBox="0 0 132 132" width="132" height="132" aria-hidden style={{ transform: "rotate(-90deg)" }}>
+            <circle cx="66" cy="66" r={R} fill="none" stroke="rgba(0,0,0,0.06)" strokeWidth="12" />
+            {total > 0 && <>
+              <circle cx="66" cy="66" r={R} fill="none" stroke="#17603f" strokeWidth="12" strokeLinecap="round" strokeDasharray={`${seg(done)} ${C}`} />
+              <circle cx="66" cy="66" r={R} fill="none" stroke="#9fd4b4" strokeWidth="12" strokeDasharray={`${seg(open)} ${C}`} strokeDashoffset={-seg(done)} />
+              <circle cx="66" cy="66" r={R} fill="none" stroke="#e7a08f" strokeWidth="12" strokeDasharray={`${seg(overdue)} ${C}`} strokeDashoffset={-seg(done) - seg(open)} />
+            </>}
+          </svg>
+          <div><b>{pct}%</b><span>kept</span></div>
+        </div>
+        <div className="legend-col">
+          <span><i style={{ background: "#17603f" }} />Kept<b>{done}</b></span>
+          <span><i style={{ background: "#9fd4b4" }} />Open<b>{open}</b></span>
+          <span><i style={{ background: "#e7a08f" }} />Overdue<b>{overdue}</b></span>
+        </div>
+      </div>
+      <p className="xs">Promises you made, last 30 days.</p>
+    </section>
   );
 }
 
@@ -132,7 +263,7 @@ function ReminderButton({ id, action, label }: { id: string; action: "done" | "s
 function Brief({ brief, briefTime }: { brief: { data: unknown; summary: unknown } | null; briefTime: string }) {
   if (!brief) {
     return (
-      <section className="card" style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+      <section className="card card-white" style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
         <span className="dot dot-grey" aria-hidden />
         <p className="s">Your morning brief arrives at {briefTime}. You can change the time in Settings.</p>
       </section>
@@ -141,16 +272,16 @@ function Brief({ brief, briefTime }: { brief: { data: unknown; summary: unknown 
   const d = brief.data as BriefData;
   const s = brief.summary as BriefSummary | null;
   return (
-    <section className="card" style={{ padding: "26px 28px", gap: 18, background: "rgba(255,255,255,0.62)" }} aria-label="Morning brief">
+    <section className="card card-white" style={{ gap: 16 }} aria-label="Morning brief">
       <span className="xs flex items-center gap-2 font-medium" style={{ color: "var(--green-ink)" }}><span className="dot" aria-hidden />Morning brief</span>
       {s ? (
         <>
-          <p className="text-[22px] leading-[1.3] font-medium tracking-[-0.018em]" style={{ maxWidth: 760 }}>{s.headline}</p>
+          <p className="text-[19px] leading-[1.35] font-medium tracking-[-0.015em]">{s.headline}</p>
           {s.top_three.length > 0 && (
             <ol className="flex flex-col">
               {s.top_three.map((x, i) => (
-                <li key={i} className="row" style={{ flexWrap: "nowrap", alignItems: "baseline", gap: 14 }}>
-                  <span className="text-[13px] font-semibold tabular-nums" style={{ color: "var(--faint)", flex: "0 0 14px" }}>{i + 1}</span>
+                <li key={i} className="check">
+                  <span className={`box ${i === 0 ? "on" : ""}`} aria-hidden>{i + 1}</span>
                   <span className="flex flex-col gap-0.5"><span className="t">{x.text}</span><span className="s">{x.why}</span></span>
                 </li>
               ))}

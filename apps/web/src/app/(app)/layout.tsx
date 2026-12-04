@@ -1,7 +1,9 @@
-import { LogOut } from "lucide-react";
+import Link from "next/link";
+import { Bell, LogOut, Search, Sparkles } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { getConnections, getToday } from "@/lib/queries";
 import { Nav } from "@/components/nav";
+import { fmtDay } from "@/lib/time";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
@@ -17,13 +19,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <div className="logo" aria-hidden>A</div>
           <b className="text-[16px] tracking-tight side-extra">Aide</b>
         </div>
-        <div className="flex items-center gap-2.5 px-2 side-extra">
-          <div className="avatar" aria-hidden>{initials}</div>
-          <div className="flex flex-col min-w-0">
-            <span className="text-[14px] font-medium truncate">{name}</span>
-            <span className="xs truncate" title={user.email}>{user.email}</span>
-          </div>
-        </div>
         <Nav counts={{ "/": today.reminderCount, "/approvals": today.pending.length }} />
         <div className="flex flex-col gap-1 px-2 side-extra">
           {broken ? (
@@ -36,7 +31,24 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </form>
         </div>
       </aside>
-      <main className="main">{children}</main>
+      <main className="main">
+        <header className="topbar">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="logo topbar-logo" aria-hidden>A</div>
+            <span className="text-[14px] font-medium truncate hide-sm" style={{ color: "var(--ink-2)" }}>{fmtDay(new Date(), user.timezone)}</span>
+          </div>
+          <div className="topbar-actions">
+            <Link href="/chat" className="btn-p btn-pill"><Sparkles aria-hidden />Ask Aide</Link>
+            <Link href="/inbox" className="round hide-sm" aria-label="Inbox"><Search aria-hidden /></Link>
+            <Link href="/approvals" className="round" aria-label={today.pending.length ? `${today.pending.length} waiting for approval` : "Approvals"}>
+              <Bell aria-hidden />
+              {today.pending.length > 0 && <span className="ping" aria-hidden />}
+            </Link>
+            <Link href="/settings" className="round avatar-lg" aria-label="Settings" title={user.email}>{initials}</Link>
+          </div>
+        </header>
+        {children}
+      </main>
     </div>
   );
 }
