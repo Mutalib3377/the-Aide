@@ -130,6 +130,7 @@ run("Meetings: rules, prep and minutes", () => {
       action_items: [
         { owner: "Amaka", mine: true, text: "Sign the SOW", due_date: "2026-12-11", quote: "I'll sign by Friday." },
         { owner: "Femi", mine: false, text: "Send the revised terms", due_date: "2026-12-07", quote: "I'll send the revised terms by Monday." },
+        { owner: "Not clear", mine: false, text: "Book the follow-up", due_date: null, quote: "someone book the follow-up" },
       ],
       follow_up: { subject: "SOW review: next steps", body: "Hi Femi,\nThanks for today.\nAmaka" },
     };
@@ -149,6 +150,8 @@ run("Meetings: rules, prep and minutes", () => {
         ["owed", "Femi: Send the revised terms", femiId],
       ]),
     );
+    expect(promises).toHaveLength(2); // the "Not clear" item stays in the minutes only
+    expect(after!.minutes!.actionItems).toHaveLength(3);
     const [recap] = await owner.db.select().from(schema.approvals);
     expect(recap!.sourceId).toBe(`meeting:${mtg!.id}`);
     expect((recap!.payload as { to: string[] }).to).toEqual(["femi@northwind.com"]);

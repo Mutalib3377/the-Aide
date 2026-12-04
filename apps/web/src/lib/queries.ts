@@ -293,3 +293,41 @@ export function getPromiseStats(userId: string) {
     return { done: r?.done ?? 0, open: r?.open ?? 0, overdue: r?.overdue ?? 0 };
   });
 }
+
+/** Her meetings in the next week (not all-day), with whether the note-taker is booked for each. */
+export function getUpcomingMeetings(userId: string, days = 7) {
+  const now = new Date();
+  return withUser(appDb(), userId, (tx) =>
+    tx
+      .select({
+        id: events.id,
+        title: events.title,
+        startsAt: events.startsAt,
+        endsAt: events.endsAt,
+        videoLink: events.videoLink,
+        joinDecision: events.joinDecision,
+        joinReason: events.joinReason,
+        meetingId: schema.meetings.id,
+        meetingStatus: schema.meetings.status,
+        botId: schema.meetings.botId,
+        botStatus: schema.meetings.botStatus,
+      })
+      .from(events)
+      .leftJoin(schema.meetings, eq(schema.meetings.eventId, events.id))
+      .where(and(eq(events.allDay, false), gte(events.endsAt, now), lt(events.startsAt, new Date(now.getTime() + days * 86400_000))))
+      .orderBy(asc(events.startsAt))
+      .limit(30),
+  );
+}
+
+/** Today's meetings without notes yet, for "which meeting is this?" on the recorder. */
+export function getRecordableEvents(userId: string, timeZone: string) {
+  const { start, end } = dayBounds(timeZone);
+  return withUser(appDb(), userId, (tx) =>
+    tx
+      .select({ id: events.id, title: events.title, startsAt: events.startsAt, endsAt: events.endsAt })
+      .from(events)
+      .where(and(eq(events.allDay, false), gte(events.startsAt, start), lt(events.startsAt, end), sql`not exists (select 1 from meetings m where m.event_id = ${events.id} and m.status in ('processing', 'ready'))`))
+      .orderBy(asc(events.startsAt)),
+  );
+}

@@ -87,6 +87,8 @@ Phase 2 (Meetings), in progress:
 - **Meeting rules**: which calls the note-taker joins (outside people only, all, ask each time, or off, plus words that always skip). Override per meeting on its Calendar page.
 - **Before the meeting**: who's coming, the last email with each, open promises both ways and the last meeting with them.
 - **Minutes**: paste a transcript (Zoom, Meet, Teams, WebVTT or plain notes) and Aide writes the summary, decisions, open questions and action items. Action items become promises; a recap email waits in Approvals. Minutes are editable.
+- **Record in the room** (Meetings → Record in the room): for in-person meetings. Uses the browser's built-in speech-to-text (Chrome, Edge, Safari), so there's no extra service or cost; only text is kept, never audio. Saved on the device as it goes, then reviewed and sent to the minutes writer.
+- **Coming up** on the Meetings page: the next 7 days with whether the note-taker will join, is booked, or (for in-person meetings today) a Record button.
 - **Email rules** (Inbox → Rules, or ask in chat: rules made in chat start paused until you turn them on): when email is from, has a subject containing, or mentions some text, mark it urgent, FYI, file it, or never draft a reply. Rules beat Aide's own sorting and apply to the last two weeks when added.
 - **Note-taker bot** (Recall.ai, set `RECALL_API_KEY`): the worker books a bot a minute before each call marked "Take notes", cancels it if the meeting is skipped, moved or loses its link, follows it through the call and collects the transcript for the minutes. Polling only, so no webhook or public URL is needed.
 

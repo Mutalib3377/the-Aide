@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { BOT_STATUS_LABEL } from "@aide/ai";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Video } from "lucide-react";
+import { ArrowLeft, Mic, Video } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { getEventDetail } from "@/lib/queries";
 import { fmtDay, fmtTime } from "@/lib/time";
@@ -42,6 +42,16 @@ export default async function EventPage({ params, searchParams }: { params: Prom
             <form action={setJoin}><input type="hidden" name="id" value={e.id} /><input type="hidden" name="decision" value={notesOn ? "skip" : "join"} /><button className={notesOn ? "btn-s btn-sm" : "btn-p btn-sm"} type="submit">{notesOn ? "Skip this one" : "Take notes"}</button></form>
             {e.joinOverride && <form action={setJoin}><input type="hidden" name="id" value={e.id} /><input type="hidden" name="decision" value="rules" /><button className="btn-g btn-sm" type="submit">Use my rules</button></form>}
           </div>
+        </section>
+      )}
+
+      {!past && !e.videoLink && !e.allDay && !meeting && fmtDay(e.startsAt, tz) === fmtDay(new Date(), tz) && (
+        <section className="card" style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 14 }}>
+          <div className="flex flex-col gap-0.5 min-w-0" style={{ flex: "1 1 240px" }}>
+            <span className="t">In person?</span>
+            <span className="xs">There’s no video link, so the note-taker can’t join. Record it in the room instead.</span>
+          </div>
+          <Link href={`/meetings/record?event=${e.id}`} className="btn-p btn-sm"><Mic aria-hidden />Record in the room</Link>
         </section>
       )}
 
