@@ -565,3 +565,25 @@ details.xs > summary:hover { color: var(--ink); }
 .mini-routine .rate { width: 28px; height: 28px; border-radius: 9px; font-size: 12px; }
 .mini-routine .count-val { min-width: 48px; }
 .mini-routine .count-val b { font-size: 16px; }
+
+/* ---------- bills ---------- */
+.bill { display: flex; align-items: center; gap: 14px; padding: 16px 0; border-bottom: 1px solid var(--hairline); }
+.bill:last-child { border-bottom: 0; }
+.bill-icon { width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; flex: none; background: var(--green-soft); color: var(--green-ink); }
+.bill-icon svg { width: 20px; height: 20px; }
+.bill-renewal { background: rgba(10, 132, 255, 0.1); color: #0a5cc2; }
+.bill-trial { background: var(--amber-soft); color: var(--amber); }
+.bill-late .bill-icon { background: var(--red-soft); color: var(--red); }
+.bill-side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex: none; }
+.bill-amount { font-size: 19px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.bill-soon { color: var(--amber); font-weight: 500; }
+.inline-icon { display: inline-block; width: 13px; height: 13px; margin-right: 5px; vertical-align: -2px; }
+.stat-bill b { font-size: 28px; }
+.stat-bad b { color: var(--red); }
+.mini-icon { width: 46px; height: 46px; border-radius: 15px; display: grid; place-items: center; background: var(--green-soft); color: var(--green-ink); }
+.mini-icon svg { width: 22px; height: 22px; }
+.muted { color: var(--muted); font-size: 15px; line-height: 1.5; }
+@media (max-width: 640px) {
+  .bill { flex-wrap: wrap; }
+  .bill-side { flex-direction: row; align-items: center; justify-content: space-between; width: 100%; padding-left: 56px; }
+}

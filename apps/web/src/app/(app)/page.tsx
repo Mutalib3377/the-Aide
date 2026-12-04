@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Bell, CalendarDays, Check, CircleAlert, Clock, Handshake, HeartHandshake, MailQuestion, Plus, Repeat, Video, type LucideIcon } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Bell, CalendarDays, Check, CircleAlert, Clock, Handshake, HeartHandshake, MailQuestion, Plus, Receipt, Repeat, Video, type LucideIcon } from "lucide-react";
 import { isScheduled, localDay, localMinutes, type BriefData, type BriefSummary, type RoutineToday } from "@aide/ai";
 import { requireUser } from "@/lib/auth";
 import { getActiveReminders, getBrief, getPromiseStats, getRoutines, getToday, getWeek } from "@/lib/queries";
@@ -8,8 +8,8 @@ import { env } from "@/lib/env";
 import { fmtTime, greeting } from "@/lib/time";
 import { actOnReminder, draftFollowUp } from "./reminders/actions";
 
-const KIND: Record<string, string> = { promise_due: "You promised", promise_owed: "Owed to you", follow_up: "No reply yet", keep_in_touch: "Keep in touch", routine: "Routine" };
-const KIND_ICON: Record<string, LucideIcon> = { promise_due: Handshake, promise_owed: Handshake, follow_up: MailQuestion, keep_in_touch: HeartHandshake, routine: Repeat };
+const KIND: Record<string, string> = { promise_due: "You promised", promise_owed: "Owed to you", follow_up: "No reply yet", keep_in_touch: "Keep in touch", routine: "Routine", bill: "Bill" };
+const KIND_ICON: Record<string, LucideIcon> = { promise_due: Handshake, promise_owed: Handshake, follow_up: MailQuestion, keep_in_touch: HeartHandshake, routine: Repeat, bill: Receipt };
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 export default async function TodayPage() {
@@ -72,7 +72,7 @@ export default async function TodayPage() {
           <div className="task-row">
             {reminders.slice(0, 2).map((r) => {
               const Icon = KIND_ICON[r.kind] ?? Bell;
-              const canFinish = r.kind === "promise_due" || r.kind === "promise_owed" || r.kind === "routine";
+              const canFinish = r.kind === "promise_due" || r.kind === "promise_owed" || r.kind === "routine" || r.kind === "bill";
               return (
                 <article key={r.id} className="task">
                   <div className="flex items-center justify-between">
@@ -82,7 +82,7 @@ export default async function TodayPage() {
                   <p>{r.text}</p>
                   <div className="task-foot">
                     <div className="flex items-center -ml-2.5">
-                      {canDraft && r.kind !== "promise_due" && r.kind !== "routine" ? (
+                      {canDraft && r.kind !== "promise_due" && r.kind !== "routine" && r.kind !== "bill" ? (
                         <form action={draftFollowUp}>
                           <input type="hidden" name="id" value={r.id} />
                           <button className="btn-g btn-sm" type="submit">Draft</button>

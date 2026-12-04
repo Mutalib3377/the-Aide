@@ -95,6 +95,8 @@ Phase 2 (Meetings), in progress:
 Life admin:
 - **Routines** (Today → Routines): daily habits she tracks, ticked off, counted (8 glasses of water), timed (read 20 minutes) or rated 1 to 5 (sleep). Pick the days and an optional reminder time. Streaks, the last 7 days, an evening check-in on Overview, today's routines in the morning brief with any meeting that clashes, and chat ("add a routine", "I did the gym", "drank 2 more glasses").
 
+- **Bills & renewals** (Plan → Bills): bills to pay, subscriptions that renew by themselves and free trials about to turn paid. The worker reads likely emails (invoices, renewal notices, receipts, trial endings, cancellations) once each with the fast model, merges repeats by name and respects ones she removed. Reminders a few days before (she sets how many), repeating ones roll on to their next date, totals for the next 30 days and monthly subscriptions, bills due soon in the morning brief, and chat ("what bills are due?", "I paid DStv", "add rent of 2.5m on the 1st every month"). "Check my email" runs it on demand.
+
 Not yet: Gmail and Calendar push notifications (instant updates instead of every 2 minutes). They need the deployed HTTPS URL
 and a Google Cloud Pub/Sub topic, so they come once Aide is deployed.
 
