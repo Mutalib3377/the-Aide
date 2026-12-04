@@ -1,14 +1,15 @@
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Bell, CalendarDays, Check, CircleAlert, Clock, Handshake, HeartHandshake, MailQuestion, Plus, Video, type LucideIcon } from "lucide-react";
-import { localDay, type BriefData, type BriefSummary } from "@aide/ai";
+import { ArrowRight, ArrowUpRight, Bell, CalendarDays, Check, CircleAlert, Clock, Handshake, HeartHandshake, MailQuestion, Plus, Repeat, Video, type LucideIcon } from "lucide-react";
+import { isScheduled, localDay, localMinutes, type BriefData, type BriefSummary, type RoutineToday } from "@aide/ai";
 import { requireUser } from "@/lib/auth";
-import { getActiveReminders, getBrief, getPromiseStats, getToday, getWeek } from "@/lib/queries";
+import { getActiveReminders, getBrief, getPromiseStats, getRoutines, getToday, getWeek } from "@/lib/queries";
+import { RoutineControl, Streak } from "./routines/controls";
 import { env } from "@/lib/env";
 import { fmtTime, greeting } from "@/lib/time";
 import { actOnReminder, draftFollowUp } from "./reminders/actions";
 
-const KIND: Record<string, string> = { promise_due: "You promised", promise_owed: "Owed to you", follow_up: "No reply yet", keep_in_touch: "Keep in touch" };
-const KIND_ICON: Record<string, LucideIcon> = { promise_due: Handshake, promise_owed: Handshake, follow_up: MailQuestion, keep_in_touch: HeartHandshake };
+const KIND: Record<string, string> = { promise_due: "You promised", promise_owed: "Owed to you", follow_up: "No reply yet", keep_in_touch: "Keep in touch", routine: "Routine" };
+const KIND_ICON: Record<string, LucideIcon> = { promise_due: Handshake, promise_owed: Handshake, follow_up: MailQuestion, keep_in_touch: HeartHandshake, routine: Repeat };
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 export default async function TodayPage() {
@@ -25,7 +26,9 @@ export default async function TodayPage() {
   ].filter(Boolean);
   const summary = parts.length ? `${parts.join(", ").replace(/, ([^,]*)$/, " and $1")}.` : "A clear day. Nothing needs you right now.";
 
-  const [week, stats] = await Promise.all([getWeek(user.id, user.timezone), getPromiseStats(user.id)]);
+  const today = localDay(now, user.timezone);
+  const [week, stats, routines] = await Promise.all([getWeek(user.id, user.timezone), getPromiseStats(user.id), getRoutines(user.id, user.timezone, today)]);
+  const evening = localMinutes(now, user.timezone) >= 18 * 60;
   const upcoming = t.schedule.filter((e) => e.allDay || e.endsAt >= now);
   const shownMeetings = (upcoming.length ? upcoming : t.schedule).slice(0, 3);
 
@@ -58,7 +61,10 @@ export default async function TodayPage() {
 
       <div className="bento bento-mid">
         <Brief brief={brief} briefTime={user.briefTime} />
-        <section className="flex flex-col gap-3.5" aria-label="Reminders">
+        <RoutinesCard routines={routines.filter((r) => isScheduled(r, today))} hasAny={routines.length > 0} day={today} evening={evening} />
+      </div>
+
+      <section className="flex flex-col gap-3.5" aria-label="Reminders">
           <div className="section-row">
             <h2>Reminders{reminders.length ? ` (${reminders.length})` : ""}</h2>
             {reminders.length > 2 && <Link href="/reminders">See all <ArrowRight aria-hidden /></Link>}
@@ -66,7 +72,7 @@ export default async function TodayPage() {
           <div className="task-row">
             {reminders.slice(0, 2).map((r) => {
               const Icon = KIND_ICON[r.kind] ?? Bell;
-              const canFinish = r.kind === "promise_due" || r.kind === "promise_owed";
+              const canFinish = r.kind === "promise_due" || r.kind === "promise_owed" || r.kind === "routine";
               return (
                 <article key={r.id} className="task">
                   <div className="flex items-center justify-between">
@@ -76,7 +82,7 @@ export default async function TodayPage() {
                   <p>{r.text}</p>
                   <div className="task-foot">
                     <div className="flex items-center -ml-2.5">
-                      {canDraft && r.kind !== "promise_due" ? (
+                      {canDraft && r.kind !== "promise_due" && r.kind !== "routine" ? (
                         <form action={draftFollowUp}>
                           <input type="hidden" name="id" value={r.id} />
                           <button className="btn-g btn-sm" type="submit">Draft</button>
@@ -104,7 +110,6 @@ export default async function TodayPage() {
             <Link href="/chat" className="task-add"><Plus aria-hidden />Ask Aide</Link>
           </div>
         </section>
-      </div>
 
       <section className="flex flex-col gap-3.5" aria-label="Up next">
         <div className="section-row">
@@ -134,6 +139,45 @@ export default async function TodayPage() {
 }
 
 type Today = Awaited<ReturnType<typeof getToday>>;
+
+function RoutinesCard({ routines, hasAny, day, evening }: { routines: RoutineToday[]; hasAny: boolean; day: string; evening: boolean }) {
+  const done = routines.filter((r) => r.done).length;
+  const R = 22, C = 2 * Math.PI * R;
+  return (
+    <section className="card card-white" aria-label="Today's routine">
+      <div className="card-head">
+        <div className="flex flex-col">
+          <h2>{evening && routines.length > done ? "Evening check-in" : "Today’s routine"}</h2>
+          <span className="xs">{routines.length ? (done === routines.length ? "All done. Nice." : `${done} of ${routines.length} done`) : hasAny ? "Nothing scheduled today" : "Track the things you do every day"}</span>
+        </div>
+        {routines.length > 0 ? (
+          <svg width="52" height="52" viewBox="0 0 52 52" aria-hidden style={{ transform: "rotate(-90deg)", flex: "none" }}>
+            <circle cx="26" cy="26" r={R} fill="none" stroke="rgba(0,0,0,0.07)" strokeWidth="6" />
+            <circle cx="26" cy="26" r={R} fill="none" stroke="#17603f" strokeWidth="6" strokeLinecap="round" strokeDasharray={`${(done / routines.length) * C} ${C}`} />
+          </svg>
+        ) : (
+          <Link href="/routines" className="icon-btn" aria-label="Routines"><ArrowUpRight aria-hidden /></Link>
+        )}
+      </div>
+      {routines.length === 0 ? (
+        <Link href={hasAny ? "/routines" : "/routines?add=1"} className="task-add" style={{ minHeight: 120 }}><Plus aria-hidden />{hasAny ? "Open routines" : "Add your first routine"}</Link>
+      ) : (
+        <div className="flex flex-col">
+          {routines.slice(0, 6).map((r) => (
+            <div key={r.id} className="mini-routine">
+              <div className="flex flex-col min-w-0 flex-1">
+                <span className="flex items-center gap-2"><span className="t truncate">{r.name}</span><Streak n={r.streak} /></span>
+                {r.remindAt && <span className="xs">{r.remindAt}</span>}
+              </div>
+              <RoutineControl r={r} day={day} back="/" compact />
+            </div>
+          ))}
+          {routines.length > 6 && <Link href="/routines" className="xs" style={{ paddingTop: 6 }}>{routines.length - 6} more</Link>}
+        </div>
+      )}
+    </section>
+  );
+}
 
 function TodayCard({ t }: { t: Today }) {
   const total = t.pending.length + t.needsReplyCount;

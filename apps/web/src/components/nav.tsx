@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarDays, Handshake, History, House, Inbox, ListChecks, MessageCircle, NotebookPen, Settings, Users, type LucideIcon } from "lucide-react";
+import { CalendarDays, Handshake, History, House, Inbox, ListChecks, MessageCircle, NotebookPen, Repeat, Settings, Users, type LucideIcon } from "lucide-react";
 
 type Item = { href: string; label: string; icon: LucideIcon };
 const GROUPS: { label: string; items: Item[] }[] = [
@@ -11,6 +11,7 @@ const GROUPS: { label: string; items: Item[] }[] = [
       { href: "/", label: "Overview", icon: House },
       { href: "/inbox", label: "Inbox", icon: Inbox },
       { href: "/approvals", label: "Approvals", icon: ListChecks },
+      { href: "/routines", label: "Routines", icon: Repeat },
       { href: "/chat", label: "Ask Aide", icon: MessageCircle },
     ],
   },
@@ -29,6 +30,9 @@ const FOOTER: Item[] = [
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
+/** Hidden in the phone tab bar: Activity is in Settings, and Ask Aide is in the top bar. */
+const OPTIONAL = new Set(["/activity", "/chat"]);
+
 /** Counts only where they mean "something is waiting for you" (shown in green). */
 export function Nav({ counts }: { counts: Partial<Record<string, number>> }) {
   const path = usePathname();
@@ -37,7 +41,7 @@ export function Nav({ counts }: { counts: Partial<Record<string, number>> }) {
     const n = counts[i.href];
     const Icon = i.icon;
     return (
-      <Link key={i.href} href={i.href} className={i.href === "/activity" ? "nav nav-optional" : "nav"} aria-current={on ? "page" : undefined}>
+      <Link key={i.href} href={i.href} className={OPTIONAL.has(i.href) ? "nav nav-optional" : "nav"} aria-current={on ? "page" : undefined}>
         <Icon aria-hidden />
         <span className="nav-text">{i.label}</span>
         {n ? <span className="count count-on" aria-label={`${n} waiting`}>{n}</span> : null}

@@ -28,6 +28,9 @@ export async function exportAccount(appDb: Db, userId: string) {
       memory: await tx.select(memoryCols).from(s.memoryChunks),
       notes: await tx.select().from(s.notes),
       rules: await tx.select().from(s.rules),
+      meetings: await tx.select().from(s.meetings),
+      routines: await tx.select().from(s.routines),
+      routineLogs: await tx.select().from(s.routineLogs),
       activity: await tx.select().from(s.actionsLog),
     };
   });

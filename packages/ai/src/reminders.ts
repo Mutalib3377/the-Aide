@@ -3,6 +3,7 @@ import { schema, withUser, type Db, type ReminderKind, type Tx, type User } from
 import { isAutomatedAddress } from "@aide/sync";
 import { addDays, atLocal, inQuietHours, localDay } from "./localtime";
 import { stripQuoted } from "./triage";
+import { completeRoutineReminder, routineReminders, staleRoutineReminder } from "./routines";
 
 /** Days without a reply before Aide mentions an email she sent. */
 export const FOLLOW_UP_AFTER_DAYS = 3;
@@ -12,7 +13,7 @@ export const FOLLOW_UP_WINDOW_DAYS = 14;
 /** "2026-11-28" → "28 Nov". */
 const niceDay = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 
-type NewReminder = { kind: ReminderKind; dedupeKey: string; text: string; fireAt: Date; promiseId?: string; personId?: string | null; messageId?: string };
+type NewReminder = { kind: ReminderKind; dedupeKey: string; text: string; fireAt: Date; promiseId?: string; personId?: string | null; messageId?: string; routineId?: string };
 
 
 /**
@@ -103,6 +104,9 @@ export async function planReminders(tx: Tx, user: User, now: Date): Promise<{ cr
     });
   }
 
+  // Her routines that have a reminder time and aren't done today.
+  want.push(...(await routineReminders(tx, user, now)));
+
   let created = 0;
   if (want.length) {
     const rows = await tx
@@ -126,6 +130,7 @@ export async function planReminders(tx: Tx, user: User, now: Date): Promise<{ cr
         sql`(
           (${r.promiseId} is not null and not exists (select 1 from promises p where p.id = ${r.promiseId} and p.status = 'open'))
           or (${r.kind} = 'follow_up' and exists (select 1 from messages o join messages later on later.user_id = o.user_id and later.thread_id = o.thread_id and later.received_at > o.received_at where o.id = ${r.messageId}))
+          or ${staleRoutineReminder(r, user.timezone, localDay(now, tz))}
           or (${r.kind} = 'keep_in_touch' and exists (select 1 from people pe where pe.id = ${r.personId} and (pe.cadence_days is null or pe.last_contact_at is null or ${r.dedupeKey} <> 'touch:' || pe.id || ':' || to_char(pe.last_contact_at at time zone ${user.timezone}, 'YYYY-MM-DD'))))
         )`,
       ),
@@ -167,6 +172,9 @@ export async function snoozeReminder(tx: Tx, user: User, id: string, now = new D
 export async function completeReminder(tx: Tx, user: User, id: string, mode: "done" | "dismiss"): Promise<boolean> {
   const [r] = await tx.update(schema.reminders).set({ status: "cancelled" }).where(and(eq(schema.reminders.id, id), inArray(schema.reminders.status, ["sent", "scheduled"]))).returning();
   if (!r) return false;
+  if (mode === "done" && r.routineId && r.dedupeKey) {
+    await completeRoutineReminder(tx, user, r.routineId, r.dedupeKey.split(":")[2]!);
+  }
   if (mode === "done" && r.promiseId) {
     await tx.update(schema.promises).set({ status: "done", completedAt: new Date() }).where(and(eq(schema.promises.id, r.promiseId), eq(schema.promises.status, "open")));
   }

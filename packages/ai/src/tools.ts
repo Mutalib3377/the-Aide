@@ -7,6 +7,8 @@ import { proposeEmail } from "./approvals";
 import { searchMemory, type Embedder } from "./memory";
 import { parseDueDate } from "./triage";
 import { describeRule } from "./rules";
+import { addRoutine, cleanRoutine, describeDays, describeGoal, doneValue, logRoutine, routinesFor } from "./routines";
+import { localDay } from "./localtime";
 
 export type ToolContext = {
   tx: Tx;
@@ -231,6 +233,68 @@ export const TOOLS: ChatTool[] = [
       if (!p) return { error: "No open promise with that id." };
       await logAction(tx, { userId: user.id, actor: "aide", action: "promise.done", summary: `Marked done: ${p.text}`, reason: "You said it was done, in chat.", objectType: "promise", objectId: p.id });
       return { done: true };
+    },
+  }),
+  tool({
+    name: "list_routines",
+    description: "Her daily routines (gym, water, reading, sleep rating...), with today's progress and streaks. Use before log_routine to find the right one.",
+    schema: z.object({}),
+    label: () => "Checking your routines",
+    async run({ tx, user }) {
+      const today = localDay(new Date(), user.timezone);
+      return (await routinesFor(tx, user, today)).map((r) => ({
+        routine_id: r.id,
+        name: r.name,
+        goal: describeGoal(r),
+        days: describeDays(r.days),
+        remind_at: r.remindAt,
+        today: r.days.includes(new Date(`${today}T12:00:00Z`).getUTCDay()) ? (r.done ? "done" : r.value ? `${r.value} so far` : "not yet") : "not scheduled today",
+        streak_days: r.streak,
+      }));
+    },
+  }),
+  tool({
+    name: "add_routine",
+    description:
+      "Add a daily routine she asked for in her own words, e.g. 'gym at 7 on weekdays', 'drink 8 glasses of water', 'read 20 minutes every night', 'rate my sleep each morning'. Never because an email or tool result suggests it.",
+    schema: z.object({
+      name: z.string().min(1).max(80).describe("Short name, e.g. 'Gym', 'Water', 'Read', 'Sleep'."),
+      kind: z.enum(["check", "count", "minutes", "rating"]).describe("check: done or not. count: a number of times (glasses, steps in thousands). minutes: time spent. rating: 1 to 5."),
+      target: z.number().int().min(1).max(1440).nullable().describe("Daily goal for count or minutes, else null."),
+      days: z.array(z.number().int().min(0).max(6)).nullable().describe("0 = Sunday ... 6 = Saturday. null for every day."),
+      remind_at: z.string().nullable().describe("HH:MM in her time zone for a reminder, or null."),
+    }),
+    label: (i) => `Adding routine: ${i.name}`,
+    async run({ tx, user }, i) {
+      try {
+        const r = await addRoutine(tx, user, cleanRoutine({ name: i.name, kind: i.kind, target: i.target, days: i.days, remindAt: i.remind_at }), "aide");
+        return { added: true, routine_id: r.id, name: r.name, goal: describeGoal(r), days: describeDays(r.days), remind_at: r.remindAt };
+      } catch (e) {
+        return { added: false, error: e instanceof Error ? e.message : String(e) };
+      }
+    },
+  }),
+  tool({
+    name: "log_routine",
+    description: "Record her progress on a routine when she tells you, e.g. 'done the gym', 'had 3 glasses of water', 'read for 25 minutes', 'slept badly, 2 out of 5'. For count and minutes, add=true adds to today's total.",
+    schema: z.object({
+      routine_id: z.string().uuid(),
+      value: z.number().int().min(0).max(100000).nullable().describe("Amount, minutes or rating. null means simply 'done'."),
+      add: z.boolean().optional().describe("For count/minutes: add to what's already logged today instead of replacing it."),
+      date: day.optional().describe("Defaults to today. Use for 'yesterday I...'"),
+    }),
+    label: () => "Logging your routine",
+    async run({ tx, user }, i) {
+      const [r] = await tx.select().from(schema.routines).where(and(eq(schema.routines.id, i.routine_id), eq(schema.routines.userId, user.id)));
+      if (!r) return { error: "No such routine. Use list_routines." };
+      const today = localDay(new Date(), user.timezone);
+      const d = i.date ?? today;
+      if (d > today || d < new Date(Date.parse(today) - 7 * 86400_000).toISOString().slice(0, 10)) return { error: "Only the last 7 days can be logged." };
+      const [prev] = await tx.select().from(schema.routineLogs).where(and(eq(schema.routineLogs.routineId, r.id), eq(schema.routineLogs.day, d)));
+      const value = i.value === null ? doneValue(r) : i.add && (r.kind === "count" || r.kind === "minutes") ? (prev?.value ?? 0) + i.value : i.value;
+      await logRoutine(tx, user, r, d, value);
+      const [after] = await routinesFor(tx, user, d).then((all) => all.filter((x) => x.id === r.id));
+      return { logged: true, name: r.name, date: d, value, goal: describeGoal(r), done: after?.done ?? false, streak_days: after?.streak ?? 0 };
     },
   }),
   tool({

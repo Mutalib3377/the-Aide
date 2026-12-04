@@ -501,3 +501,67 @@ details.xs > summary:hover { color: var(--ink); }
 .rec-lines p { display: grid; grid-template-columns: 64px 1fr; gap: 10px; font-size: 15px; line-height: 1.45; }
 .rec-lines .xs { padding-top: 2px; }
 .rec-interim { color: var(--muted); }
+
+/* ---------- Routines ---------- */
+.day-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 2px; }
+.round.disabled { opacity: 0.35; pointer-events: none; }
+.routine { display: flex; align-items: center; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--line, rgba(0, 0, 0, 0.06)); }
+.routine:last-child { border-bottom: 0; }
+.routine-quiet { opacity: 0.7; }
+.routine-done .t { color: var(--ink-2); }
+.tick {
+  width: 46px; height: 46px; border-radius: 15px; display: grid; place-items: center; cursor: pointer; flex: none;
+  border: 1.8px solid rgba(23, 96, 63, 0.35); background: rgba(255, 255, 255, 0.7); color: transparent; transition: background 140ms ease, transform 100ms ease;
+}
+.tick svg { width: 22px; height: 22px; stroke-width: 2.6; }
+.tick:hover { color: rgba(23, 96, 63, 0.35); }
+.tick.on { background: var(--forest); border-color: transparent; color: #fff; box-shadow: 0 10px 18px -10px rgba(14, 70, 48, 0.8); }
+.tick:active, .step:active, .rate:active { transform: scale(0.94); }
+.counter { display: flex; align-items: center; gap: 8px; flex: none; }
+.step {
+  width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; cursor: pointer; border: 1px solid rgba(0, 0, 0, 0.08);
+  background: rgba(255, 255, 255, 0.85); color: var(--ink-2); font-size: 13px; font-weight: 600;
+}
+.step svg { width: 17px; height: 17px; stroke-width: 2.2; }
+.step-on { background: var(--forest); color: #fff; border-color: transparent; }
+.step-text { width: auto; padding: 0 10px; }
+.count-val { min-width: 62px; text-align: center; font-size: 13.5px; color: var(--muted); }
+.count-val b { font-size: 20px; font-weight: 600; color: var(--ink); letter-spacing: -0.02em; }
+.count-val.on b { color: var(--green-ink); }
+.count-val small { font-size: 12px; }
+.rating { display: flex; gap: 5px; flex: none; }
+.rate {
+  width: 34px; height: 34px; border-radius: 11px; cursor: pointer; border: 1px solid rgba(0, 0, 0, 0.08); background: rgba(255, 255, 255, 0.85);
+  font-size: 13.5px; font-weight: 600; color: var(--ink-2);
+}
+.rate.fill { background: var(--green-soft); color: var(--green-ink); border-color: transparent; }
+.rate.on { background: var(--forest); color: #fff; }
+.streak { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; font-weight: 600; color: #b4582b; background: #fbeee4; padding: 2px 8px 2px 6px; border-radius: 99px; flex: none; }
+.streak svg { width: 13px; height: 13px; }
+.week { display: flex; gap: 4px; }
+.wk { width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; font-size: 10px; font-weight: 600; color: var(--muted); background: rgba(0, 0, 0, 0.05); }
+.wk.on { background: var(--forest); color: #fff; }
+.wk.part { background: var(--green-soft); color: var(--green-ink); }
+.wk.off { background: transparent; color: var(--faint); }
+.day-pick { display: flex; flex-wrap: wrap; gap: 6px; }
+.day-pick label { cursor: pointer; }
+.day-pick input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.day-pick span { display: grid; place-items: center; min-width: 48px; height: 38px; padding: 0 10px; border-radius: 12px; font-size: 13.5px; font-weight: 500; border: 1px solid rgba(0, 0, 0, 0.1); background: rgba(255, 255, 255, 0.8); color: var(--ink-2); }
+.day-pick input:checked + span { background: var(--forest); color: #fff; border-color: transparent; }
+.day-pick input:focus-visible + span { outline: 2px solid var(--green); outline-offset: 2px; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 720px) {
+  .form-row { grid-template-columns: 1fr; }
+  .routine { align-items: flex-start; flex-wrap: wrap; }
+  .routine > :last-child { margin-left: auto; }
+}
+
+/* Overview: today's routine card */
+.mini-routine { display: flex; align-items: center; gap: 12px; padding: 8px 0; }
+.mini-routine .t { font-size: 14.5px; }
+.mini-routine .tick { width: 36px; height: 36px; border-radius: 12px; }
+.mini-routine .tick svg { width: 18px; height: 18px; }
+.mini-routine .step { width: 30px; height: 30px; border-radius: 10px; }
+.mini-routine .rate { width: 28px; height: 28px; border-radius: 9px; font-size: 12px; }
+.mini-routine .count-val { min-width: 48px; }
+.mini-routine .count-val b { font-size: 16px; }

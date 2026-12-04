@@ -358,6 +358,7 @@ export const reminders = pgTable(
     promiseId: uuid("promise_id").references(() => promises.id, { onDelete: "cascade" }),
     personId: uuid("person_id").references(() => people.id, { onDelete: "cascade" }),
     messageId: uuid("message_id").references(() => messages.id, { onDelete: "cascade" }),
+    routineId: uuid("routine_id").references((): AnyPgColumn => routines.id, { onDelete: "cascade" }),
     text: text("text").notNull(),
     fireAt: timestamp("fire_at", { withTimezone: true }).notNull(),
     channel: reminderChannel("channel").notNull().default("dashboard"),
@@ -373,7 +374,53 @@ export const reminders = pgTable(
   ],
 );
 
-export type ReminderKind = "promise_due" | "promise_owed" | "follow_up" | "keep_in_touch";
+export type ReminderKind = "promise_due" | "promise_owed" | "follow_up" | "keep_in_touch" | "routine";
+
+/* ---------------------------------------------------------------- routines */
+
+/** check: done or not. count: e.g. 8 glasses of water. minutes: e.g. read 20 minutes. rating: 1 to 5 (sleep, mood). */
+export type RoutineKind = "check" | "count" | "minutes" | "rating";
+
+export const routines = pgTable(
+  "routines",
+  {
+    id: id(),
+    userId: owner(),
+    name: text("name").notNull(),
+    kind: text("kind").$type<RoutineKind>().notNull().default("check"),
+    /** For count and minutes: the daily goal. */
+    target: integer("target"),
+    /** Days it applies, 0 = Sunday to 6 = Saturday. */
+    days: integer("days").array().notNull().default(sql`'{0,1,2,3,4,5,6}'::int[]`),
+    /** "HH:MM" in her time zone: when to remind her (and the slot it takes in her day). Null for no reminder. */
+    remindAt: text("remind_at"),
+    archived: boolean("archived").notNull().default(false),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("routines_user").on(t.userId, t.archived)],
+);
+
+export const routineLogs = pgTable(
+  "routine_logs",
+  {
+    id: id(),
+    userId: owner(),
+    routineId: uuid("routine_id")
+      .notNull()
+      .references(() => routines.id, { onDelete: "cascade" }),
+    /** Her local day, YYYY-MM-DD. */
+    day: text("day").notNull(),
+    /** check: 1, count/minutes: the amount, rating: 1 to 5. */
+    value: integer("value").notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex("routine_logs_one_per_day").on(t.routineId, t.day), index("routine_logs_user_day").on(t.userId, t.day)],
+);
+
+export type Routine = typeof routines.$inferSelect;
+export type RoutineLog = typeof routineLogs.$inferSelect;
 
 /** The morning brief for one local day. */
 export const briefs = pgTable(
