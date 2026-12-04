@@ -92,6 +92,9 @@ Phase 2 (Meetings), in progress:
 - **Email rules** (Inbox → Rules, or ask in chat: rules made in chat start paused until you turn them on): when email is from, has a subject containing, or mentions some text, mark it urgent, FYI, file it, or never draft a reply. Rules beat Aide's own sorting and apply to the last two weeks when added.
 - **Note-taker bot** (Recall.ai, set `RECALL_API_KEY`): the worker books a bot a minute before each call marked "Take notes", cancels it if the meeting is skipped, moved or loses its link, follows it through the call and collects the transcript for the minutes. Polling only, so no webhook or public URL is needed.
 
+Life admin:
+- **Routines** (Today → Routines): daily habits she tracks, ticked off, counted (8 glasses of water), timed (read 20 minutes) or rated 1 to 5 (sleep). Pick the days and an optional reminder time. Streaks, the last 7 days, an evening check-in on Overview, today's routines in the morning brief with any meeting that clashes, and chat ("add a routine", "I did the gym", "drank 2 more glasses").
+
 Not yet: Gmail and Calendar push notifications (instant updates instead of every 2 minutes). They need the deployed HTTPS URL
 and a Google Cloud Pub/Sub topic, so they come once Aide is deployed.
 

@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, count, desc, eq, gte, isNull, lt, sql } from "drizzle-orm";
 import { schema, withUser } from "@aide/db";
-import { meetingPrep } from "@aide/ai";
+import { meetingPrep, routinesFor } from "@aide/ai";
 import { appDb } from "./db";
 import { dayBounds } from "./time";
 
@@ -330,4 +330,9 @@ export function getRecordableEvents(userId: string, timeZone: string) {
       .where(and(eq(events.allDay, false), gte(events.startsAt, start), lt(events.startsAt, end), sql`not exists (select 1 from meetings m where m.event_id = ${events.id} and m.status in ('processing', 'ready'))`))
       .orderBy(asc(events.startsAt)),
   );
+}
+
+/** Her routines with progress for one day (today by default), streaks and the last 7 days. */
+export function getRoutines(userId: string, timeZone: string, day: string, includeArchived = false) {
+  return withUser(appDb(), userId, (tx) => routinesFor(tx, { id: userId, timezone: timeZone }, day, { includeArchived }));
 }
