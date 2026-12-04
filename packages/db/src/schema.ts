@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  type AnyPgColumn,
   boolean,
   index,
   integer,
@@ -158,6 +159,8 @@ export const messages = pgTable(
     triageReason: text("triage_reason"),
     /** Failed triage attempts; a message is skipped after three, so one bad email can't block the rest. */
     aiAttempts: integer("ai_attempts").notNull().default(0),
+    /** The email rule of hers that matched, if any (it decided the category, or stops drafting). */
+    ruleId: uuid("rule_id").references((): AnyPgColumn => rules.id, { onDelete: "set null" }),
     createdAt: createdAt(),
   },
   (t) => [
@@ -290,13 +293,18 @@ export const actionsLog = pgTable(
   (t) => [index("actions_log_user_created").on(t.userId, t.createdAt)],
 );
 
+/** What an email rule looks at, and what it does. */
+export type RuleCondition = { field: "from" | "subject" | "any"; contains: string };
+export type RuleAction = { type: "urgent" | "fyi" | "handled" | "no_draft" };
+
+/** Her own rules. trigger "email": checked on each new email before Aide sorts it. */
 export const rules = pgTable("rules", {
   id: id(),
   userId: owner(),
   name: text("name").notNull(),
   trigger: text("trigger").notNull(),
-  condition: jsonb("condition").$type<Record<string, unknown>>().notNull().default({}),
-  action: jsonb("action").$type<Record<string, unknown>>().notNull().default({}),
+  condition: jsonb("condition").$type<RuleCondition>().notNull(),
+  action: jsonb("action").$type<RuleAction>().notNull(),
   enabled: boolean("enabled").notNull().default(true),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
@@ -448,5 +456,6 @@ export type Approval = typeof approvals.$inferSelect;
 export type Promise_ = typeof promises.$inferSelect;
 export type Event = typeof events.$inferSelect;
 export type Meeting = typeof meetings.$inferSelect;
+export type Rule = typeof rules.$inferSelect;
 export type Message = typeof messages.$inferSelect;
 export type ActionLog = typeof actionsLog.$inferSelect;

@@ -240,3 +240,15 @@ export function getRecentEvents(userId: string, days = 5) {
       .limit(20),
   );
 }
+
+/** Her email rules, oldest first (the order they are checked), with how many emails each has matched. */
+export function getRules(userId: string) {
+  const r = schema.rules;
+  return withUser(appDb(), userId, (tx) =>
+    tx
+      .select({ id: r.id, name: r.name, enabled: r.enabled, condition: r.condition, action: r.action, matched: sql<number>`(select count(*)::int from messages m where m.rule_id = ${r.id})` })
+      .from(r)
+      .where(eq(r.trigger, "email"))
+      .orderBy(asc(r.createdAt)),
+  );
+}

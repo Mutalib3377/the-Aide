@@ -247,6 +247,9 @@ details > summary::-webkit-details-marker { display: none; }
 details.xs > summary { color: var(--muted); display: inline-block; }
 details.xs > summary:hover { color: var(--ink); }
 
+.rule-line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.rule-word { flex: 0 0 84px; font-size: 13.5px; color: var(--muted); }
+
 /* Approvals: one open draft at a time. */
 .draft { padding: 0; gap: 0; }
 .draft > summary { display: flex; align-items: center; gap: 14px; padding: 18px 24px; }

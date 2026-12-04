@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SlidersHorizontal } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { getInbox, type InboxTab } from "@/lib/queries";
 import { fmtDateTime } from "@/lib/time";
@@ -34,9 +35,12 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
   const unsorted = counts.unsorted ?? 0;
   return (
     <div className="page">
-      <header className="page-head">
-        <h1>Inbox</h1>
-        <p>Sorted by what needs you.{unsorted > 0 && ` Still sorting ${unsorted}.`}</p>
+      <header className="page-head-row">
+        <div className="page-head">
+          <h1>Inbox</h1>
+          <p>Sorted by what needs you.{unsorted > 0 && ` Still sorting ${unsorted}.`}</p>
+        </div>
+        <Link className="btn-s btn-sm" href="/inbox/rules"><SlidersHorizontal aria-hidden /> Rules</Link>
       </header>
 
       <nav className="segmented" aria-label="Inbox filters">

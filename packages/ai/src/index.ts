@@ -11,3 +11,4 @@ export * from "./localtime";
 export * from "./reminders";
 export * from "./untrusted";
 export * from "./meetings";
+export * from "./rules";
