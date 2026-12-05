@@ -32,6 +32,8 @@ export async function exportAccount(appDb: Db, userId: string) {
       routines: await tx.select().from(s.routines),
       bills: await tx.select().from(s.bills),
       importantDates: await tx.select().from(s.importantDates),
+      trips: await tx.select().from(s.trips),
+      tripItems: await tx.select().from(s.tripItems),
       weeklyReviews: await tx.select().from(s.weeklyReviews),
       routineLogs: await tx.select().from(s.routineLogs),
       activity: await tx.select().from(s.actionsLog),

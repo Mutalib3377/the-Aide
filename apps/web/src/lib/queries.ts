@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, count, desc, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm";
 import { schema, withUser } from "@aide/db";
-import { billsFor, calendarSuggestions, datesFor, meetingPrep, routinesFor } from "@aide/ai";
+import { billsFor, calendarSuggestions, datesFor, meetingPrep, meetingsWhileAway, passportWarning, routinesFor, tripById, tripsFor, upcomingTrips } from "@aide/ai";
 import { appDb } from "./db";
 import { dayBounds } from "./time";
 
@@ -377,4 +377,33 @@ export function getDates(userId: string, timeZone: string, today: string) {
     const folks = await tx.select({ id: people.id, name: people.name }).from(people).orderBy(asc(people.name)).limit(500);
     return { list, suggestions, people: folks };
   });
+}
+
+/** Her trips with their bookings: current and coming first, then the past year's, cancelled ones too. */
+export function getTrips(userId: string, today: string) {
+  return withUser(appDb(), userId, (tx) => tripsFor(tx, { id: userId }, today, { includeClosed: true }));
+}
+
+/** One trip in full: bookings (with the email each came from), meetings while she's away, and a passport warning. */
+export function getTrip(userId: string, timeZone: string, id: string, today: string) {
+  return withUser(appDb(), userId, async (tx) => {
+    const found = await tripById(tx, { id: userId }, id);
+    if (!found) return null;
+    const user = { id: userId, timezone: timeZone };
+    const ids = found.items.map((i) => i.messageId).filter((x): x is string => !!x);
+    const subjects = ids.length ? await tx.select({ id: messages.id, subject: messages.subject }).from(messages).where(inArray(messages.id, ids)) : [];
+    const byId = new Map(subjects.map((s) => [s.id, s.subject]));
+    return {
+      ...found,
+      items: found.items.map((i) => ({ ...i, emailSubject: i.messageId ? (byId.get(i.messageId) ?? null) : null })),
+      away: await meetingsWhileAway(tx, user, found.trip, found.items),
+      passport: found.trip.endDay >= today ? await passportWarning(tx, user, found.trip, today) : null,
+    };
+  });
+}
+
+/** The trip she's on, or the next one in the coming week, for the Overview banner. */
+export async function getNextTrip(userId: string, timeZone: string) {
+  const list = await withUser(appDb(), userId, (tx) => upcomingTrips(tx, { id: userId, timezone: timeZone }, new Date(), 7));
+  return list[0] ?? null;
 }

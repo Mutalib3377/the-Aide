@@ -168,6 +168,8 @@ export const messages = pgTable(
     ruleId: uuid("rule_id").references((): AnyPgColumn => rules.id, { onDelete: "set null" }),
     /** When Aide looked at it for bills and renewals (null: not yet, or it didn't look like one). */
     billsCheckedAt: timestamp("bills_checked_at", { withTimezone: true }),
+    /** When Aide looked at it for flights, hotels and other bookings. */
+    tripsCheckedAt: timestamp("trips_checked_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
   (t) => [
@@ -368,6 +370,7 @@ export const reminders = pgTable(
     routineId: uuid("routine_id").references((): AnyPgColumn => routines.id, { onDelete: "cascade" }),
     billId: uuid("bill_id").references((): AnyPgColumn => bills.id, { onDelete: "cascade" }),
     dateId: uuid("date_id").references((): AnyPgColumn => importantDates.id, { onDelete: "cascade" }),
+    tripId: uuid("trip_id").references((): AnyPgColumn => trips.id, { onDelete: "cascade" }),
     text: text("text").notNull(),
     fireAt: timestamp("fire_at", { withTimezone: true }).notNull(),
     channel: reminderChannel("channel").notNull().default("dashboard"),
@@ -383,7 +386,7 @@ export const reminders = pgTable(
   ],
 );
 
-export type ReminderKind = "promise_due" | "promise_owed" | "follow_up" | "keep_in_touch" | "routine" | "bill" | "date";
+export type ReminderKind = "promise_due" | "promise_owed" | "follow_up" | "keep_in_touch" | "routine" | "bill" | "date" | "trip";
 
 /* ---------------------------------------------------------------- routines */
 
@@ -517,6 +520,71 @@ export const importantDates = pgTable(
 );
 
 export type ImportantDate = typeof importantDates.$inferSelect;
+
+/* ---------------------------------------------------------------- trips */
+
+export type TripStatus = "planned" | "cancelled" | "dismissed";
+export type TripItemKind = "flight" | "hotel" | "train" | "car" | "event" | "other";
+
+/** A trip: where she's going and when. Bookings (flights, hotels) hang off it as items. */
+export const trips = pgTable(
+  "trips",
+  {
+    id: id(),
+    userId: owner(),
+    title: text("title").notNull(),
+    /** City she's going to, e.g. "London". */
+    destination: text("destination"),
+    /** Time zone of the destination, IANA, e.g. Europe/London. */
+    timezone: text("timezone"),
+    /** Her first and last day away, YYYY-MM-DD (local to where she is). */
+    startDay: text("start_day").notNull(),
+    endDay: text("end_day").notNull(),
+    status: text("status").$type<TripStatus>().notNull().default("planned"),
+    source: text("source").$type<"manual" | "chat" | "email">().notNull().default("manual"),
+    note: text("note"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("trips_user_start").on(t.userId, t.status, t.startDay)],
+);
+
+export type Trip = typeof trips.$inferSelect;
+
+/** One booking or plan on a trip: a flight, a hotel stay, a train, a hire car, an event. */
+export const tripItems = pgTable(
+  "trip_items",
+  {
+    id: id(),
+    userId: owner(),
+    tripId: uuid("trip_id").notNull().references(() => trips.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<TripItemKind>().notNull().default("other"),
+    /** "BA 75 Lagos to London", "The Savoy". */
+    title: text("title").notNull(),
+    /** Airline, hotel or company. */
+    provider: text("provider"),
+    /** Booking reference or flight number. */
+    reference: text("reference"),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    endsAt: timestamp("ends_at", { withTimezone: true }),
+    /** Time zones the times are shown in (where it starts, where it ends). */
+    startTz: text("start_tz"),
+    endTz: text("end_tz"),
+    fromPlace: text("from_place"),
+    toPlace: text("to_place"),
+    /** Seat, terminal, room type, address. */
+    details: text("details"),
+    cancelled: boolean("cancelled").notNull().default(false),
+    source: text("source").$type<"manual" | "chat" | "email">().notNull().default("manual"),
+    messageId: uuid("message_id").references((): AnyPgColumn => messages.id, { onDelete: "set null" }),
+    excerpt: text("excerpt"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("trip_items_trip").on(t.tripId, t.startsAt), index("trip_items_user_start").on(t.userId, t.startsAt)],
+);
+
+export type TripItem = typeof tripItems.$inferSelect;
 
 /** The weekly review: the 7 days ending `weekEnd` (her local date) and the week after. */
 export const weeklyReviews = pgTable(

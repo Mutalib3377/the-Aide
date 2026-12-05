@@ -113,6 +113,13 @@
       "when": 1796453574384,
       "tag": "0015_important_dates",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796454191522,
+      "tag": "0016_trips",
+      "breakpoints": true
     }
   ]
 }

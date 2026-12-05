@@ -1,15 +1,15 @@
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Bell, CalendarDays, Check, CircleAlert, Clock, Handshake, HeartHandshake, MailQuestion, Plus, Receipt, Repeat, TrendingUp, Cake, Video, type LucideIcon } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Bell, CalendarDays, Check, CircleAlert, Clock, Handshake, HeartHandshake, MailQuestion, Plus, Receipt, Repeat, TrendingUp, Cake, Plane, Video, type LucideIcon } from "lucide-react";
 import { addDays, isScheduled, localDay, localMinutes, type BriefData, type BriefSummary, type RoutineToday } from "@aide/ai";
 import { requireUser } from "@/lib/auth";
-import { getActiveReminders, getBrief, getPromiseStats, getRoutines, getToday, getUnseenReview, getWeek } from "@/lib/queries";
+import { getActiveReminders, getBrief, getPromiseStats, getRoutines, getNextTrip, getToday, getUnseenReview, getWeek } from "@/lib/queries";
 import { RoutineControl, Streak } from "./routines/controls";
 import { env } from "@/lib/env";
 import { fmtTime, greeting } from "@/lib/time";
 import { actOnReminder, draftFollowUp } from "./reminders/actions";
 
-const KIND: Record<string, string> = { promise_due: "You promised", promise_owed: "Owed to you", follow_up: "No reply yet", keep_in_touch: "Keep in touch", routine: "Routine", bill: "Bill", date: "Coming up" };
-const KIND_ICON: Record<string, LucideIcon> = { promise_due: Handshake, promise_owed: Handshake, follow_up: MailQuestion, keep_in_touch: HeartHandshake, routine: Repeat, bill: Receipt, date: Cake };
+const KIND: Record<string, string> = { promise_due: "You promised", promise_owed: "Owed to you", follow_up: "No reply yet", keep_in_touch: "Keep in touch", routine: "Routine", bill: "Bill", date: "Coming up", trip: "Travel" };
+const KIND_ICON: Record<string, LucideIcon> = { promise_due: Handshake, promise_owed: Handshake, follow_up: MailQuestion, keep_in_touch: HeartHandshake, routine: Repeat, bill: Receipt, date: Cake, trip: Plane };
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 export default async function TodayPage() {
@@ -28,6 +28,7 @@ export default async function TodayPage() {
 
   const today = localDay(now, user.timezone);
   const [week, stats, routines, review] = await Promise.all([getWeek(user.id, user.timezone), getPromiseStats(user.id), getRoutines(user.id, user.timezone, today), getUnseenReview(user.id, addDays(today, -2))]);
+  const trip = await getNextTrip(user.id, user.timezone);
   const evening = localMinutes(now, user.timezone) >= 18 * 60;
   const upcoming = t.schedule.filter((e) => e.allDay || e.endsAt >= now);
   const shownMeetings = (upcoming.length ? upcoming : t.schedule).slice(0, 3);
@@ -58,6 +59,14 @@ export default async function TodayPage() {
           <TrendingUp aria-hidden />
           <span className="notice-text"><b className="font-medium">Your weekly review is ready.</b> <span className="s">{(review.summary as { headline?: string } | null)?.headline ?? "How last week went and what’s coming up."}</span></span>
           <span className="btn-p btn-sm">Read it</span>
+        </Link>
+      )}
+
+      {trip && (
+        <Link href={`/trips/${trip.id}`} className="notice trip-banner">
+          <Plane aria-hidden className="text-good" />
+          <span className="notice-text"><b className="font-medium">{trip.title}, {trip.dates}</b> <span className="s">· {trip.when}{trip.next[0] ? `. ${trip.next[0]}.` : ""}</span></span>
+          <span className="btn-s btn-sm">See the plan</span>
         </Link>
       )}
 
