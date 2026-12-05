@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Bell, CalendarDays, Check, CircleAlert, Clock, Handshake, HeartHandshake, MailQuestion, Plus, Receipt, Repeat, TrendingUp, Video, type LucideIcon } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Bell, CalendarDays, Check, CircleAlert, Clock, Handshake, HeartHandshake, MailQuestion, Plus, Receipt, Repeat, TrendingUp, Cake, Video, type LucideIcon } from "lucide-react";
 import { addDays, isScheduled, localDay, localMinutes, type BriefData, type BriefSummary, type RoutineToday } from "@aide/ai";
 import { requireUser } from "@/lib/auth";
 import { getActiveReminders, getBrief, getPromiseStats, getRoutines, getToday, getUnseenReview, getWeek } from "@/lib/queries";
@@ -8,8 +8,8 @@ import { env } from "@/lib/env";
 import { fmtTime, greeting } from "@/lib/time";
 import { actOnReminder, draftFollowUp } from "./reminders/actions";
 
-const KIND: Record<string, string> = { promise_due: "You promised", promise_owed: "Owed to you", follow_up: "No reply yet", keep_in_touch: "Keep in touch", routine: "Routine", bill: "Bill" };
-const KIND_ICON: Record<string, LucideIcon> = { promise_due: Handshake, promise_owed: Handshake, follow_up: MailQuestion, keep_in_touch: HeartHandshake, routine: Repeat, bill: Receipt };
+const KIND: Record<string, string> = { promise_due: "You promised", promise_owed: "Owed to you", follow_up: "No reply yet", keep_in_touch: "Keep in touch", routine: "Routine", bill: "Bill", date: "Coming up" };
+const KIND_ICON: Record<string, LucideIcon> = { promise_due: Handshake, promise_owed: Handshake, follow_up: MailQuestion, keep_in_touch: HeartHandshake, routine: Repeat, bill: Receipt, date: Cake };
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 export default async function TodayPage() {
@@ -90,10 +90,10 @@ export default async function TodayPage() {
                   <p>{r.text}</p>
                   <div className="task-foot">
                     <div className="flex items-center -ml-2.5">
-                      {canDraft && r.kind !== "promise_due" && r.kind !== "routine" && r.kind !== "bill" ? (
+                      {canDraft && r.kind !== "promise_due" && r.kind !== "routine" && r.kind !== "bill" && (r.kind !== "date" || r.hasEmail) ? (
                         <form action={draftFollowUp}>
                           <input type="hidden" name="id" value={r.id} />
-                          <button className="btn-g btn-sm" type="submit">Draft</button>
+                          <button className="btn-g btn-sm" type="submit">{r.kind === "date" ? "Draft a message" : "Draft"}</button>
                         </form>
                       ) : null}
                       <ReminderButton id={r.id} action={canFinish ? "snooze" : "dismiss"} label={canFinish ? "Tomorrow" : "Dismiss"} />

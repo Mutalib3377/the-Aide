@@ -5,6 +5,8 @@ import { addDays, atLocal, inQuietHours, localDay } from "./localtime";
 import { stripQuoted } from "./triage";
 import { completeRoutineReminder, routineReminders, staleRoutineReminder } from "./routines";
 import { billReminders, completeBillReminder, staleBillReminder } from "./bills";
+import { dateReminders } from "./dates";
+import { textArray } from "./sql";
 
 /** Days without a reply before Aide mentions an email she sent. */
 export const FOLLOW_UP_AFTER_DAYS = 3;
@@ -14,7 +16,7 @@ export const FOLLOW_UP_WINDOW_DAYS = 14;
 /** "2026-11-28" → "28 Nov". */
 const niceDay = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 
-type NewReminder = { kind: ReminderKind; dedupeKey: string; text: string; fireAt: Date; promiseId?: string; personId?: string | null; messageId?: string; routineId?: string; billId?: string };
+type NewReminder = { kind: ReminderKind; dedupeKey: string; text: string; fireAt: Date; promiseId?: string; personId?: string | null; messageId?: string; routineId?: string; billId?: string; dateId?: string };
 
 
 /**
@@ -111,6 +113,10 @@ export async function planReminders(tx: Tx, user: User, now: Date): Promise<{ cr
   // Bills, renewals and trials, a few days before they're due.
   want.push(...(await billReminders(tx, user, now)));
 
+  // Birthdays, anniversaries and expiry dates: a few days before and on the day.
+  const dates = await dateReminders(tx, user, now);
+  want.push(...dates);
+
   let created = 0;
   if (want.length) {
     const rows = await tx
@@ -136,6 +142,7 @@ export async function planReminders(tx: Tx, user: User, now: Date): Promise<{ cr
           or (${r.kind} = 'follow_up' and exists (select 1 from messages o join messages later on later.user_id = o.user_id and later.thread_id = o.thread_id and later.received_at > o.received_at where o.id = ${r.messageId}))
           or ${staleRoutineReminder(r, user.timezone, localDay(now, tz))}
           or ${staleBillReminder(r)}
+          or (${r.kind} = 'date' and not (${r.dedupeKey} = any(${textArray(dates.length ? dates.map((d) => d.dedupeKey) : ["-"])})))
           or (${r.kind} = 'keep_in_touch' and exists (select 1 from people pe where pe.id = ${r.personId} and (pe.cadence_days is null or pe.last_contact_at is null or ${r.dedupeKey} <> 'touch:' || pe.id || ':' || to_char(pe.last_contact_at at time zone ${user.timezone}, 'YYYY-MM-DD'))))
         )`,
       ),

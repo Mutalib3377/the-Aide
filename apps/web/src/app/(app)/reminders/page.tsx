@@ -4,7 +4,7 @@ import { env } from "@/lib/env";
 import { fmtDateTime } from "@/lib/time";
 import { actOnReminder, draftFollowUp } from "./actions";
 
-const KIND: Record<string, string> = { promise_due: "You promised", promise_owed: "Owed to you", follow_up: "No reply yet", keep_in_touch: "Keep in touch", routine: "Routine", bill: "Bill" };
+const KIND: Record<string, string> = { promise_due: "You promised", promise_owed: "Owed to you", follow_up: "No reply yet", keep_in_touch: "Keep in touch", routine: "Routine", bill: "Bill", date: "Coming up" };
 
 export default async function RemindersPage() {
   const user = await requireUser();
@@ -14,7 +14,7 @@ export default async function RemindersPage() {
     <div className="page page-narrow">
       <header className="page-head">
         <h1>Reminders</h1>
-        <p>Promises coming due, emails nobody answered, people to keep in touch with, your routines and bills coming due.</p>
+        <p>Promises coming due, emails nobody answered, people to keep in touch with, your routines, bills and dates coming up.</p>
       </header>
       {list.length === 0 ? (
         <p className="card empty" style={{ padding: "18px 24px" }}>Nothing to chase right now.</p>
@@ -27,8 +27,8 @@ export default async function RemindersPage() {
                 <span className="kind">{KIND[r.kind] ?? "Reminder"} · {fmtDateTime(r.fireAt, user.timezone)}</span>
                 <span className="text-[14.5px] leading-snug">{r.text}</span>
                 <div className="flex flex-wrap items-center gap-1 -ml-2.5" style={{ marginTop: 2 }}>
-                  {canDraft && (r.kind === "follow_up" || r.kind === "promise_owed" || r.kind === "keep_in_touch") && (
-                    <form action={draftFollowUp} className="ml-2.5 mr-1"><input type="hidden" name="id" value={r.id} /><button className="btn-s btn-sm" type="submit">{r.kind === "keep_in_touch" ? "Draft a note" : "Draft follow-up"}</button></form>
+                  {canDraft && (r.kind === "follow_up" || r.kind === "promise_owed" || r.kind === "keep_in_touch" || (r.kind === "date" && r.hasEmail)) && (
+                    <form action={draftFollowUp} className="ml-2.5 mr-1"><input type="hidden" name="id" value={r.id} /><button className="btn-s btn-sm" type="submit">{r.kind === "date" ? "Draft a message" : r.kind === "keep_in_touch" ? "Draft a note" : "Draft follow-up"}</button></form>
                   )}
                   {finish && <Act id={r.id} action="done" label="Done" />}
                   <Act id={r.id} action="snooze" label="Tomorrow" />

@@ -367,6 +367,7 @@ export const reminders = pgTable(
     messageId: uuid("message_id").references(() => messages.id, { onDelete: "cascade" }),
     routineId: uuid("routine_id").references((): AnyPgColumn => routines.id, { onDelete: "cascade" }),
     billId: uuid("bill_id").references((): AnyPgColumn => bills.id, { onDelete: "cascade" }),
+    dateId: uuid("date_id").references((): AnyPgColumn => importantDates.id, { onDelete: "cascade" }),
     text: text("text").notNull(),
     fireAt: timestamp("fire_at", { withTimezone: true }).notNull(),
     channel: reminderChannel("channel").notNull().default("dashboard"),
@@ -382,7 +383,7 @@ export const reminders = pgTable(
   ],
 );
 
-export type ReminderKind = "promise_due" | "promise_owed" | "follow_up" | "keep_in_touch" | "routine" | "bill";
+export type ReminderKind = "promise_due" | "promise_owed" | "follow_up" | "keep_in_touch" | "routine" | "bill" | "date";
 
 /* ---------------------------------------------------------------- routines */
 
@@ -484,6 +485,38 @@ export const briefs = pgTable(
   },
   (t) => [uniqueIndex("briefs_user_day").on(t.userId, t.day)],
 );
+
+/* ---------------------------------------------------------------- important dates */
+
+/** birthday, anniversary, expiry (passport, licence, visa), or anything else she wants to remember. */
+export type DateKind = "birthday" | "anniversary" | "expiry" | "other";
+
+export const importantDates = pgTable(
+  "important_dates",
+  {
+    id: id(),
+    userId: owner(),
+    title: text("title").notNull(),
+    kind: text("kind").$type<DateKind>().notNull().default("birthday"),
+    personId: uuid("person_id").references(() => people.id, { onDelete: "set null" }),
+    month: integer("month").notNull(),
+    day: integer("day").notNull(),
+    /** Birth or wedding year (for "turns 40"), or the year of a one-off date. Optional for yearly dates. */
+    year: integer("year"),
+    /** Every year (birthdays, anniversaries) or once (a passport expiring). */
+    repeats: boolean("repeats").notNull().default(true),
+    /** Days before to remind her, besides on the day. 0 for the day only. */
+    remindDays: integer("remind_days").notNull().default(7),
+    note: text("note"),
+    archived: boolean("archived").notNull().default(false),
+    source: text("source").$type<"manual" | "chat" | "calendar">().notNull().default("manual"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("important_dates_user").on(t.userId, t.archived), index("important_dates_person").on(t.personId)],
+);
+
+export type ImportantDate = typeof importantDates.$inferSelect;
 
 /** The weekly review: the 7 days ending `weekEnd` (her local date) and the week after. */
 export const weeklyReviews = pgTable(
