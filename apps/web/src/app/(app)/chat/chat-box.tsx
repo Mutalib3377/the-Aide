@@ -2,13 +2,15 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ArrowUp } from "lucide-react";
+import { ArrowUp, Mic } from "lucide-react";
+import { useDictation } from "@/components/voice";
+import { splitVoice, takeVoiceNote } from "@/lib/voice";
 
 type Msg = { role: "user" | "assistant"; text: string; tools: string[]; approvals?: { id: string; title: string }[] };
 
 const SUGGESTIONS = ["What needs my attention today?", "What do I owe people this week?", "Draft a reply to my most urgent email"];
 
-export function ChatBox({ conversationId, initial, enabled, firstName, title }: { conversationId: string | null; initial: Msg[]; enabled: boolean; firstName: string | null; title: string | null }) {
+export function ChatBox({ conversationId, initial, enabled, firstName, title, voice = false }: { conversationId: string | null; initial: Msg[]; enabled: boolean; firstName: string | null; title: string | null; voice?: boolean }) {
   const router = useRouter();
   const [msgs, setMsgs] = useState<Msg[]>(initial);
   const [text, setText] = useState("");
@@ -20,12 +22,27 @@ export function ChatBox({ conversationId, initial, enabled, firstName, title }: 
     end.current?.scrollIntoView({ block: "end" });
   }, [msgs, status]);
 
+  const dictate = useDictation();
+  // While dictating, what's heard goes into the box.
+  useEffect(() => {
+    if (dictate.listening) setText(dictate.heard);
+  }, [dictate.heard, dictate.listening]);
+
+  // A note said with the top-bar mic: sent once, as soon as the page opens.
+  useEffect(() => {
+    if (!voice || !enabled) return;
+    const note = takeVoiceNote(sessionStorage);
+    if (note) void send(note);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const update = (fn: (last: Msg) => Msg) => setMsgs((m) => [...m.slice(0, -1), fn(m.at(-1)!)]);
 
   async function send(question: string) {
     const q = question.trim();
     if (!q || busy) return;
     setBusy(true);
+    dictate.stop();
     setText("");
     setMsgs((m) => [...m, { role: "user", text: q, tools: [] }, { role: "assistant", text: "", tools: [], approvals: [] }]);
     setStatus("Thinking…");
@@ -82,11 +99,11 @@ export function ChatBox({ conversationId, initial, enabled, firstName, title }: 
             </div>
           </div>
         ) : (
-          title && <p className="section-title" style={{ textAlign: "center", marginBottom: 8 }}>{title}</p>
+          title && <p className="section-title" style={{ textAlign: "center", marginBottom: 8 }}>{splitVoice(title).text}</p>
         )}
         {msgs.map((m, i) => (
           <div key={i} className={m.role === "user" ? "msg msg-me" : "msg"}>
-            <div className="bubble">{m.text || (m.role === "assistant" && busy && i === msgs.length - 1 ? "…" : "")}</div>
+            <div className="bubble">{m.role === "user" ? <Said text={m.text} /> : m.text || (busy && i === msgs.length - 1 ? "…" : "")}</div>
             {m.approvals?.map((a) => (
               <Link key={a.id} href={`/approvals#${a.id}`} className="chip chip-green" style={{ marginTop: 8 }}>
                 Draft ready to review: {a.title} →
@@ -97,6 +114,7 @@ export function ChatBox({ conversationId, initial, enabled, firstName, title }: 
         {status && <span className="xs" role="status" style={{ paddingLeft: 4 }}>{status}</span>}
         <div ref={end} />
       </div>
+      {dictate.error && <p className="notice notice-bad" role="alert"><span className="notice-text">{dictate.error}</span></p>}
       {!enabled && <p className="notice"><span className="notice-text">Ask Aide isn’t switched on yet. Add <code>ANTHROPIC_API_KEY</code> to the server and restart.</span></p>}
       <form
         className="composer"
@@ -119,8 +137,25 @@ export function ChatBox({ conversationId, initial, enabled, firstName, title }: 
           aria-label="Message Aide"
           disabled={!enabled}
         />
+        {dictate.supported && enabled && (
+          <button type="button" className={`mic ${dictate.listening ? "on" : ""}`} onClick={() => (dictate.listening ? dictate.stop() : dictate.start(text))} aria-pressed={dictate.listening} aria-label={dictate.listening ? "Stop dictating" : "Dictate"} title={dictate.listening ? "Stop" : "Dictate"}>
+            <Mic size={18} />
+          </button>
+        )}
         <button className="send" type="submit" aria-label="Send" disabled={!enabled || busy || !text.trim()}><ArrowUp size={18} strokeWidth={2.2} /></button>
       </form>
     </section>
+  );
+}
+
+/** Her message; a spoken one gets a small mic label instead of the "[Voice note]" marker. */
+function Said({ text }: { text: string }) {
+  const v = splitVoice(text);
+  if (!v.spoken) return <>{text}</>;
+  return (
+    <>
+      <span className="said-voice"><Mic aria-hidden />Voice note</span>
+      {v.text}
+    </>
   );
 }

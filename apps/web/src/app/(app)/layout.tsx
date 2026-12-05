@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { getConnections, getToday } from "@/lib/queries";
 import { Nav } from "@/components/nav";
 import { fmtDay } from "@/lib/time";
+import { VoiceCapture } from "@/components/voice";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
@@ -39,6 +40,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </div>
           <div className="topbar-actions">
             <Link href="/chat" className="btn-p btn-pill"><Sparkles aria-hidden />Ask Aide</Link>
+            <VoiceCapture />
             <Link href="/inbox" className="round hide-sm" aria-label="Inbox"><Search aria-hidden /></Link>
             <Link href="/approvals" className="round" aria-label={today.pending.length ? `${today.pending.length} waiting for approval` : "Approvals"}>
               <Bell aria-hidden />
