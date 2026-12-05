@@ -33,7 +33,7 @@ export function createVoyageEmbedder(apiKey: string, fetchImpl: typeof fetch = f
 
 const MEMORY_BODY_CHARS = 1500;
 
-const STOPWORDS = new Set("the and for are was were what when where which who whom why how did does do say said about with from that this have has had you your her his she him they them our out not but any all can could would should will just into over than then there their been being also very".split(" "));
+const STOPWORDS = new Set("the and for are was were what when where which who whom why how did does do say said about with from that this have has had you your her his she him they them our out not but any all can could would should will just into over than then there their been being also very agree agreed agreement decide decided decision discuss discussed tell told last latest know".split(" "));
 
 /** The text Aide remembers for one email: who, when, what about, and what it said. */
 export function emailMemoryText(m: { fromName: string | null; fromAddress: string | null; toAddresses: string[]; subject: string | null; receivedAt: Date; body: string; isFromUser: boolean }): string {
@@ -41,6 +41,19 @@ export function emailMemoryText(m: { fromName: string | null; fromAddress: strin
   const to = m.toAddresses.slice(0, 5).join(", ") || "(no recipients)";
   const body = m.body.length > MEMORY_BODY_CHARS ? `${m.body.slice(0, MEMORY_BODY_CHARS)} ...` : m.body;
   return `${m.receivedAt.toISOString().slice(0, 10)}: ${from} emailed ${to}. Subject: ${m.subject || "(no subject)"}\n${body}`.trim();
+}
+
+/** The words worth searching for in a question (no short or common words), at most 8. */
+export function queryWords(query: string): string[] {
+  return [
+    ...new Set(
+      query
+        .toLowerCase()
+        .split(/[^\p{L}\p{N}@.]+/u)
+        .map((w) => w.replace(/^\.+|\.+$/g, ""))
+        .filter((w) => w.length > 2 && !STOPWORDS.has(w)),
+    ),
+  ].slice(0, 8);
 }
 
 export type MemoryHit = { id: string; text: string; sourceType: string; sourceId: string; score: number | null };
@@ -67,14 +80,7 @@ export async function searchMemory(tx: Tx, userId: string, query: string, opts: 
       if (rows.length) return rows.map((r) => ({ id: r.id, text: r.text, sourceType: r.sourceType, sourceId: r.sourceId, score: 1 - Number(r.distance) }));
     }
   }
-  const words = [
-    ...new Set(
-      query
-        .toLowerCase()
-        .split(/[^\p{L}\p{N}@.]+/u)
-        .filter((w) => w.length > 2 && !STOPWORDS.has(w)),
-    ),
-  ].slice(0, 8);
+  const words = queryWords(query);
   if (!words.length) return [];
   const likes = words.map((w) => ilike(m.text, `%${w.replace(/[%_\\]/g, "\\$&")}%`));
   // Rank by how many of the words appear, newest first among equals.

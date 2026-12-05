@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Cake, CalendarDays, Package, Plane, Handshake, History, House, Inbox, ListChecks, MessageCircle, NotebookPen, Receipt, Repeat, Settings, TrendingUp, Users, type LucideIcon } from "lucide-react";
+import { Brain, Camera, Cake, CalendarDays, Package, Plane, Handshake, History, House, Inbox, ListChecks, MessageCircle, NotebookPen, Receipt, Repeat, Settings, TrendingUp, Users, type LucideIcon } from "lucide-react";
 
 type Item = { href: string; label: string; icon: LucideIcon };
 const GROUPS: { label: string; items: Item[] }[] = [
@@ -13,6 +13,8 @@ const GROUPS: { label: string; items: Item[] }[] = [
       { href: "/approvals", label: "Approvals", icon: ListChecks },
       { href: "/routines", label: "Routines", icon: Repeat },
       { href: "/chat", label: "Ask Aide", icon: MessageCircle },
+      { href: "/memory", label: "Memory", icon: Brain },
+      { href: "/snaps", label: "Snaps", icon: Camera },
     ],
   },
   {
@@ -35,8 +37,8 @@ const FOOTER: Item[] = [
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
-/** Hidden in the phone tab bar: Activity is in Settings, Ask Aide is in the top bar, Settings is the avatar, the weekly review has a banner on Overview, Dates is linked from People, Trips from Calendar and the Overview banner, and Deliveries from its Overview reminders and banner. */
-const OPTIONAL = new Set(["/activity", "/chat", "/settings", "/review", "/dates", "/trips", "/deliveries"]);
+/** Hidden in the phone tab bar: Activity is in Settings, Ask Aide is in the top bar, Settings is the avatar, the weekly review has a banner on Overview, Dates is linked from People, Trips from Calendar and the Overview banner, Deliveries from its Overview reminders and banner, Snaps from the camera in the top bar, and Memory from Ask Aide. */
+const OPTIONAL = new Set(["/activity", "/chat", "/settings", "/review", "/dates", "/trips", "/deliveries", "/snaps", "/memory"]);
 
 /** Counts only where they mean "something is waiting for you" (shown in green). */
 export function Nav({ counts }: { counts: Partial<Record<string, number>> }) {

@@ -11,7 +11,7 @@ const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: https:",
+  "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
   `connect-src 'self'${dev ? " ws:" : ""}`,
   "object-src 'none'",
@@ -35,6 +35,8 @@ const config: NextConfig = {
   transpilePackages: ["@aide/ai", "@aide/core", "@aide/db", "@aide/sync"],
   serverExternalPackages: ["postgres"],
   poweredByHeader: false,
+  // Photos for Snaps are shrunk in the browser first (about 1 MB), so this leaves room to spare.
+  experimental: { serverActions: { bodySizeLimit: "6mb" } },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

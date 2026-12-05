@@ -4,7 +4,8 @@ import { z } from "zod";
 import { logAction, schema, type Tx, type User } from "@aide/db";
 import { zonedMidnight } from "@aide/sync";
 import { proposeEmail } from "./approvals";
-import { searchMemory, type Embedder } from "./memory";
+import { type Embedder } from "./memory";
+import { findRecords } from "./ask";
 import { parseDueDate } from "./triage";
 import { describeRule } from "./rules";
 import { addRoutine, cleanRoutine, describeDays, describeGoal, doneValue, logRoutine, routinesFor } from "./routines";
@@ -99,12 +100,12 @@ export const TOOLS: ChatTool[] = [
   }),
   tool({
     name: "search_memory",
-    description: "Search everything Aide remembers (emails so far) by topic or question. Good for 'what did X say about Y' or 'when did we last discuss Z'.",
+    description: "Search everything Aide remembers: her emails, meeting notes and what was said in meetings, promises, and photos she snapped (business cards, receipts, letters, whiteboards). Good for 'what did we agree with X', 'what did X say about Y', 'when did we last discuss Z'. Quote the source when you answer.",
     schema: z.object({ query: z.string().min(2) }),
     label: (i) => `Checking memory for "${i.query}"`,
     async run({ tx, user, embed }, i) {
-      const hits = await searchMemory(tx, user.id, i.query, { embed, limit: 8 });
-      return hits.map((h) => ({ source: `${h.sourceType}:${h.sourceId}`, text: clip(h.text, 900) }));
+      const found = await findRecords(tx, user, i.query, { ...(embed ? { embed } : {}), perKind: 5 });
+      return found.map((r) => ({ kind: r.kind, title: r.title, who: r.who, date: r.date?.toISOString().slice(0, 10) ?? null, text: clip(r.text, 900) }));
     },
   }),
   tool({
