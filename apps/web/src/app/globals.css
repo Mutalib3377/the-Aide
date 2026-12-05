@@ -726,3 +726,33 @@ details.xs > summary:hover { color: var(--ink); }
   .steps li span { display: none; }
   .steps li[aria-current] span { display: inline; white-space: nowrap; }
 }
+
+/* ---------- voice capture ---------- */
+.voice-sheet { margin: auto; border: 0; padding: 0; background: transparent; width: min(520px, calc(100vw - 28px)); max-height: calc(100dvh - 28px); color: var(--ink); }
+.voice-sheet::backdrop { background: rgba(20, 30, 25, 0.28); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.voice-sheet[open] { animation: voice-in 220ms cubic-bezier(0.2, 0.9, 0.3, 1); }
+@keyframes voice-in { from { opacity: 0; transform: translateY(10px) scale(0.98); } to { opacity: 1; transform: none; } }
+.voice-inner { display: flex; flex-direction: column; gap: 14px; padding: 22px 22px 18px; border-radius: var(--r-lg); background: var(--glass-strong); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); border: 1px solid var(--glass-edge); box-shadow: var(--shadow-md); }
+.voice-inner h2 { font-size: 21px; font-weight: 600; letter-spacing: -0.02em; }
+.voice-inner .icon-btn { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; color: var(--ink-2); flex: none; }
+.voice-inner .icon-btn:hover { background: rgba(0, 0, 0, 0.05); }
+.voice-inner .icon-btn svg { width: 18px; height: 18px; }
+.voice-orb { position: relative; align-self: center; width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center; margin: 6px 0 0; background: rgba(0, 0, 0, 0.06); color: var(--ink-2); transition: transform 120ms ease, background 200ms ease; }
+.voice-orb svg { width: 32px; height: 32px; }
+.voice-orb:active { transform: scale(0.95); }
+.voice-orb.on { background: var(--forest); color: #fff; box-shadow: 0 14px 30px -14px rgba(14, 70, 48, 0.8); }
+.voice-orb.on::before, .voice-orb.on::after { content: ""; position: absolute; inset: -8px; border-radius: 50%; border: 2px solid rgba(46, 170, 108, 0.45); animation: voice-ring 1.6s ease-out infinite; }
+.voice-orb.on::after { animation-delay: 0.8s; }
+@keyframes voice-ring { from { transform: scale(0.9); opacity: 1; } to { transform: scale(1.35); opacity: 0; } }
+.voice-state { text-align: center; font-size: 13.5px; color: var(--muted); min-height: 20px; }
+.voice-text { font-size: 15.5px; line-height: 1.5; resize: vertical; min-height: 84px; }
+.voice-text[readonly] { background: rgba(255, 255, 255, 0.55); }
+.composer .mic { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: var(--ink-2); flex: none; transition: background 160ms ease, color 160ms ease; }
+.said-voice { display: flex; align-items: center; gap: 4px; font-size: 12px; opacity: 0.7; margin-bottom: 2px; }
+.said-voice svg { width: 12px; height: 12px; }
+.composer .mic:hover { background: rgba(0, 0, 0, 0.05); }
+.composer .mic.on { background: var(--red-soft); color: var(--red); animation: mic-pulse 1.4s ease-in-out infinite; }
+@keyframes mic-pulse { 50% { box-shadow: 0 0 0 6px rgba(255, 69, 58, 0.12); } }
+@media (prefers-reduced-motion: reduce) {
+  .voice-sheet[open], .voice-orb.on::before, .voice-orb.on::after, .composer .mic.on { animation: none; }
+}
