@@ -1,7 +1,7 @@
 import "server-only";
-import { and, asc, count, desc, eq, gte, isNull, lt, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm";
 import { schema, withUser } from "@aide/db";
-import { meetingPrep, routinesFor } from "@aide/ai";
+import { billsFor, meetingPrep, routinesFor } from "@aide/ai";
 import { appDb } from "./db";
 import { dayBounds } from "./time";
 
@@ -335,4 +335,15 @@ export function getRecordableEvents(userId: string, timeZone: string) {
 /** Her routines with progress for one day (today by default), streaks and the last 7 days. */
 export function getRoutines(userId: string, timeZone: string, day: string, includeArchived = false) {
   return withUser(appDb(), userId, (tx) => routinesFor(tx, { id: userId, timezone: timeZone }, day, { includeArchived }));
+}
+
+/** Her bills (upcoming, plus paid and cancelled ones), with the subject of the email each came from. */
+export function getBills(userId: string, day: string) {
+  return withUser(appDb(), userId, async (tx) => {
+    const list = await billsFor(tx, { id: userId }, day, { includeClosed: true });
+    const ids = list.map((b) => b.messageId).filter((x): x is string => !!x);
+    const subjects = ids.length ? await tx.select({ id: messages.id, subject: messages.subject, from: messages.fromName, fromAddress: messages.fromAddress }).from(messages).where(inArray(messages.id, ids)) : [];
+    const byId = new Map(subjects.map((s) => [s.id, s]));
+    return list.map((b) => ({ ...b, email: b.messageId ? (byId.get(b.messageId) ?? null) : null }));
+  });
 }

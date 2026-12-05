@@ -5,6 +5,7 @@ import {
   index,
   integer,
   jsonb,
+  numeric,
   pgEnum,
   pgTable,
   text,
@@ -161,6 +162,8 @@ export const messages = pgTable(
     aiAttempts: integer("ai_attempts").notNull().default(0),
     /** The email rule of hers that matched, if any (it decided the category, or stops drafting). */
     ruleId: uuid("rule_id").references((): AnyPgColumn => rules.id, { onDelete: "set null" }),
+    /** When Aide looked at it for bills and renewals (null: not yet, or it didn't look like one). */
+    billsCheckedAt: timestamp("bills_checked_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
   (t) => [
@@ -359,6 +362,7 @@ export const reminders = pgTable(
     personId: uuid("person_id").references(() => people.id, { onDelete: "cascade" }),
     messageId: uuid("message_id").references(() => messages.id, { onDelete: "cascade" }),
     routineId: uuid("routine_id").references((): AnyPgColumn => routines.id, { onDelete: "cascade" }),
+    billId: uuid("bill_id").references((): AnyPgColumn => bills.id, { onDelete: "cascade" }),
     text: text("text").notNull(),
     fireAt: timestamp("fire_at", { withTimezone: true }).notNull(),
     channel: reminderChannel("channel").notNull().default("dashboard"),
@@ -374,7 +378,7 @@ export const reminders = pgTable(
   ],
 );
 
-export type ReminderKind = "promise_due" | "promise_owed" | "follow_up" | "keep_in_touch" | "routine";
+export type ReminderKind = "promise_due" | "promise_owed" | "follow_up" | "keep_in_touch" | "routine" | "bill";
 
 /* ---------------------------------------------------------------- routines */
 
@@ -421,6 +425,45 @@ export const routineLogs = pgTable(
 
 export type Routine = typeof routines.$inferSelect;
 export type RoutineLog = typeof routineLogs.$inferSelect;
+
+/* ---------------------------------------------------------------- bills and renewals */
+
+/** bill: she has to pay it. renewal: renews and charges by itself unless she cancels. trial: a free trial that turns paid. */
+export type BillKind = "bill" | "renewal" | "trial";
+export type BillRepeat = "none" | "weekly" | "monthly" | "quarterly" | "yearly";
+/** upcoming, paid (or renewed), cancelled (she stopped it), dismissed (not hers / not a bill). */
+export type BillStatus = "upcoming" | "paid" | "cancelled" | "dismissed";
+
+export const bills = pgTable(
+  "bills",
+  {
+    id: id(),
+    userId: owner(),
+    /** Who it's to, e.g. "Netflix", "DStv", "Ikeja Electric", "Office rent". */
+    name: text("name").notNull(),
+    kind: text("kind").$type<BillKind>().notNull().default("bill"),
+    amount: numeric("amount", { precision: 14, scale: 2 }),
+    /** ISO code, e.g. NGN, USD, GBP. */
+    currency: text("currency"),
+    /** Her local day it's due or renews, YYYY-MM-DD. */
+    dueDay: text("due_day").notNull(),
+    repeat: text("repeat").$type<BillRepeat>().notNull().default("none"),
+    status: text("status").$type<BillStatus>().notNull().default("upcoming"),
+    /** Days before the due day to remind her. */
+    remindDays: integer("remind_days").notNull().default(3),
+    /** Found in an email (and which), or added by her. */
+    source: text("source").$type<"email" | "manual" | "chat">().notNull().default("manual"),
+    messageId: uuid("message_id").references((): AnyPgColumn => messages.id, { onDelete: "set null" }),
+    excerpt: text("excerpt"),
+    note: text("note"),
+    paidAt: timestamp("paid_at", { withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("bills_user_status_due").on(t.userId, t.status, t.dueDay)],
+);
+
+export type Bill = typeof bills.$inferSelect;
 
 /** The morning brief for one local day. */
 export const briefs = pgTable(

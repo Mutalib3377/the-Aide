@@ -14,3 +14,4 @@ export * from "./meetings";
 export * from "./rules";
 export * from "./recall";
 export * from "./routines";
+export * from "./bills";

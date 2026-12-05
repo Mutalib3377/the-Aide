@@ -4,7 +4,7 @@ import { env } from "@/lib/env";
 import { fmtDateTime } from "@/lib/time";
 import { actOnReminder, draftFollowUp } from "./actions";
 
-const KIND: Record<string, string> = { promise_due: "You promised", promise_owed: "Owed to you", follow_up: "No reply yet", keep_in_touch: "Keep in touch", routine: "Routine" };
+const KIND: Record<string, string> = { promise_due: "You promised", promise_owed: "Owed to you", follow_up: "No reply yet", keep_in_touch: "Keep in touch", routine: "Routine", bill: "Bill" };
 
 export default async function RemindersPage() {
   const user = await requireUser();
@@ -14,14 +14,14 @@ export default async function RemindersPage() {
     <div className="page page-narrow">
       <header className="page-head">
         <h1>Reminders</h1>
-        <p>Promises coming due, emails nobody answered, people to keep in touch with, and your routines.</p>
+        <p>Promises coming due, emails nobody answered, people to keep in touch with, your routines and bills coming due.</p>
       </header>
       {list.length === 0 ? (
         <p className="card empty" style={{ padding: "18px 24px" }}>Nothing to chase right now.</p>
       ) : (
         <section className="card card-tight">
           {list.map((r) => {
-            const finish = r.kind === "promise_due" || r.kind === "promise_owed" || r.kind === "routine";
+            const finish = r.kind === "promise_due" || r.kind === "promise_owed" || r.kind === "routine" || r.kind === "bill";
             return (
               <div key={r.id} className="item">
                 <span className="kind">{KIND[r.kind] ?? "Reminder"} · {fmtDateTime(r.fireAt, user.timezone)}</span>

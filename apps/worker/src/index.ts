@@ -4,7 +4,7 @@ import { hostname } from "node:os";
 import { createReporter, parseKey } from "@aide/core";
 import { createDb, schema } from "@aide/db";
 import { dueGoogleConnections, syncGoogleConnection } from "@aide/sync";
-import { allUserIds, bookBots, checkBots, createRecallClient, dueBotUsers, RECALL_REGIONS, createClaudeLlm, createVoyageEmbedder, draftReplies, dueDraftUsers, dueMinutesUsers, dueThinkUsers, generateBrief, planJoinsForUser, remindUser, thinkForUser, writeMinutes } from "@aide/ai";
+import { allUserIds, bookBots, scanBills, checkBots, createRecallClient, dueBotUsers, RECALL_REGIONS, createClaudeLlm, createVoyageEmbedder, draftReplies, dueDraftUsers, dueMinutesUsers, dueThinkUsers, generateBrief, planJoinsForUser, remindUser, thinkForUser, writeMinutes } from "@aide/ai";
 
 /**
  * Background worker. Every TICK_SECONDS it finds Google connections that are due
@@ -103,6 +103,10 @@ let lastRemind = 0;
 async function remind() {
   for (const userId of await allUserIds(system.db)) {
     try {
+      if (thinkDeps) {
+        const bills = await scanBills(userId, { appDb: app.db, llm: thinkDeps.llm });
+        if (bills.checked || bills.failed) log("bills checked", { userId, ...bills });
+      }
       const r = await remindUser(userId, { appDb: app.db });
       if (r && (r.created || r.cancelled || r.fired)) log("reminders", r);
       const joins = await planJoinsForUser(userId, { appDb: app.db });
