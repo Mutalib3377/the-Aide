@@ -1,3 +1,5 @@
+import { Logo } from "@/components/logo";
+
 const ERRORS: Record<string, string> = {
   denied: "Google sign-in was cancelled.",
   state: "That sign-in link expired. Please try again.",
@@ -11,7 +13,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   return (
     <main className="min-h-screen flex items-center justify-center p-5">
       <div className="card w-full" style={{ maxWidth: 380, padding: "36px 32px 28px", gap: 22, alignItems: "center", textAlign: "center" }}>
-        <div className="logo" style={{ width: 52, height: 52, borderRadius: 15, fontSize: 22 }}>A</div>
+        <Logo size={56} />
         <div className="flex flex-col gap-2">
           <h1 style={{ fontSize: 26 }}>Aide</h1>
           <p className="s">Your inbox sorted, promises kept and replies drafted. Nothing is sent until you approve it.</p>

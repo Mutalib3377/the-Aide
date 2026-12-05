@@ -113,12 +113,11 @@ a { color: inherit; text-decoration: none; }
 .page-narrow { max-width: 780px; margin-left: max(0px, calc((100% - 1180px) / 2)); }
 
 .logo {
-  width: 34px; height: 34px; border-radius: 11px; flex: none;
-  background: var(--forest); color: #fff;
-  display: flex; align-items: center; justify-content: center;
-  font-weight: 600; font-size: 16px; letter-spacing: -0.02em;
+  width: 34px; height: 34px; border-radius: 8px; flex: none; overflow: hidden;
+  display: block; line-height: 0;
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.25) inset, 0 6px 14px -6px rgba(0, 0, 0, 0.5);
 }
+.logo svg { display: block; }
 .avatar {
   width: 34px; height: 34px; border-radius: 50%; flex: none;
   display: flex; align-items: center; justify-content: center;
@@ -479,7 +478,9 @@ details.xs > summary:hover { color: var(--ink); }
 .legal a { text-decoration: underline; text-underline-offset: 3px; }
 
 .topbar-logo { display: none; }
-@media (max-width: 900px) { .topbar-logo { display: grid; } }
+@media (max-width: 900px) { .topbar-logo { display: block; } }
+/* Phones: the bell's job is done by the Approvals tab (with its count), which leaves room for the logo. */
+@media (max-width: 480px) { .topbar-actions { gap: 8px; } .topbar-actions .hide-phone { display: none; } }
 
 /* ---------- In-room recorder ---------- */
 .rec-card { gap: 20px; }
