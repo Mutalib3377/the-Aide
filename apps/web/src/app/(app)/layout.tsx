@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Logo } from "@/components/logo";
 import { Bell, LogOut, Search, Sparkles } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { getConnections, getToday } from "@/lib/queries";
@@ -18,7 +19,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <div className="shell">
       <aside className="side">
         <div className="flex items-center gap-2.5 px-2 side-brand">
-          <div className="logo" aria-hidden>A</div>
+          <Logo />
           <b className="text-[16px] tracking-tight side-extra">Aide</b>
         </div>
         <Nav counts={{ "/": today.reminderCount, "/approvals": today.pending.length }} />
@@ -36,7 +37,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <main className="main">
         <header className="topbar">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="logo topbar-logo" aria-hidden>A</div>
+            <Logo className="topbar-logo" />
             <span className="text-[14px] font-medium truncate hide-sm" style={{ color: "var(--ink-2)" }}>{fmtDay(new Date(), user.timezone)}</span>
           </div>
           <div className="topbar-actions">
@@ -44,7 +45,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <VoiceCapture />
             <SnapButton />
             <Link href="/memory" className="round hide-sm" aria-label="Memory: ask what was said or agreed" title="Memory"><Search aria-hidden /></Link>
-            <Link href="/approvals" className="round" aria-label={today.pending.length ? `${today.pending.length} waiting for approval` : "Approvals"}>
+            <Link href="/approvals" className="round hide-phone" aria-label={today.pending.length ? `${today.pending.length} waiting for approval` : "Approvals"}>
               <Bell aria-hidden />
               {today.pending.length > 0 && <span className="ping" aria-hidden />}
             </Link>
