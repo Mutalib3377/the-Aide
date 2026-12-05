@@ -170,6 +170,8 @@ export const messages = pgTable(
     billsCheckedAt: timestamp("bills_checked_at", { withTimezone: true }),
     /** When Aide looked at it for flights, hotels and other bookings. */
     tripsCheckedAt: timestamp("trips_checked_at", { withTimezone: true }),
+    /** When Aide looked at it for orders and deliveries. */
+    deliveriesCheckedAt: timestamp("deliveries_checked_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
   (t) => [
@@ -371,6 +373,7 @@ export const reminders = pgTable(
     billId: uuid("bill_id").references((): AnyPgColumn => bills.id, { onDelete: "cascade" }),
     dateId: uuid("date_id").references((): AnyPgColumn => importantDates.id, { onDelete: "cascade" }),
     tripId: uuid("trip_id").references((): AnyPgColumn => trips.id, { onDelete: "cascade" }),
+    deliveryId: uuid("delivery_id").references((): AnyPgColumn => deliveries.id, { onDelete: "cascade" }),
     text: text("text").notNull(),
     fireAt: timestamp("fire_at", { withTimezone: true }).notNull(),
     channel: reminderChannel("channel").notNull().default("dashboard"),
@@ -386,7 +389,7 @@ export const reminders = pgTable(
   ],
 );
 
-export type ReminderKind = "promise_due" | "promise_owed" | "follow_up" | "keep_in_touch" | "routine" | "bill" | "date" | "trip";
+export type ReminderKind = "promise_due" | "promise_owed" | "follow_up" | "keep_in_touch" | "routine" | "bill" | "date" | "trip" | "delivery";
 
 /* ---------------------------------------------------------------- routines */
 
@@ -585,6 +588,44 @@ export const tripItems = pgTable(
 );
 
 export type TripItem = typeof tripItems.$inferSelect;
+
+/* ---------------------------------------------------------------- deliveries */
+
+/** Where a parcel is. Moves forward only (ordered → shipped → out_for_delivery → delivered), or to problem. */
+export type DeliveryStatus = "ordered" | "shipped" | "out_for_delivery" | "delivered" | "problem" | "cancelled" | "dismissed";
+
+/** Something she ordered that is on its way to her. */
+export const deliveries = pgTable(
+  "deliveries",
+  {
+    id: id(),
+    userId: owner(),
+    /** What it is, short: "Office chair", "2 books". */
+    title: text("title").notNull(),
+    /** Shop: "Jumia", "Amazon", "Konga". */
+    merchant: text("merchant"),
+    carrier: text("carrier"),
+    trackingNumber: text("tracking_number"),
+    /** Carrier tracking page, only kept when it's https. */
+    trackingUrl: text("tracking_url"),
+    orderRef: text("order_ref"),
+    status: text("status").$type<DeliveryStatus>().notNull().default("ordered"),
+    /** Her local day it's expected, YYYY-MM-DD (the latest day if a range was given). */
+    expectedDay: text("expected_day"),
+    deliveredAt: timestamp("delivered_at", { withTimezone: true }),
+    /** What the last email said, e.g. "Delivery attempted, no one home". */
+    statusNote: text("status_note"),
+    note: text("note"),
+    source: text("source").$type<"email" | "manual" | "chat">().notNull().default("manual"),
+    messageId: uuid("message_id").references((): AnyPgColumn => messages.id, { onDelete: "set null" }),
+    excerpt: text("excerpt"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("deliveries_user_status").on(t.userId, t.status, t.expectedDay)],
+);
+
+export type Delivery = typeof deliveries.$inferSelect;
 
 /** The weekly review: the 7 days ending `weekEnd` (her local date) and the week after. */
 export const weeklyReviews = pgTable(

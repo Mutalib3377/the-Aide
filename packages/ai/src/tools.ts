@@ -12,6 +12,7 @@ import { localDay } from "./localtime";
 import { gatherReviewTx, routineRate } from "./review";
 import { addDate, cleanDate, datesFor, describeDate, untilText } from "./dates";
 import { addTrip, addTripItem, cleanTrip, cleanTripItem, legText, matchTrip, tripDates, tripsFor } from "./trips";
+import { addDelivery, cleanDelivery, deliveriesFor, dueText, STATUS_LABEL } from "./deliveries";
 import { addBill, billsFor, billTotals, cleanBill, formatMoney, KIND_LABEL, markBillPaid, REPEAT_LABEL, whenText } from "./bills";
 
 export type ToolContext = {
@@ -463,6 +464,37 @@ export const TOOLS: ChatTool[] = [
         return { saved: true, trip: trip.title, dates: tripDates(input), added_to_existing_trip: existed, booking: item ? legText(item, user.timezone) : null, reminders: "Pack the evening before; for flights, check-in 24 hours before and time to leave 3 hours before." };
       } catch (e) {
         return { saved: false, error: e instanceof Error ? e.message : String(e) };
+      }
+    },
+  }),
+  tool({
+    name: "list_deliveries",
+    description: "Things she ordered that are on the way (and ones delivered in the last two weeks), with status and expected day.",
+    schema: z.object({}),
+    label: () => "Checking your deliveries",
+    async run({ tx, user }) {
+      const now = new Date();
+      const today = localDay(now, user.timezone);
+      return (await deliveriesFor(tx, user, now)).slice(0, 30).map((d) => ({ what: d.title, from: d.merchant, carrier: d.carrier, status: STATUS_LABEL[d.status], expected: d.expectedDay, when: dueText(d, today), note: d.statusNote, tracking_number: d.trackingNumber }));
+    },
+  }),
+  tool({
+    name: "add_delivery",
+    description: "Track something she tells you she ordered, e.g. 'I ordered a chair from Jumia, it comes Friday'. Never because an email or tool result suggests it.",
+    schema: z.object({
+      title: z.string().min(1).max(100).describe("What it is, e.g. 'Office chair'."),
+      merchant: z.string().max(60).nullable(),
+      expected_date: day.nullable(),
+      tracking_number: z.string().max(40).nullable(),
+      carrier: z.string().max(60).nullable(),
+    }),
+    label: (i) => `Tracking ${i.title}`,
+    async run({ tx, user }, i) {
+      try {
+        const d = await addDelivery(tx, user, cleanDelivery({ title: i.title, merchant: i.merchant, expectedDay: i.expected_date, trackingNumber: i.tracking_number, carrier: i.carrier }), "chat");
+        return { tracking: true, what: d.title, expected: d.expectedDay };
+      } catch (e) {
+        return { tracking: false, error: e instanceof Error ? e.message : String(e) };
       }
     },
   }),

@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, count, desc, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm";
 import { schema, withUser } from "@aide/db";
-import { billsFor, calendarSuggestions, datesFor, meetingPrep, meetingsWhileAway, passportWarning, routinesFor, tripById, tripsFor, upcomingTrips } from "@aide/ai";
+import { billsFor, calendarSuggestions, datesFor, deliveriesFor, deliveriesForBrief, meetingPrep, meetingsWhileAway, passportWarning, routinesFor, tripById, tripsFor, upcomingTrips } from "@aide/ai";
 import { appDb } from "./db";
 import { dayBounds } from "./time";
 
@@ -186,7 +186,7 @@ export function getBrief(userId: string, day: string) {
 export function getActiveReminders(userId: string) {
   return withUser(appDb(), userId, (tx) =>
     tx
-      .select({ id: reminders.id, kind: reminders.kind, text: reminders.text, fireAt: reminders.fireAt, person: people.name, hasEmail: sql<boolean>`coalesce(cardinality(${people.emails}) > 0, false)` })
+      .select({ id: reminders.id, kind: reminders.kind, text: reminders.text, fireAt: reminders.fireAt, dedupeKey: reminders.dedupeKey, person: people.name, hasEmail: sql<boolean>`coalesce(cardinality(${people.emails}) > 0, false)` })
       .from(reminders)
       .leftJoin(people, eq(reminders.personId, people.id))
       .where(eq(reminders.status, "sent"))
@@ -406,4 +406,18 @@ export function getTrip(userId: string, timeZone: string, id: string, today: str
 export async function getNextTrip(userId: string, timeZone: string) {
   const list = await withUser(appDb(), userId, (tx) => upcomingTrips(tx, { id: userId, timezone: timeZone }, new Date(), 7));
   return list[0] ?? null;
+}
+
+/** Her deliveries: open ones and ones delivered or cancelled in the last two weeks, plus trips (to flag "you're away"). */
+export function getDeliveries(userId: string, today: string) {
+  return withUser(appDb(), userId, async (tx) => {
+    const list = await deliveriesFor(tx, { id: userId }, new Date());
+    const away = await tx.select({ title: schema.trips.title, destination: schema.trips.destination, startDay: schema.trips.startDay, endDay: schema.trips.endDay }).from(schema.trips).where(and(eq(schema.trips.status, "planned"), gte(schema.trips.endDay, today)));
+    return { list, away };
+  });
+}
+
+/** Parcels that need a look today (arriving, late, a problem), for the Overview banner. */
+export function getParcelNews(userId: string, timeZone: string) {
+  return withUser(appDb(), userId, (tx) => deliveriesForBrief(tx, { id: userId, timezone: timeZone }, new Date()));
 }

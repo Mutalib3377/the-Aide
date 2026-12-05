@@ -1,15 +1,15 @@
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Bell, CalendarDays, Check, CircleAlert, Clock, Handshake, HeartHandshake, MailQuestion, Plus, Receipt, Repeat, TrendingUp, Cake, Plane, Video, type LucideIcon } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Bell, CalendarDays, Check, CircleAlert, Clock, Handshake, HeartHandshake, MailQuestion, Plus, Receipt, Repeat, TrendingUp, Cake, Package, Plane, Video, type LucideIcon } from "lucide-react";
 import { addDays, isScheduled, localDay, localMinutes, type BriefData, type BriefSummary, type RoutineToday } from "@aide/ai";
 import { requireUser } from "@/lib/auth";
-import { getActiveReminders, getBrief, getPromiseStats, getRoutines, getNextTrip, getToday, getUnseenReview, getWeek } from "@/lib/queries";
+import { getActiveReminders, getBrief, getPromiseStats, getRoutines, getNextTrip, getParcelNews, getToday, getUnseenReview, getWeek } from "@/lib/queries";
 import { RoutineControl, Streak } from "./routines/controls";
 import { env } from "@/lib/env";
 import { fmtTime, greeting } from "@/lib/time";
 import { actOnReminder, draftFollowUp } from "./reminders/actions";
 
-const KIND: Record<string, string> = { promise_due: "You promised", promise_owed: "Owed to you", follow_up: "No reply yet", keep_in_touch: "Keep in touch", routine: "Routine", bill: "Bill", date: "Coming up", trip: "Travel" };
-const KIND_ICON: Record<string, LucideIcon> = { promise_due: Handshake, promise_owed: Handshake, follow_up: MailQuestion, keep_in_touch: HeartHandshake, routine: Repeat, bill: Receipt, date: Cake, trip: Plane };
+const KIND: Record<string, string> = { promise_due: "You promised", promise_owed: "Owed to you", follow_up: "No reply yet", keep_in_touch: "Keep in touch", routine: "Routine", bill: "Bill", date: "Coming up", trip: "Travel", delivery: "Delivery" };
+const KIND_ICON: Record<string, LucideIcon> = { promise_due: Handshake, promise_owed: Handshake, follow_up: MailQuestion, keep_in_touch: HeartHandshake, routine: Repeat, bill: Receipt, date: Cake, trip: Plane, delivery: Package };
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 export default async function TodayPage() {
@@ -28,7 +28,7 @@ export default async function TodayPage() {
 
   const today = localDay(now, user.timezone);
   const [week, stats, routines, review] = await Promise.all([getWeek(user.id, user.timezone), getPromiseStats(user.id), getRoutines(user.id, user.timezone, today), getUnseenReview(user.id, addDays(today, -2))]);
-  const trip = await getNextTrip(user.id, user.timezone);
+  const [trip, parcels] = await Promise.all([getNextTrip(user.id, user.timezone), getParcelNews(user.id, user.timezone)]);
   const evening = localMinutes(now, user.timezone) >= 18 * 60;
   const upcoming = t.schedule.filter((e) => e.allDay || e.endsAt >= now);
   const shownMeetings = (upcoming.length ? upcoming : t.schedule).slice(0, 3);
@@ -70,6 +70,17 @@ export default async function TodayPage() {
         </Link>
       )}
 
+      {parcels.length > 0 && (
+        <Link href="/deliveries" className="notice trip-banner">
+          <Package aria-hidden className={parcels.some((p) => p.status === "Problem" || p.when?.endsWith("late")) ? "text-danger" : "text-good"} />
+          <span className="notice-text">
+            <b className="font-medium">{parcels.length === 1 ? parcels[0]!.what : `${parcels.length} deliveries need a look`}</b>{" "}
+            <span className="s">· {parcels.length === 1 ? [parcels[0]!.status, parcels[0]!.when, parcels[0]!.note].filter(Boolean).join(", ").toLowerCase() : parcels.map((p) => `${p.what.split(" from ")[0]} (${p.status === "Problem" ? "problem" : p.when})`).join(", ")}</span>
+          </span>
+          <span className="btn-s btn-sm">Deliveries</span>
+        </Link>
+      )}
+
       <div className="bento bento-top">
         <TodayCard t={t} />
         <WeekCard week={week} />
@@ -89,7 +100,7 @@ export default async function TodayPage() {
           <div className="task-row">
             {reminders.slice(0, 2).map((r) => {
               const Icon = KIND_ICON[r.kind] ?? Bell;
-              const canFinish = r.kind === "promise_due" || r.kind === "promise_owed" || r.kind === "routine" || r.kind === "bill";
+              const canFinish = r.kind === "promise_due" || r.kind === "promise_owed" || r.kind === "routine" || r.kind === "bill" || (r.kind === "delivery" && !r.dedupeKey?.includes(":problem:"));
               return (
                 <article key={r.id} className="task">
                   <div className="flex items-center justify-between">
@@ -99,7 +110,7 @@ export default async function TodayPage() {
                   <p>{r.text}</p>
                   <div className="task-foot">
                     <div className="flex items-center -ml-2.5">
-                      {canDraft && r.kind !== "promise_due" && r.kind !== "routine" && r.kind !== "bill" && (r.kind !== "date" || r.hasEmail) ? (
+                      {canDraft && (r.kind === "follow_up" || r.kind === "promise_owed" || r.kind === "keep_in_touch" || (r.kind === "date" && r.hasEmail)) ? (
                         <form action={draftFollowUp}>
                           <input type="hidden" name="id" value={r.id} />
                           <button className="btn-g btn-sm" type="submit">{r.kind === "date" ? "Draft a message" : "Draft"}</button>

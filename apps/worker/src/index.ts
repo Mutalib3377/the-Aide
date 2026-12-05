@@ -4,7 +4,7 @@ import { hostname } from "node:os";
 import { createReporter, parseKey } from "@aide/core";
 import { createDb, schema } from "@aide/db";
 import { dueGoogleConnections, syncGoogleConnection } from "@aide/sync";
-import { allUserIds, bookBots, generateReview, scanBills, scanTrips, checkBots, createRecallClient, dueBotUsers, RECALL_REGIONS, createClaudeLlm, createVoyageEmbedder, draftReplies, dueDraftUsers, dueMinutesUsers, dueThinkUsers, generateBrief, planJoinsForUser, remindUser, thinkForUser, writeMinutes } from "@aide/ai";
+import { allUserIds, bookBots, generateReview, scanBills, scanTrips, scanDeliveries, checkBots, createRecallClient, dueBotUsers, RECALL_REGIONS, createClaudeLlm, createVoyageEmbedder, draftReplies, dueDraftUsers, dueMinutesUsers, dueThinkUsers, generateBrief, planJoinsForUser, remindUser, thinkForUser, writeMinutes } from "@aide/ai";
 
 /**
  * Background worker. Every TICK_SECONDS it finds Google connections that are due
@@ -108,6 +108,8 @@ async function remind() {
         if (bills.checked || bills.failed) log("bills checked", { userId, ...bills });
         const trips = await scanTrips(userId, { appDb: app.db, llm: thinkDeps.llm });
         if (trips.checked || trips.failed) log("trips checked", { userId, ...trips });
+        const parcels = await scanDeliveries(userId, { appDb: app.db, llm: thinkDeps.llm });
+        if (parcels.checked || parcels.failed) log("deliveries checked", { userId, ...parcels });
       }
       const r = await remindUser(userId, { appDb: app.db });
       if (r && (r.created || r.cancelled || r.fired)) log("reminders", r);
