@@ -4,7 +4,7 @@ import { env } from "@/lib/env";
 import { fmtDateTime } from "@/lib/time";
 import { actOnReminder, draftFollowUp } from "./actions";
 
-const KIND: Record<string, string> = { promise_due: "You promised", promise_owed: "Owed to you", follow_up: "No reply yet", keep_in_touch: "Keep in touch", routine: "Routine", bill: "Bill", date: "Coming up" };
+const KIND: Record<string, string> = { promise_due: "You promised", promise_owed: "Owed to you", follow_up: "No reply yet", keep_in_touch: "Keep in touch", routine: "Routine", bill: "Bill", date: "Coming up", trip: "Travel" };
 
 export default async function RemindersPage() {
   const user = await requireUser();
@@ -14,7 +14,7 @@ export default async function RemindersPage() {
     <div className="page page-narrow">
       <header className="page-head">
         <h1>Reminders</h1>
-        <p>Promises coming due, emails nobody answered, people to keep in touch with, your routines, bills and dates coming up.</p>
+        <p>Promises coming due, emails nobody answered, people to keep in touch with, your routines, bills, dates coming up, and travel.</p>
       </header>
       {list.length === 0 ? (
         <p className="card empty" style={{ padding: "18px 24px" }}>Nothing to chase right now.</p>
