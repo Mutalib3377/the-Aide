@@ -15,6 +15,8 @@ export type StructuredRequest<T extends z.ZodType> = {
   /** Kept identical between calls so the API can cache it. */
   system: string;
   user: string;
+  /** Pictures to read along with the text (a photo she took). Base64, with their type. */
+  images?: { mediaType: "image/jpeg" | "image/png" | "image/webp"; data: string }[];
   schema: T;
   maxTokens: number;
   effort?: "low" | "medium" | "high";
@@ -51,7 +53,14 @@ export function createClaudeLlm(opts: { apiKey?: string; client?: Anthropic } = 
         model: req.model,
         max_tokens: req.maxTokens,
         system: [{ type: "text" as const, text: req.system, cache_control: { type: "ephemeral" as const } }],
-        messages: [{ role: "user" as const, content: req.user }],
+        messages: [
+          {
+            role: "user" as const,
+            content: req.images?.length
+              ? [...req.images.map((im) => ({ type: "image" as const, source: { type: "base64" as const, media_type: im.mediaType, data: im.data } })), { type: "text" as const, text: req.user }]
+              : req.user,
+          },
+        ],
         output_config: { format: zodOutputFormat(req.schema), effort: req.effort ?? "low" },
       };
       // The main model gets server-side fallbacks: if it declines, the API re-runs the

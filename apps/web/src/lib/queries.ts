@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, count, desc, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm";
 import { schema, withUser } from "@aide/db";
-import { billsFor, calendarSuggestions, datesFor, deliveriesFor, deliveriesForBrief, meetingPrep, meetingsWhileAway, passportWarning, routinesFor, tripById, tripsFor, upcomingTrips } from "@aide/ai";
+import { billsFor, snapReceipt, snapsFor, tripOnDay, tripReceipts, calendarSuggestions, datesFor, deliveriesFor, deliveriesForBrief, meetingPrep, meetingsWhileAway, passportWarning, routinesFor, tripById, tripsFor, upcomingTrips } from "@aide/ai";
 import { appDb } from "./db";
 import { dayBounds } from "./time";
 
@@ -420,4 +420,26 @@ export function getDeliveries(userId: string, today: string) {
 /** Parcels that need a look today (arriving, late, a problem), for the Overview banner. */
 export function getParcelNews(userId: string, timeZone: string) {
   return withUser(appDb(), userId, (tx) => deliveriesForBrief(tx, { id: userId, timezone: timeZone }, new Date()));
+}
+
+export function getSnaps(userId: string) {
+  return withUser(appDb(), userId, (tx) => snapsFor(tx, userId, 60));
+}
+
+/** One snap, a trip it might belong with, and trips she could keep a receipt with. */
+export function getSnap(userId: string, id: string, today: string) {
+  return withUser(appDb(), userId, async (tx) => {
+    const [snap] = await tx.select().from(schema.snaps).where(eq(schema.snaps.id, id));
+    if (!snap) return null;
+    const t = schema.trips;
+    const from = new Date(Date.parse(today) - 120 * 86400_000).toISOString().slice(0, 10);
+    const trips = await tx.select({ id: t.id, title: t.title, startDay: t.startDay, endDay: t.endDay }).from(t).where(and(eq(t.status, "planned"), gte(t.endDay, from))).orderBy(desc(t.startDay)).limit(12);
+    const receipt = snapReceipt(snap);
+    const suggested = snap.tripId ? null : await tripOnDay(tx, userId, snap.day ?? receipt?.date ?? null);
+    return { snap, trips, suggested };
+  });
+}
+
+export function getTripReceipts(userId: string, tripId: string) {
+  return withUser(appDb(), userId, (tx) => tripReceipts(tx, tripId));
 }

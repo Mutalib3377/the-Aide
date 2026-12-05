@@ -24,7 +24,7 @@ export const triage = pgEnum("triage", ["urgent", "needs_reply", "handled", "fyi
 export const joinDecision = pgEnum("join_decision", ["join", "skip", "ask"]);
 export const meetingStatus = pgEnum("meeting_status", ["scheduled", "recording", "processing", "ready", "failed"]);
 export const promiseDirection = pgEnum("promise_direction", ["owe", "owed"]);
-export const sourceType = pgEnum("source_type", ["email", "meeting", "chat", "whatsapp", "manual"]);
+export const sourceType = pgEnum("source_type", ["email", "meeting", "chat", "whatsapp", "manual", "snap"]);
 export const promiseStatus = pgEnum("promise_status", ["open", "done", "dropped"]);
 export const approvalStatus = pgEnum("approval_status", ["pending", "approved", "rejected", "expired", "executed", "failed"]);
 export const actor = pgEnum("actor", ["aide", "user", "system"]);
@@ -463,7 +463,7 @@ export const bills = pgTable(
     /** Days before the due day to remind her. */
     remindDays: integer("remind_days").notNull().default(3),
     /** Found in an email (and which), or added by her. */
-    source: text("source").$type<"email" | "manual" | "chat">().notNull().default("manual"),
+    source: text("source").$type<"email" | "manual" | "chat" | "snap">().notNull().default("manual"),
     messageId: uuid("message_id").references((): AnyPgColumn => messages.id, { onDelete: "set null" }),
     excerpt: text("excerpt"),
     note: text("note"),
@@ -626,6 +626,47 @@ export const deliveries = pgTable(
 );
 
 export type Delivery = typeof deliveries.$inferSelect;
+
+/* ---------------------------------------------------------------- snaps */
+
+/** card (business card), receipt, letter (or any document asking something of her), notes (whiteboard, handwritten), other. */
+export type SnapKind = "card" | "receipt" | "letter" | "notes" | "other";
+/** new: read, waiting for her to say where it goes. filed: she put it somewhere (or kept it). dismissed: not needed. */
+export type SnapStatus = "new" | "filed" | "dismissed";
+/** What a snap turned into, so the page can link to it. */
+export type SnapFiled = { type: "person" | "bill" | "promise" | "trip"; id: string; label: string };
+
+/**
+ * A photo she took (business card, receipt, letter, whiteboard) and what Aide read from it.
+ * The photo itself is never stored: only the text and the details read from it.
+ */
+export const snaps = pgTable(
+  "snaps",
+  {
+    id: id(),
+    userId: owner(),
+    kind: text("kind").$type<SnapKind>().notNull().default("other"),
+    title: text("title").notNull(),
+    summary: text("summary"),
+    /** All the text Aide could read, for search and recall. */
+    text: text("text"),
+    /** Everything read, as the reader returned it (card, receipt, letter or notes details). */
+    reading: jsonb("reading").$type<Record<string, unknown>>().notNull().default({}),
+    status: text("status").$type<SnapStatus>().notNull().default("new"),
+    filed: jsonb("filed").$type<SnapFiled[]>().notNull().default([]),
+    /** A receipt kept with a trip, for its expenses. */
+    tripId: uuid("trip_id").references((): AnyPgColumn => trips.id, { onDelete: "set null" }),
+    amount: numeric("amount", { precision: 14, scale: 2 }),
+    currency: text("currency"),
+    /** The day on the receipt or letter, YYYY-MM-DD. */
+    day: text("day"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("snaps_user_created").on(t.userId, t.createdAt), index("snaps_trip").on(t.tripId)],
+);
+
+export type Snap = typeof snaps.$inferSelect;
 
 /** The weekly review: the 7 days ending `weekEnd` (her local date) and the week after. */
 export const weeklyReviews = pgTable(

@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CircleAlert, Clock, Mail, MapPin, Pencil, Plus, Video } from "lucide-react";
-import { cityOf, clock, dayLabel, ITEM_LABEL, localDay, nights, timeDifference, tripDates, tripWhen } from "@aide/ai";
+import { ArrowLeft, Camera, ChevronRight, CircleAlert, Clock, Mail, MapPin, Pencil, Plus, Receipt, Video } from "lucide-react";
+import { formatMoney, cityOf, clock, dayLabel, ITEM_LABEL, localDay, nights, timeDifference, tripDates, tripWhen } from "@aide/ai";
 import { requireUser } from "@/lib/auth";
-import { getTrip } from "@/lib/queries";
+import { getTrip, getTripReceipts } from "@/lib/queries";
 import { tripAction, tripItemAction } from "../actions";
 import { ITEM_ICON, ItemForm, TripForm } from "../ui";
 
@@ -18,7 +18,7 @@ export default async function TripPage({ params, searchParams }: { params: Promi
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const now = new Date();
   const today = localDay(now, user.timezone);
-  const data = await getTrip(user.id, user.timezone, id, today);
+  const [data, receipts] = await Promise.all([getTrip(user.id, user.timezone, id, today), getTripReceipts(user.id, id)]);
   if (!data || data.trip.status === "dismissed") notFound();
   const { trip, items, away, passport } = data;
   const home = user.timezone;
@@ -110,6 +110,27 @@ export default async function TripPage({ params, searchParams }: { params: Promi
             ))}
           </div>
           <p className="xs" style={{ paddingLeft: 4 }}>Times in {cityOf(home)} time.</p>
+        </section>
+      )}
+
+      {(receipts.receipts.length > 0 || trip.endDay <= today) && (
+        <section className="flex flex-col gap-2" aria-label="Receipts">
+          <div className="flex items-baseline justify-between gap-2" style={{ paddingLeft: 4 }}>
+            <h2 className="section-title">Receipts{receipts.receipts.length ? ` (${receipts.receipts.length})` : ""}</h2>
+            {receipts.totals.length > 0 && <span className="s font-medium">Total {receipts.totals.join(" + ")}</span>}
+          </div>
+          <div className="card card-tight">
+            {receipts.receipts.map((r) => (
+              <Link key={r.id} href={`/snaps/${r.id}`} className="row" style={{ flexWrap: "nowrap" }}>
+                <Receipt size={18} aria-hidden style={{ color: "var(--faint)", flex: "none" }} />
+                <span className="t flex-1 truncate">{r.title.replace(/^Receipt: /, "")}</span>
+                {r.day && <span className="xs">{new Date(`${r.day}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })}</span>}
+                <span className="s font-medium" style={{ minWidth: 80, textAlign: "right" }}>{formatMoney(r.amount, r.currency) ?? "No amount"}</span>
+                <ChevronRight size={16} aria-hidden style={{ color: "var(--faint)" }} />
+              </Link>
+            ))}
+            <p className="xs flex items-center gap-1.5" style={{ padding: "10px 12px" }}><Camera size={14} aria-hidden />Snap a receipt with the camera at the top; Aide matches it to this trip by its date.</p>
+          </div>
         </section>
       )}
 

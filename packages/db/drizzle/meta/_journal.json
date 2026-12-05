@@ -127,6 +127,13 @@
       "when": 1796455136063,
       "tag": "0017_deliveries",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796463747614,
+      "tag": "0018_snaps",
+      "breakpoints": true
     }
   ]
 }
