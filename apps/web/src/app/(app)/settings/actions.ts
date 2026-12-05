@@ -20,6 +20,8 @@ const profileSchema = z.object({
   quietTo: hhmm,
   permissionPreset: z.enum(["cautious", "balanced", "handsoff"]),
   briefByEmail: z.literal("on").optional().transform((v) => v === "on"),
+  reviewDay: z.enum(["0", "1", "2", "3", "4", "5", "6", "off"]).transform((v) => (v === "off" ? null : Number(v))),
+  reviewTime: hhmm,
 });
 
 export async function saveSettings(form: FormData) {

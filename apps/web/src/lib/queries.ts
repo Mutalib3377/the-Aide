@@ -347,3 +347,24 @@ export function getBills(userId: string, day: string) {
     return list.map((b) => ({ ...b, email: b.messageId ? (byId.get(b.messageId) ?? null) : null }));
   });
 }
+
+/** Her weekly reviews (dates only, newest first) and one in full: the asked-for week, else the latest. */
+export function getReviews(userId: string, weekEnd?: string) {
+  return withUser(appDb(), userId, async (tx) => {
+    const r = schema.weeklyReviews;
+    const list = await tx.select({ id: r.id, weekEnd: r.weekEnd }).from(r).orderBy(desc(r.weekEnd)).limit(12);
+    const pick = list.find((x) => x.weekEnd === weekEnd) ?? list[0];
+    const [review] = pick ? await tx.select().from(r).where(eq(r.id, pick.id)) : [];
+    if (review && !review.seenAt) await tx.update(r).set({ seenAt: new Date() }).where(eq(r.id, review.id));
+    return { list, review: review ?? null };
+  });
+}
+
+/** The latest review if it's from the last few days and she hasn't opened it. */
+export function getUnseenReview(userId: string, sinceDay: string) {
+  return withUser(appDb(), userId, async (tx) => {
+    const r = schema.weeklyReviews;
+    const [row] = await tx.select({ weekEnd: r.weekEnd, summary: r.summary }).from(r).where(and(isNull(r.seenAt), gte(r.weekEnd, sinceDay))).orderBy(desc(r.weekEnd)).limit(1);
+    return row ?? null;
+  });
+}

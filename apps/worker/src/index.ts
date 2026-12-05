@@ -4,7 +4,7 @@ import { hostname } from "node:os";
 import { createReporter, parseKey } from "@aide/core";
 import { createDb, schema } from "@aide/db";
 import { dueGoogleConnections, syncGoogleConnection } from "@aide/sync";
-import { allUserIds, bookBots, scanBills, checkBots, createRecallClient, dueBotUsers, RECALL_REGIONS, createClaudeLlm, createVoyageEmbedder, draftReplies, dueDraftUsers, dueMinutesUsers, dueThinkUsers, generateBrief, planJoinsForUser, remindUser, thinkForUser, writeMinutes } from "@aide/ai";
+import { allUserIds, bookBots, generateReview, scanBills, checkBots, createRecallClient, dueBotUsers, RECALL_REGIONS, createClaudeLlm, createVoyageEmbedder, draftReplies, dueDraftUsers, dueMinutesUsers, dueThinkUsers, generateBrief, planJoinsForUser, remindUser, thinkForUser, writeMinutes } from "@aide/ai";
 
 /**
  * Background worker. Every TICK_SECONDS it finds Google connections that are due
@@ -117,6 +117,8 @@ async function remind() {
       }
       const b = await generateBrief(userId, { appDb: app.db, send: deps, ...(thinkDeps ? { llm: thinkDeps.llm } : {}) });
       if (b) log("brief ready", { userId, ...b });
+      const w = await generateReview(userId, { appDb: app.db, send: deps, ...(thinkDeps ? { llm: thinkDeps.llm } : {}) });
+      if (w) log("weekly review ready", { userId, ...w });
     } catch (e) {
       report("remind", e, { userId });
     }

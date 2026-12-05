@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Bell, CalendarDays, Check, CircleAlert, Clock, Handshake, HeartHandshake, MailQuestion, Plus, Receipt, Repeat, Video, type LucideIcon } from "lucide-react";
-import { isScheduled, localDay, localMinutes, type BriefData, type BriefSummary, type RoutineToday } from "@aide/ai";
+import { ArrowRight, ArrowUpRight, Bell, CalendarDays, Check, CircleAlert, Clock, Handshake, HeartHandshake, MailQuestion, Plus, Receipt, Repeat, TrendingUp, Video, type LucideIcon } from "lucide-react";
+import { addDays, isScheduled, localDay, localMinutes, type BriefData, type BriefSummary, type RoutineToday } from "@aide/ai";
 import { requireUser } from "@/lib/auth";
-import { getActiveReminders, getBrief, getPromiseStats, getRoutines, getToday, getWeek } from "@/lib/queries";
+import { getActiveReminders, getBrief, getPromiseStats, getRoutines, getToday, getUnseenReview, getWeek } from "@/lib/queries";
 import { RoutineControl, Streak } from "./routines/controls";
 import { env } from "@/lib/env";
 import { fmtTime, greeting } from "@/lib/time";
@@ -27,7 +27,7 @@ export default async function TodayPage() {
   const summary = parts.length ? `${parts.join(", ").replace(/, ([^,]*)$/, " and $1")}.` : "A clear day. Nothing needs you right now.";
 
   const today = localDay(now, user.timezone);
-  const [week, stats, routines] = await Promise.all([getWeek(user.id, user.timezone), getPromiseStats(user.id), getRoutines(user.id, user.timezone, today)]);
+  const [week, stats, routines, review] = await Promise.all([getWeek(user.id, user.timezone), getPromiseStats(user.id), getRoutines(user.id, user.timezone, today), getUnseenReview(user.id, addDays(today, -2))]);
   const evening = localMinutes(now, user.timezone) >= 18 * 60;
   const upcoming = t.schedule.filter((e) => e.allDay || e.endsAt >= now);
   const shownMeetings = (upcoming.length ? upcoming : t.schedule).slice(0, 3);
@@ -51,6 +51,14 @@ export default async function TodayPage() {
           <span className="notice-text"><b className="font-medium">Connect Gmail and Calendar to begin.</b> <span className="s">Aide reads them to plan your day. Nothing is sent without you.</span></span>
           <a className="btn-p btn-sm" href="/api/auth/google?intent=connect">Connect Google</a>
         </div>
+      )}
+
+      {review && (
+        <Link href={`/review?week=${review.weekEnd}`} className="notice review-banner">
+          <TrendingUp aria-hidden />
+          <span className="notice-text"><b className="font-medium">Your weekly review is ready.</b> <span className="s">{(review.summary as { headline?: string } | null)?.headline ?? "How last week went and what’s coming up."}</span></span>
+          <span className="btn-p btn-sm">Read it</span>
+        </Link>
       )}
 
       <div className="bento bento-top">

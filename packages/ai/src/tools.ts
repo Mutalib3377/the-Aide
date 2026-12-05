@@ -9,6 +9,7 @@ import { parseDueDate } from "./triage";
 import { describeRule } from "./rules";
 import { addRoutine, cleanRoutine, describeDays, describeGoal, doneValue, logRoutine, routinesFor } from "./routines";
 import { localDay } from "./localtime";
+import { gatherReviewTx, routineRate } from "./review";
 import { addBill, billsFor, billTotals, cleanBill, formatMoney, KIND_LABEL, markBillPaid, REPEAT_LABEL, whenText } from "./bills";
 
 export type ToolContext = {
@@ -353,6 +354,18 @@ export const TOOLS: ChatTool[] = [
       await tx.update(schema.bills).set({ status: i.action === "cancelled" ? "cancelled" : "dismissed" }).where(eq(schema.bills.id, b.id));
       await logAction(tx, { userId: user.id, actor: "aide", action: `bill.${i.action}`, summary: `${i.action === "cancelled" ? "Cancelled" : "Removed"} ${b.name}.`, reason: "You said so, in chat.", objectType: "bill", objectId: b.id });
       return { done: true, name: b.name };
+    },
+  }),
+  tool({
+    name: "weekly_review",
+    description: "Facts for how her last 7 days went and what the next 7 hold: meetings, email, promises kept and overdue, routines, bills paid and due. Use for 'how was my week?', 'what's next week like?'.",
+    schema: z.object({}),
+    label: () => "Looking over your week",
+    async run({ tx, user }) {
+      const [u] = await tx.select().from(schema.users).where(eq(schema.users.id, user.id));
+      if (!u) return { error: "No user." };
+      const d = await gatherReviewTx(tx, u, new Date());
+      return { ...d, routine_rate_percent: routineRate(d) };
     },
   }),
   tool({
