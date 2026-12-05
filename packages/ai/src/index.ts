@@ -15,3 +15,4 @@ export * from "./rules";
 export * from "./recall";
 export * from "./routines";
 export * from "./bills";
+export * from "./review";

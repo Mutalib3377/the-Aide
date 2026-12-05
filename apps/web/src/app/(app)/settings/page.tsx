@@ -115,10 +115,17 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <label className="flex flex-col gap-1.5"><span className="xs">Morning brief</span><input className="field" type="time" name="briefTime" defaultValue={user.briefTime} required /></label>
             <label className="flex flex-col gap-1.5"><span className="xs">Quiet from</span><input className="field" type="time" name="quietFrom" defaultValue={user.quietFrom} required /></label>
             <label className="flex flex-col gap-1.5"><span className="xs">Quiet until</span><input className="field" type="time" name="quietTo" defaultValue={user.quietTo} required /></label>
+            <label className="flex flex-col gap-1.5"><span className="xs">Weekly review</span>
+              <select className="field" name="reviewDay" defaultValue={user.reviewDay === null ? "off" : String(user.reviewDay)}>
+                {["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"].map((d, i) => <option key={d} value={i}>{d}</option>)}
+                <option value="off">Off</option>
+              </select>
+            </label>
+            <label className="flex flex-col gap-1.5"><span className="xs">Review at</span><input className="field" type="time" name="reviewTime" defaultValue={user.reviewTime} required /></label>
           </div>
           <label className="flex items-center gap-2.5 text-sm" style={{ cursor: "pointer" }}>
             <input type="checkbox" name="briefByEmail" defaultChecked={user.briefByEmail} />
-            Email me the morning brief too
+            Email me the morning brief and weekly review too
           </label>
         </div>
 

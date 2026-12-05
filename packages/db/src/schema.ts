@@ -58,6 +58,10 @@ export const users = pgTable("users", {
   permissionPreset: permissionPreset("permission_preset").notNull().default("cautious"),
   /** Also email the morning brief to her own inbox (needs send permission). */
   briefByEmail: boolean("brief_by_email").notNull().default(false),
+  /** Day of the weekly review, 0 = Sunday ... 6 = Saturday; null turns it off. */
+  reviewDay: integer("review_day").default(0),
+  /** "HH:MM" in her time zone on that day. */
+  reviewTime: text("review_time").notNull().default("18:00"),
   /** Which meetings the note-taker joins: off, ask each time, only calls with people outside her company, or all calls with a video link. */
   meetingJoin: text("meeting_join").$type<MeetingJoinMode>().notNull().default("external"),
   /** Meetings whose title contains any of these words are never joined (e.g. "1:1", "personal"). */
@@ -480,6 +484,24 @@ export const briefs = pgTable(
   },
   (t) => [uniqueIndex("briefs_user_day").on(t.userId, t.day)],
 );
+
+/** The weekly review: the 7 days ending `weekEnd` (her local date) and the week after. */
+export const weeklyReviews = pgTable(
+  "weekly_reviews",
+  {
+    id: id(),
+    userId: owner(),
+    weekEnd: text("week_end").notNull(),
+    data: jsonb("data").$type<Record<string, unknown>>().notNull().default({}),
+    summary: jsonb("summary").$type<Record<string, unknown> | null>(),
+    emailedAt: timestamp("emailed_at", { withTimezone: true }),
+    seenAt: timestamp("seen_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("weekly_reviews_user_week").on(t.userId, t.weekEnd)],
+);
+
+export type WeeklyReview = typeof weeklyReviews.$inferSelect;
 
 /** A chat with Aide. */
 export const conversations = pgTable(

@@ -97,6 +97,8 @@ Life admin:
 
 - **Bills & renewals** (Plan → Bills): bills to pay, subscriptions that renew by themselves and free trials about to turn paid. The worker reads likely emails (invoices, renewal notices, receipts, trial endings, cancellations) once each with the fast model, merges repeats by name and respects ones she removed. Reminders a few days before (she sets how many), repeating ones roll on to their next date, totals for the next 30 days and monthly subscriptions, bills due soon in the morning brief, and chat ("what bills are due?", "I paid DStv", "add rent of 2.5m on the 1st every month"). "Check my email" runs it on demand.
 
+- **Weekly review** (Plan → Weekly review): on the day and time she picks in Settings (Sunday 18:00 by default), a look back at the last 7 days (meetings and hours, email, promises kept and overdue, routines day by day, bills paid) and ahead at the next 7 (meeting hours per day and the busiest day, bills and promises coming due). The facts are counted by Aide; Claude Opus 5.5 writes a headline, what went well, what needs attention and suggestions for next week. A banner on Overview until she opens it, past weeks kept, "Refresh" to rebuild it, emailed with the brief if she asked, and chat ("how was my week?").
+
 Not yet: Gmail and Calendar push notifications (instant updates instead of every 2 minutes). They need the deployed HTTPS URL
 and a Google Cloud Pub/Sub topic, so they come once Aide is deployed.
 
