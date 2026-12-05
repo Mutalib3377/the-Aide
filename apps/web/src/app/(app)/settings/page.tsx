@@ -1,4 +1,4 @@
-import { GMAIL_SEND_SCOPE } from "@aide/sync";
+import { CALENDAR_EVENTS_SCOPE, GMAIL_SEND_SCOPE } from "@aide/sync";
 import { requireUser } from "@/lib/auth";
 import { getConnections } from "@/lib/queries";
 import { getHealth } from "@/lib/health";
@@ -40,6 +40,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const conns = allConns.filter((c) => c.provider === "google");
   const active = conns.find((c) => c.status === "active");
   const canSend = Boolean(active?.scopes.includes(GMAIL_SEND_SCOPE));
+  const canBook = Boolean(active?.scopes.includes(CALENDAR_EVENTS_SCOPE));
   const broken = !active ? conns.find((c) => c.status === "error") : undefined;
   const syncState = !active
     ? null
@@ -66,7 +67,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <div className="flex flex-col gap-0.5 min-w-0" style={{ flex: "1 1 260px" }}>
               <span className="t">{active?.accountEmail ?? broken?.accountEmail ?? "Gmail and Calendar"}</span>
               <span className="xs">
-                {active ? `${canSend ? "Can send email you approve" : "Read-only"} · ${syncState}` : broken ? "Access expired" : "Aide reads your email and calendar. It never sends without you."}
+                {active ? `${canSend ? (canBook ? "Can send email and add meetings you approve" : "Can send email you approve") : "Read-only"} · ${syncState}` : broken ? "Access expired" : "Aide reads your email and calendar. It never sends without you."}
               </span>
               {err && <span className="xs text-danger">{err}</span>}
             </div>
@@ -89,9 +90,18 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <div className="row">
               <div className="flex flex-col gap-0.5 min-w-0" style={{ flex: "1 1 260px" }}>
                 <span className="t">Let Aide send emails you approve</span>
-                <span className="xs">Google needs to give permission first. You’ll still approve every email.</span>
+                <span className="xs">Google needs to give permission first. Aide can then also add meetings it arranges to your calendar. You’ll still approve every email.</span>
               </div>
               <a className="btn-s btn-sm" href="/api/auth/google?intent=send">Allow sending</a>
+            </div>
+          )}
+          {active && canSend && !canBook && (
+            <div className="row">
+              <div className="flex flex-col gap-0.5 min-w-0" style={{ flex: "1 1 260px" }}>
+                <span className="t">Let Aide add meetings to your calendar</span>
+                <span className="xs">When someone agrees a time Aide offered, it can book it and send the invite. Until then, you get a link to add it yourself.</span>
+              </div>
+              <a className="btn-s btn-sm" href="/api/auth/google?intent=send">Allow</a>
             </div>
           )}
           <div className="row">
@@ -122,7 +132,10 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               </select>
             </label>
             <label className="flex flex-col gap-1.5"><span className="xs">Review at</span><input className="field" type="time" name="reviewTime" defaultValue={user.reviewTime} required /></label>
+            <label className="flex flex-col gap-1.5"><span className="xs">Work starts</span><input className="field" type="time" name="workFrom" defaultValue={user.workFrom} required /></label>
+            <label className="flex flex-col gap-1.5"><span className="xs">Work ends</span><input className="field" type="time" name="workTo" defaultValue={user.workTo} required /></label>
           </div>
+          <p className="xs">When Aide arranges a meeting for you, it only offers times on weekdays inside your working hours.</p>
           <label className="flex items-center gap-2.5 text-sm" style={{ cursor: "pointer" }}>
             <input type="checkbox" name="briefByEmail" defaultChecked={user.briefByEmail} />
             Email me the morning brief and weekly review too

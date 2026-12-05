@@ -55,6 +55,9 @@ export const users = pgTable("users", {
   briefTime: text("brief_time").notNull().default("07:30"),
   quietFrom: text("quiet_from").notNull().default("21:00"),
   quietTo: text("quiet_to").notNull().default("07:00"),
+  /** Her working day ("HH:MM", her time zone), Monday to Friday: when Aide offers meeting times. */
+  workFrom: text("work_from").notNull().default("09:00"),
+  workTo: text("work_to").notNull().default("17:30"),
   permissionPreset: permissionPreset("permission_preset").notNull().default("cautious"),
   /** Also email the morning brief to her own inbox (needs send permission). */
   briefByEmail: boolean("brief_by_email").notNull().default(false),
@@ -667,6 +670,61 @@ export const snaps = pgTable(
 );
 
 export type Snap = typeof snaps.$inferSelect;
+
+/* ---------------------------------------------------------------- arranging meetings */
+
+/**
+ * draft: the email offering times waits for her approval. waiting: sent, waiting for their reply.
+ * confirming: they picked a time; the confirmation waits for her approval. booked: done.
+ * needs_you: Aide can't go on by itself (they declined, asked something, or the times passed). cancelled.
+ */
+export type MeetingRequestStatus = "draft" | "waiting" | "confirming" | "booked" | "needs_you" | "cancelled";
+export type MeetingMode = "video" | "in_person" | "phone";
+export type Slot = { start: string; end: string };
+export type RequestStep = { at: string; text: string };
+
+/** A meeting Aide is arranging for her over email. */
+export const meetingRequests = pgTable(
+  "meeting_requests",
+  {
+    id: id(),
+    userId: owner(),
+    personId: uuid("person_id").references(() => people.id, { onDelete: "set null" }),
+    withEmail: text("with_email").notNull(),
+    withName: text("with_name"),
+    title: text("title").notNull(),
+    durationMin: integer("duration_min").notNull().default(30),
+    /** Her local days to look between, YYYY-MM-DD. */
+    fromDay: text("from_day").notNull(),
+    toDay: text("to_day").notNull(),
+    mode: text("mode").$type<MeetingMode>().notNull().default("video"),
+    location: text("location"),
+    note: text("note"),
+    status: text("status").$type<MeetingRequestStatus>().notNull().default("draft"),
+    /** Plain words on where it stands, e.g. "Femi asked if Thursday works instead." */
+    statusNote: text("status_note"),
+    /** The times offered in the latest email. */
+    slots: jsonb("slots").$type<Slot[]>().notNull().default([]),
+    /** The time agreed (waiting for her OK, or booked). */
+    chosen: jsonb("chosen").$type<Slot | null>(),
+    /** Each offer is a new approval: 1, 2, ... */
+    round: integer("round").notNull().default(1),
+    threadId: text("thread_id"),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    /** Replies up to this time have been read. */
+    readUntil: timestamp("read_until", { withTimezone: true }),
+    nudgedAt: timestamp("nudged_at", { withTimezone: true }),
+    /** The Google Calendar event, once booked. */
+    eventId: text("event_id"),
+    eventLink: text("event_link"),
+    history: jsonb("history").$type<RequestStep[]>().notNull().default([]),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("meeting_requests_user_status").on(t.userId, t.status)],
+);
+
+export type MeetingRequest = typeof meetingRequests.$inferSelect;
 
 /** The weekly review: the 7 days ending `weekEnd` (her local date) and the week after. */
 export const weeklyReviews = pgTable(

@@ -20,8 +20,8 @@ export const CONNECT_SCOPES = [
   "https://www.googleapis.com/auth/calendar.readonly",
 ];
 
-/** Sending is a separate, later step, so she approves it on its own screen. */
-export const SEND_SCOPES = [...CONNECT_SCOPES, "https://www.googleapis.com/auth/gmail.send"];
+/** Acting for her (sending email, adding events she approved) is a separate, later step, so she approves it on its own screen. */
+export const SEND_SCOPES = [...CONNECT_SCOPES, "https://www.googleapis.com/auth/gmail.send", "https://www.googleapis.com/auth/calendar.events"];
 
 export type Intent = "login" | "connect" | "send";
 

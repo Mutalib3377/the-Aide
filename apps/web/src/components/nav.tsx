@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Brain, Camera, Cake, CalendarDays, Package, Plane, Handshake, History, House, Inbox, ListChecks, MessageCircle, NotebookPen, Receipt, Repeat, Settings, TrendingUp, Users, type LucideIcon } from "lucide-react";
+import { Brain, Camera, Cake, CalendarClock, CalendarDays, Package, Plane, Handshake, History, House, Inbox, ListChecks, MessageCircle, NotebookPen, Receipt, Repeat, Settings, TrendingUp, Users, type LucideIcon } from "lucide-react";
 
 type Item = { href: string; label: string; icon: LucideIcon };
 const GROUPS: { label: string; items: Item[] }[] = [
@@ -21,6 +21,7 @@ const GROUPS: { label: string; items: Item[] }[] = [
     label: "Plan",
     items: [
       { href: "/calendar", label: "Calendar", icon: CalendarDays },
+      { href: "/arrange", label: "Arrange", icon: CalendarClock },
       { href: "/trips", label: "Trips", icon: Plane },
       { href: "/meetings", label: "Meetings", icon: NotebookPen },
       { href: "/promises", label: "Promises", icon: Handshake },
@@ -37,8 +38,8 @@ const FOOTER: Item[] = [
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
-/** Hidden in the phone tab bar: Activity is in Settings, Ask Aide is in the top bar, Settings is the avatar, the weekly review has a banner on Overview, Dates is linked from People, Trips from Calendar and the Overview banner, Deliveries from its Overview reminders and banner, Snaps from the camera in the top bar, and Memory from Ask Aide. */
-const OPTIONAL = new Set(["/activity", "/chat", "/settings", "/review", "/dates", "/trips", "/deliveries", "/snaps", "/memory"]);
+/** Hidden in the phone tab bar: Activity is in Settings, Ask Aide is in the top bar, Settings is the avatar, the weekly review has a banner on Overview, Dates is linked from People, Trips from Calendar and the Overview banner, Deliveries from its Overview reminders and banner, Snaps from the camera in the top bar, Memory from Ask Aide, and Arrange from Calendar. */
+const OPTIONAL = new Set(["/activity", "/chat", "/settings", "/review", "/dates", "/trips", "/deliveries", "/snaps", "/memory", "/arrange"]);
 
 /** Counts only where they mean "something is waiting for you" (shown in green). */
 export function Nav({ counts }: { counts: Partial<Record<string, number>> }) {

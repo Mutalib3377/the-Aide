@@ -22,7 +22,9 @@ const profileSchema = z.object({
   briefByEmail: z.literal("on").optional().transform((v) => v === "on"),
   reviewDay: z.enum(["0", "1", "2", "3", "4", "5", "6", "off"]).transform((v) => (v === "off" ? null : Number(v))),
   reviewTime: hhmm,
-});
+  workFrom: hhmm,
+  workTo: hhmm,
+}).refine((v) => v.workFrom < v.workTo, "Your working day ends before it starts");
 
 export async function saveSettings(form: FormData) {
   const user = await requireUser();

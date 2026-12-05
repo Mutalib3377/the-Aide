@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Plane, Video } from "lucide-react";
+import { CalendarClock, Plane, Video } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { getRecentEvents, getUpcomingEvents } from "@/lib/queries";
 import { fmtDay, fmtTime } from "@/lib/time";
@@ -19,7 +19,10 @@ export default async function CalendarPage() {
           <h1>Calendar</h1>
           <p>{list.length === 0 ? "Nothing coming up." : `${list.length} meeting${list.length === 1 ? "" : "s"} coming up.`}</p>
         </div>
-        <Link href="/trips" className="btn-s btn-pill"><Plane aria-hidden />Trips</Link>
+        <div className="flex gap-2 flex-wrap">
+          <Link href="/trips" className="btn-s btn-pill"><Plane aria-hidden />Trips</Link>
+          <Link href="/arrange" className="btn-p btn-pill"><CalendarClock aria-hidden />Arrange a meeting</Link>
+        </div>
       </header>
       {list.length === 0 ? (
         <section className="card"><p className="empty">No upcoming meetings. They appear here after Google Calendar syncs.</p></section>

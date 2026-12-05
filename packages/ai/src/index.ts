@@ -21,3 +21,4 @@ export * from "./trips";
 export * from "./deliveries";
 export * from "./snap";
 export * from "./ask";
+export * from "./arrange";
