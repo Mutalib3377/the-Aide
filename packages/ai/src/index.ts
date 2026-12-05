@@ -18,3 +18,4 @@ export * from "./bills";
 export * from "./review";
 export * from "./dates";
 export * from "./trips";
+export * from "./deliveries";

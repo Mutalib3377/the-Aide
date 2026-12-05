@@ -7,6 +7,7 @@ import { completeRoutineReminder, routineReminders, staleRoutineReminder } from 
 import { billReminders, completeBillReminder, staleBillReminder } from "./bills";
 import { dateReminders } from "./dates";
 import { tripReminders } from "./trips";
+import { completeDeliveryReminder, deliveryReminders } from "./deliveries";
 import { textArray } from "./sql";
 
 /** Days without a reply before Aide mentions an email she sent. */
@@ -17,7 +18,7 @@ export const FOLLOW_UP_WINDOW_DAYS = 14;
 /** "2026-11-28" → "28 Nov". */
 const niceDay = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 
-type NewReminder = { kind: ReminderKind; dedupeKey: string; text: string; fireAt: Date; promiseId?: string; personId?: string | null; messageId?: string; routineId?: string; billId?: string; dateId?: string; tripId?: string };
+type NewReminder = { kind: ReminderKind; dedupeKey: string; text: string; fireAt: Date; promiseId?: string; personId?: string | null; messageId?: string; routineId?: string; billId?: string; dateId?: string; tripId?: string; deliveryId?: string };
 
 
 /**
@@ -122,6 +123,10 @@ export async function planReminders(tx: Tx, user: User, now: Date): Promise<{ cr
   const trips = await tripReminders(tx, user, now);
   want.push(...trips);
 
+  // Deliveries: arriving today, late, a problem, or due while she's away.
+  const parcels = await deliveryReminders(tx, user, now);
+  want.push(...parcels);
+
   let created = 0;
   if (want.length) {
     const rows = await tx
@@ -149,6 +154,7 @@ export async function planReminders(tx: Tx, user: User, now: Date): Promise<{ cr
           or ${staleBillReminder(r)}
           or (${r.kind} = 'date' and not (${r.dedupeKey} = any(${textArray(dates.length ? dates.map((d) => d.dedupeKey) : ["-"])})))
           or (${r.kind} = 'trip' and not (${r.dedupeKey} = any(${textArray(trips.length ? trips.map((d) => d.dedupeKey) : ["-"])})))
+          or (${r.kind} = 'delivery' and not (${r.dedupeKey} = any(${textArray(parcels.length ? parcels.map((d) => d.dedupeKey) : ["-"])})))
           or (${r.kind} = 'keep_in_touch' and exists (select 1 from people pe where pe.id = ${r.personId} and (pe.cadence_days is null or pe.last_contact_at is null or ${r.dedupeKey} <> 'touch:' || pe.id || ':' || to_char(pe.last_contact_at at time zone ${user.timezone}, 'YYYY-MM-DD'))))
         )`,
       ),
@@ -194,6 +200,7 @@ export async function completeReminder(tx: Tx, user: User, id: string, mode: "do
     await completeRoutineReminder(tx, user, r.routineId, r.dedupeKey.split(":")[2]!);
   }
   if (mode === "done" && r.billId) await completeBillReminder(tx, user, r.billId);
+  if (mode === "done" && r.deliveryId && r.dedupeKey) await completeDeliveryReminder(tx, user, r.deliveryId, r.dedupeKey);
   if (mode === "done" && r.promiseId) {
     await tx.update(schema.promises).set({ status: "done", completedAt: new Date() }).where(and(eq(schema.promises.id, r.promiseId), eq(schema.promises.status, "open")));
   }

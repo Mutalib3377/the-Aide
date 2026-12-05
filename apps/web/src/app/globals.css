@@ -704,3 +704,25 @@ details.xs > summary:hover { color: var(--ink); }
   .form-row-3t { grid-template-columns: 1fr 1fr; }
   .form-row-3t label:last-child { grid-column: 1 / -1; }
 }
+
+/* ---------- deliveries ---------- */
+.parcel { display: flex; align-items: flex-start; gap: 14px; padding: 16px 0; border-bottom: 1px solid var(--hairline); }
+.parcel:last-child { border-bottom: 0; }
+.parcel-icon, .parcel-ordered, .parcel-shipped { background: rgba(10, 132, 255, 0.1); color: #0a5cc2; }
+.parcel-out_for_delivery { background: var(--green-soft); color: var(--green-ink); }
+.parcel-problem, .parcel-bad .parcel-icon { background: var(--red-soft); color: var(--red); }
+.parcel .chip svg { width: 12px; height: 12px; }
+.parcel-side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex: none; }
+.parcel-side .btn-s svg { width: 13px; height: 13px; }
+.steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; max-width: 420px; margin: 2px 0; }
+.steps li { display: flex; flex-direction: column; gap: 5px; font-size: 11.5px; font-weight: 500; color: var(--faint); }
+.steps li::before { content: ""; height: 4px; border-radius: 4px; background: rgba(0, 0, 0, 0.08); }
+.steps li.on::before { background: var(--green); }
+.steps li.on { color: var(--green-ink); }
+.steps li[aria-current] span { font-weight: 600; }
+@media (max-width: 640px) {
+  .parcel { flex-wrap: wrap; }
+  .parcel-side { flex-direction: row; flex-wrap: wrap; align-items: center; width: 100%; padding-left: 56px; }
+  .steps li span { display: none; }
+  .steps li[aria-current] span { display: inline; white-space: nowrap; }
+}
