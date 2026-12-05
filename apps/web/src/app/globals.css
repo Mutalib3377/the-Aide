@@ -625,3 +625,31 @@ details.xs > summary:hover { color: var(--ink); }
 .ahead-list .kind { display: block; margin-bottom: 8px; }
 .review-banner { display: flex; align-items: center; gap: 14px; }
 @media (max-width: 760px) { .ahead { grid-template-columns: 1fr; } .review-hero { padding: 22px; } }
+
+/* ---------- important dates ---------- */
+.form-row-3 { grid-template-columns: 0.7fr 1.3fr 1fr; }
+.date-hero { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.date-card {
+  display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: var(--r-md);
+  background: var(--glass-strong); border: 1px solid var(--glass-edge); box-shadow: var(--shadow-sm);
+}
+.date-today { background: var(--forest); border-color: rgba(255, 255, 255, 0.12); }
+.date-today .t, .date-today .date-when { color: #fff; }
+.date-today .xs { color: var(--on-forest-2); }
+.date-today .date-block { background: rgba(255, 255, 255, 0.14); color: #fff; }
+.date-today .date-block span { color: #8fe0b5; }
+.date-block { width: 54px; height: 58px; flex: none; border-radius: 14px; background: var(--green-soft); color: var(--green-ink); display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
+.date-block span { font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--green); }
+.date-block b { font-size: 24px; font-weight: 600; letter-spacing: -0.03em; margin-top: 3px; }
+.date-when { font-size: 12.5px; font-weight: 600; color: var(--green-ink); }
+.suggest-row { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--hairline); }
+.suggest-row:last-child { border-bottom: 0; }
+.suggest-icon { width: 18px; height: 18px; color: var(--green); flex: none; }
+.date-row { display: flex; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--hairline); }
+.date-row:last-child { border-bottom: 0; }
+.date-birthday { background: rgba(255, 55, 95, 0.1); color: #c22650; }
+.date-anniversary { background: rgba(175, 82, 222, 0.11); color: #8a3db5; }
+.date-expiry { background: var(--amber-soft); color: var(--amber); }
+.date-in { font-size: 13px; font-weight: 500; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.date-in-soon { color: var(--green-ink); font-weight: 600; }
+@media (max-width: 640px) { .form-row-3 { grid-template-columns: 1fr 1fr; } .date-in { display: none; } .date-row .xs { white-space: normal; } }

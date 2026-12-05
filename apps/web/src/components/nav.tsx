@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarDays, Handshake, History, House, Inbox, ListChecks, MessageCircle, NotebookPen, Receipt, Repeat, Settings, TrendingUp, Users, type LucideIcon } from "lucide-react";
+import { Cake, CalendarDays, Handshake, History, House, Inbox, ListChecks, MessageCircle, NotebookPen, Receipt, Repeat, Settings, TrendingUp, Users, type LucideIcon } from "lucide-react";
 
 type Item = { href: string; label: string; icon: LucideIcon };
 const GROUPS: { label: string; items: Item[] }[] = [
@@ -22,6 +22,7 @@ const GROUPS: { label: string; items: Item[] }[] = [
       { href: "/meetings", label: "Meetings", icon: NotebookPen },
       { href: "/promises", label: "Promises", icon: Handshake },
       { href: "/bills", label: "Bills", icon: Receipt },
+      { href: "/dates", label: "Dates", icon: Cake },
       { href: "/review", label: "Weekly review", icon: TrendingUp },
       { href: "/people", label: "People", icon: Users },
     ],
@@ -32,8 +33,8 @@ const FOOTER: Item[] = [
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
-/** Hidden in the phone tab bar: Activity is in Settings, Ask Aide is in the top bar, Settings is the avatar, and the weekly review has a banner on Overview. */
-const OPTIONAL = new Set(["/activity", "/chat", "/settings", "/review"]);
+/** Hidden in the phone tab bar: Activity is in Settings, Ask Aide is in the top bar, Settings is the avatar, the weekly review has a banner on Overview, and Dates is linked from People. */
+const OPTIONAL = new Set(["/activity", "/chat", "/settings", "/review", "/dates"]);
 
 /** Counts only where they mean "something is waiting for you" (shown in green). */
 export function Nav({ counts }: { counts: Partial<Record<string, number>> }) {

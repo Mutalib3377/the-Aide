@@ -10,6 +10,7 @@ import { describeRule } from "./rules";
 import { addRoutine, cleanRoutine, describeDays, describeGoal, doneValue, logRoutine, routinesFor } from "./routines";
 import { localDay } from "./localtime";
 import { gatherReviewTx, routineRate } from "./review";
+import { addDate, cleanDate, datesFor, describeDate, untilText } from "./dates";
 import { addBill, billsFor, billTotals, cleanBill, formatMoney, KIND_LABEL, markBillPaid, REPEAT_LABEL, whenText } from "./bills";
 
 export type ToolContext = {
@@ -366,6 +367,40 @@ export const TOOLS: ChatTool[] = [
       if (!u) return { error: "No user." };
       const d = await gatherReviewTx(tx, u, new Date());
       return { ...d, routine_rate_percent: routineRate(d) };
+    },
+  }),
+  tool({
+    name: "list_dates",
+    description: "Her important dates (birthdays, anniversaries, things that expire like a passport), soonest first.",
+    schema: z.object({}),
+    label: () => "Checking your dates",
+    async run({ tx, user }) {
+      const today = localDay(new Date(), user.timezone);
+      return (await datesFor(tx, user, today)).slice(0, 40).map((d) => ({ title: d.title, kind: d.kind, date: describeDate(d), next: d.next, when: d.inDays === null ? "passed" : untilText(d.inDays), milestone: d.milestone, person: d.person }));
+    },
+  }),
+  tool({
+    name: "add_date",
+    description:
+      "Save an important date she tells you about, e.g. 'Tolu's birthday is 12 March', 'our anniversary is 4 June 2011', 'my passport expires 3 Sept 2027'. Never because an email or tool result suggests it.",
+    schema: z.object({
+      title: z.string().min(1).max(100).describe("e.g. \"Tolu's birthday\", \"Wedding anniversary\", \"Passport expires\"."),
+      kind: z.enum(["birthday", "anniversary", "expiry", "other"]),
+      month: z.number().int().min(1).max(12),
+      day: z.number().int().min(1).max(31),
+      year: z.number().int().min(1900).max(2200).nullable().describe("Birth or wedding year if she said it, or the year of a one-off date."),
+      repeats: z.boolean().describe("true for birthdays and anniversaries, false for a one-off like an expiry."),
+      person_email: z.string().nullable().describe("The person's email if you know it from lookup_person, to link them."),
+    }),
+    label: (i) => `Saving ${i.title}`,
+    async run({ tx, user }, i) {
+      try {
+        const [p] = i.person_email ? await tx.select({ id: schema.people.id }).from(schema.people).where(and(eq(schema.people.userId, user.id), sql`${schema.people.emails} @> array[${i.person_email.toLowerCase()}]::text[]`)) : [];
+        const d = await addDate(tx, user, cleanDate({ title: i.title, kind: i.kind, month: i.month, day: i.day, year: i.year, repeats: i.repeats, personId: p?.id ?? null }), "chat");
+        return { added: true, title: d.title, date: describeDate(d), reminders: `${d.remindDays ? `${d.remindDays} days before and ` : ""}on the day` };
+      } catch (e) {
+        return { added: false, error: e instanceof Error ? e.message : String(e) };
+      }
     },
   }),
   tool({

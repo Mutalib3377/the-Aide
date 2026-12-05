@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { Cake } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { getPeople } from "@/lib/queries";
 import { fmtDay } from "@/lib/time";
@@ -9,9 +11,12 @@ export default async function PeoplePage() {
   const list = await getPeople(user.id);
   return (
     <div className="page page-narrow">
-      <header className="page-head">
-        <h1>People</h1>
-        <p>Choose who you want to stay in touch with, and Aide will nudge you when it’s been too long.</p>
+      <header className="page-head-row">
+        <div className="page-head">
+          <h1>People</h1>
+          <p>Choose who you want to stay in touch with, and Aide will nudge you when it’s been too long.</p>
+        </div>
+        <Link href="/dates" className="btn-s btn-pill"><Cake aria-hidden />Birthdays &amp; dates</Link>
       </header>
       <section className="card card-tight">
         {list.length === 0 ? (

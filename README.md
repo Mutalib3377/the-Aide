@@ -99,6 +99,8 @@ Life admin:
 
 - **Weekly review** (Plan → Weekly review): on the day and time she picks in Settings (Sunday 18:00 by default), a look back at the last 7 days (meetings and hours, email, promises kept and overdue, routines day by day, bills paid) and ahead at the next 7 (meeting hours per day and the busiest day, bills and promises coming due). The facts are counted by Aide; Claude Opus 5.5 writes a headline, what went well, what needs attention and suggestions for next week. A banner on Overview until she opens it, past weeks kept, "Refresh" to rebuild it, emailed with the brief if she asked, and chat ("how was my week?").
 
+- **Important dates** (Plan → Dates, or People → Birthdays & dates): birthdays, anniversaries, things that expire (passport, licence, visa) and anything else. Yearly or once, with "turns 40" and "12 years" when the year is known, and an optional link to a person. Reminders a set number of days before and on the day; for a linked person with an email, "Draft a message" puts a short wish in Approvals. Birthdays and anniversaries already in her calendar are suggested for one-tap adding. The week's dates appear in the morning brief and the weekly review, and chat can add and list them ("Tolu's birthday is 12 March").
+
 Not yet: Gmail and Calendar push notifications (instant updates instead of every 2 minutes). They need the deployed HTTPS URL
 and a Google Cloud Pub/Sub topic, so they come once Aide is deployed.
 

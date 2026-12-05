@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, count, desc, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm";
 import { schema, withUser } from "@aide/db";
-import { billsFor, meetingPrep, routinesFor } from "@aide/ai";
+import { billsFor, calendarSuggestions, datesFor, meetingPrep, routinesFor } from "@aide/ai";
 import { appDb } from "./db";
 import { dayBounds } from "./time";
 
@@ -186,7 +186,7 @@ export function getBrief(userId: string, day: string) {
 export function getActiveReminders(userId: string) {
   return withUser(appDb(), userId, (tx) =>
     tx
-      .select({ id: reminders.id, kind: reminders.kind, text: reminders.text, fireAt: reminders.fireAt, person: people.name })
+      .select({ id: reminders.id, kind: reminders.kind, text: reminders.text, fireAt: reminders.fireAt, person: people.name, hasEmail: sql<boolean>`coalesce(cardinality(${people.emails}) > 0, false)` })
       .from(reminders)
       .leftJoin(people, eq(reminders.personId, people.id))
       .where(eq(reminders.status, "sent"))
@@ -366,5 +366,15 @@ export function getUnseenReview(userId: string, sinceDay: string) {
     const r = schema.weeklyReviews;
     const [row] = await tx.select({ weekEnd: r.weekEnd, summary: r.summary }).from(r).where(and(isNull(r.seenAt), gte(r.weekEnd, sinceDay))).orderBy(desc(r.weekEnd)).limit(1);
     return row ?? null;
+  });
+}
+
+/** Her important dates (with archived ones), birthdays spotted in her calendar, and her people for linking. */
+export function getDates(userId: string, timeZone: string, today: string) {
+  return withUser(appDb(), userId, async (tx) => {
+    const list = await datesFor(tx, { id: userId }, today, { includeArchived: true });
+    const suggestions = await calendarSuggestions(tx, { id: userId, timezone: timeZone }, today);
+    const folks = await tx.select({ id: people.id, name: people.name }).from(people).orderBy(asc(people.name)).limit(500);
+    return { list, suggestions, people: folks };
   });
 }
