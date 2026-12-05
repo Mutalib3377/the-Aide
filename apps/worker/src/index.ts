@@ -4,7 +4,7 @@ import { hostname } from "node:os";
 import { createReporter, parseKey } from "@aide/core";
 import { createDb, schema } from "@aide/db";
 import { dueGoogleConnections, syncGoogleConnection } from "@aide/sync";
-import { allUserIds, bookBots, generateReview, scanBills, scanTrips, scanDeliveries, checkBots, createRecallClient, dueBotUsers, RECALL_REGIONS, createClaudeLlm, createVoyageEmbedder, draftReplies, dueDraftUsers, dueMinutesUsers, dueThinkUsers, generateBrief, planJoinsForUser, remindUser, thinkForUser, writeMinutes } from "@aide/ai";
+import { allUserIds, bookBots, generateReview, scanBills, scanTrips, scanDeliveries, checkBots, createRecallClient, dueBotUsers, RECALL_REGIONS, createClaudeLlm, createVoyageEmbedder, draftReplies, dueArrangeUsers, dueDraftUsers, followMeetingRequests, dueMinutesUsers, dueThinkUsers, generateBrief, planJoinsForUser, remindUser, thinkForUser, writeMinutes } from "@aide/ai";
 
 /**
  * Background worker. Every TICK_SECONDS it finds Google connections that are due
@@ -125,6 +125,15 @@ async function remind() {
       if (w) log("weekly review ready", { userId, ...w });
     } catch (e) {
       report("remind", e, { userId });
+    }
+  }
+  // Meetings Aide is arranging: notice approvals, read replies, book, nudge.
+  for (const userId of await dueArrangeUsers(system.db)) {
+    try {
+      const m = await followMeetingRequests(userId, { appDb: app.db, send: deps, ...(thinkDeps ? { llm: thinkDeps.llm } : {}) });
+      if (m.sent || m.replies || m.booked || m.nudged || m.errors.length) log(m.errors.length ? "arranging had errors" : "arranging", { userId, ...m });
+    } catch (e) {
+      report("arrange", e, { userId });
     }
   }
 }

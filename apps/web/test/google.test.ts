@@ -36,7 +36,7 @@ describe("send permission", () => {
     const connect = new URL(buildAuthUrl({ clientId: "c", redirectUri: "http://x/cb", intent: "connect", state: "s", challenge: "ch" }));
     expect(connect.searchParams.get("scope")).not.toContain("gmail.send");
     const readOnly = CONNECT_SCOPES.join(" ");
-    expect(missingScopes(readOnly, SEND_SCOPES)).toEqual(["https://www.googleapis.com/auth/gmail.send"]);
+    expect(missingScopes(readOnly, SEND_SCOPES)).toEqual(["https://www.googleapis.com/auth/gmail.send", "https://www.googleapis.com/auth/calendar.events"]);
     expect(missingScopes(SEND_SCOPES.join(" "), SEND_SCOPES)).toEqual([]);
   });
 });

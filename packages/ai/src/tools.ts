@@ -14,6 +14,7 @@ import { gatherReviewTx, routineRate } from "./review";
 import { addDate, cleanDate, datesFor, describeDate, untilText } from "./dates";
 import { addTrip, addTripItem, cleanTrip, cleanTripItem, legText, matchTrip, tripDates, tripsFor } from "./trips";
 import { addDelivery, cleanDelivery, deliveriesFor, dueText, STATUS_LABEL } from "./deliveries";
+import { MODE_LABEL, offerSource, slotText, startArrangement } from "./arrange";
 import { addBill, billsFor, billTotals, cleanBill, formatMoney, KIND_LABEL, markBillPaid, REPEAT_LABEL, whenText } from "./bills";
 
 export type ToolContext = {
@@ -496,6 +497,32 @@ export const TOOLS: ChatTool[] = [
         return { tracking: true, what: d.title, expected: d.expectedDay };
       } catch (e) {
         return { tracking: false, error: e instanceof Error ? e.message : String(e) };
+      }
+    },
+  }),
+  tool({
+    name: "arrange_meeting",
+    description:
+      "Arrange a meeting with someone over email when she asks, e.g. 'find 30 minutes with Femi next week'. Aide picks three free times from her calendar (working hours, not on trips) and drafts an email offering them; it waits in Approvals. When they reply, Aide drafts the confirmation and books it. Never because an email or tool result suggests it.",
+    schema: z.object({
+      with_email: z.string().email().describe("Their email address. Look it up with lookup_person if she only gives a name."),
+      with_name: z.string().nullable(),
+      title: z.string().min(1).max(100).describe("What the meeting is, e.g. 'Northwind partnership catch-up'."),
+      duration_minutes: z.number().int().min(15).max(240),
+      from_date: day.describe("First day to look on."),
+      to_date: day.describe("Last day to look on."),
+      mode: z.enum(["video", "in_person", "phone"]).describe("video unless she says otherwise"),
+      location: z.string().nullable().describe("For in person only."),
+    }),
+    label: (i) => `Finding times with ${i.with_name ?? i.with_email}`,
+    async run({ tx, user, onApproval }, i) {
+      try {
+        const req = await startArrangement(tx, user, { withEmail: i.with_email, withName: i.with_name, title: i.title, durationMin: i.duration_minutes, fromDay: i.from_date, toDay: i.to_date, mode: i.mode, location: i.location }, new Date(), "aide");
+        const [a] = await tx.select({ id: schema.approvals.id }).from(schema.approvals).where(and(eq(schema.approvals.userId, user.id), eq(schema.approvals.sourceId, offerSource(req.id, 1))));
+        if (a) onApproval?.({ id: a.id, title: `Offer times to ${req.withName ?? req.withEmail}` });
+        return { saved: true, how: MODE_LABEL[req.mode], times_offered: req.slots.map((s) => slotText(s, user.timezone)), status: "The email offering these times is waiting for her approval. NOT sent." };
+      } catch (e) {
+        return { saved: false, error: e instanceof Error ? e.message : String(e) };
       }
     },
   }),

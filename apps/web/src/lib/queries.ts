@@ -1,7 +1,8 @@
 import "server-only";
 import { and, asc, count, desc, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm";
 import { schema, withUser } from "@aide/db";
-import { billsFor, snapReceipt, snapsFor, tripOnDay, tripReceipts, calendarSuggestions, datesFor, deliveriesFor, deliveriesForBrief, meetingPrep, meetingsWhileAway, passportWarning, routinesFor, tripById, tripsFor, upcomingTrips } from "@aide/ai";
+import { billsFor, meetingRequestsFor, snapReceipt, snapsFor, tripOnDay, tripReceipts, calendarSuggestions, datesFor, deliveriesFor, deliveriesForBrief, meetingPrep, meetingsWhileAway, passportWarning, routinesFor, tripById, tripsFor, upcomingTrips } from "@aide/ai";
+import { CALENDAR_EVENTS_SCOPE, GMAIL_SEND_SCOPE } from "@aide/sync";
 import { appDb } from "./db";
 import { dayBounds } from "./time";
 
@@ -442,4 +443,14 @@ export function getSnap(userId: string, id: string, today: string) {
 
 export function getTripReceipts(userId: string, tripId: string) {
   return withUser(appDb(), userId, (tx) => tripReceipts(tx, tripId));
+}
+
+/** Meetings Aide is arranging (and ones finished in the last three weeks), the people she can pick from, and whether Aide can book. */
+export function getArrangements(userId: string) {
+  return withUser(appDb(), userId, async (tx) => {
+    const list = await meetingRequestsFor(tx, userId);
+    const people = await tx.select({ name: schema.people.name, emails: schema.people.emails }).from(schema.people).where(sql`cardinality(${schema.people.emails}) > 0`).orderBy(schema.people.name).limit(300);
+    const [conn] = await tx.select({ scopes: schema.connections.scopes }).from(schema.connections).where(and(eq(schema.connections.provider, "google"), eq(schema.connections.status, "active")));
+    return { list, people, canBook: !!conn?.scopes.includes(CALENDAR_EVENTS_SCOPE), canSend: !!conn?.scopes.includes(GMAIL_SEND_SCOPE) };
+  });
 }

@@ -13,6 +13,7 @@ Verification removes all three. Google's rules change: check the current require
 | `gmail.readonly` | **restricted** | Sort the user's inbox, find promises and follow-ups, write the morning brief and draft replies. Aide stores message text so it can do this continuously and search it for the user. |
 | `gmail.send` | sensitive | Send replies the user has reviewed and approved on the Approvals page. Asked for separately ("Allow sending"), only when the user chooses. Never sends on its own. |
 | `calendar.readonly` | sensitive | Show the day's schedule, prepare meeting notes in the brief and notice who the user meets with. |
+| `calendar.events` | sensitive | Add a meeting to the user's calendar, with invites, after the user approves it (when Aide has arranged a time over email). Asked for together with `gmail.send` ("Allow sending"). Never adds events on its own. |
 
 `gmail.readonly` is restricted, and Aide stores Gmail data on its servers, so Google also requires an annual
 **CASA security assessment** by an approved lab. Start this early: it takes weeks and has a cost (tier and price depend on the lab).

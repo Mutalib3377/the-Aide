@@ -40,7 +40,7 @@ describe("prompt injection: untrusted text stays data", () => {
     // add_routine and log_routine only touch her own routine checklist, which she sees on the dashboard.
     // add_date only adds to her own dates list; add_trip only to her own trips; add_delivery only to her own deliveries list.
     // add_bill and update_bill only change her own bills list (nothing is paid or sent), all reversible on the Bills page.
-    expect(TOOLS.map((t) => t.name).sort()).toEqual(["add_bill", "add_date", "add_delivery", "add_email_rule", "add_promise", "add_routine", "add_trip", "complete_promise", "draft_email", "get_calendar", "list_bills", "list_dates", "list_deliveries", "list_promises", "list_routines", "list_trips", "log_routine", "lookup_person", "read_email", "search_email", "search_memory", "update_bill", "weekly_review"]);
+    expect(TOOLS.map((t) => t.name).sort()).toEqual(["add_bill", "add_date", "add_delivery", "add_email_rule", "add_promise", "add_routine", "add_trip", "arrange_meeting", "complete_promise", "draft_email", "get_calendar", "list_bills", "list_dates", "list_deliveries", "list_promises", "list_routines", "list_trips", "log_routine", "lookup_person", "read_email", "search_email", "search_memory", "update_bill", "weekly_review"]);
   });
 });
 
