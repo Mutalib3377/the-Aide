@@ -8,7 +8,7 @@ import { cookies } from "next/headers";
 import { deleteAccount as deleteAll, logAction, schema, withUser } from "@aide/db";
 import { requireUser } from "@/lib/auth";
 import { appDb } from "@/lib/db";
-import { env } from "@/lib/env";
+import { env, isDemo } from "@/lib/env";
 import { revokeToken } from "@/lib/google";
 import { SESSION_COOKIE } from "@/lib/session";
 
@@ -45,6 +45,7 @@ export async function saveSettings(form: FormData) {
 
 export async function requestSync(form: FormData) {
   const user = await requireUser();
+  if (isDemo()) redirect("/settings?error=demo");
   const id = z.string().uuid().parse(form.get("id"));
   await withUser(appDb(), user.id, (tx) =>
     tx.update(schema.connections).set({ syncRequestedAt: new Date() }).where(and(eq(schema.connections.id, id), eq(schema.connections.status, "active"))),
@@ -55,6 +56,7 @@ export async function requestSync(form: FormData) {
 
 export async function disconnectGoogle(form: FormData) {
   const user = await requireUser();
+  if (isDemo()) redirect("/settings?error=demo");
   const id = z.string().uuid().parse(form.get("id"));
   const key = parseKey(env().TOKEN_ENCRYPTION_KEY);
   await withUser(appDb(), user.id, async (tx) => {
@@ -84,6 +86,7 @@ export async function disconnectGoogle(form: FormData) {
  */
 export async function deleteAccount(form: FormData) {
   const user = await requireUser();
+  if (isDemo()) redirect("/settings?error=demo");
   if (form.get("confirm") !== "DELETE") redirect("/settings?error=confirm");
   const key = parseKey(env().TOKEN_ENCRYPTION_KEY);
   const conns = await withUser(appDb(), user.id, (tx) => tx.select().from(schema.connections));

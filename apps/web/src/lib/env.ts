@@ -1,14 +1,20 @@
 import "server-only";
 import { z } from "zod";
 
+/** Demo mode needs no Google app: these get placeholders so the rest of the code doesn't change. */
+const demo = ["1", "true", "yes"].includes(String(process.env.DEMO_MODE ?? "").toLowerCase());
+const google = demo ? z.string().min(1).default("demo") : z.string().min(1);
+
 const schema = z.object({
+  /** Runs Aide on mock data for showing it: sign in with one click, nothing is sent to Google. */
+  DEMO_MODE: z.string().optional().transform(() => demo),
   DATABASE_URL: z.string().url(),
   DATABASE_APP_URL: z.string().url(),
   APP_URL: z.string().url().default("http://localhost:3000"),
   SESSION_SECRET: z.string().min(32, "SESSION_SECRET must be at least 32 characters"),
   TOKEN_ENCRYPTION_KEY: z.string().min(1),
-  GOOGLE_CLIENT_ID: z.string().min(1),
-  GOOGLE_CLIENT_SECRET: z.string().min(1),
+  GOOGLE_CLIENT_ID: google,
+  GOOGLE_CLIENT_SECRET: google,
   /** Needed for chat. Without it the chat page explains how to turn it on. */
   ANTHROPIC_API_KEY: z.string().min(1).optional(),
   VOYAGE_API_KEY: z.string().min(1).optional(),
@@ -33,3 +39,6 @@ export function env(): Env {
   cached = parsed.data;
   return cached;
 }
+
+/** True when Aide runs on mock data (DEMO_MODE=1). Safe to call where secrets may be missing. */
+export const isDemo = () => demo;
