@@ -2,6 +2,7 @@ import { CALENDAR_EVENTS_SCOPE, GMAIL_SEND_SCOPE } from "@aide/sync";
 import { requireUser } from "@/lib/auth";
 import { getConnections } from "@/lib/queries";
 import { getHealth } from "@/lib/health";
+import { isDemo } from "@/lib/env";
 import { fmtDateTime } from "@/lib/time";
 import { deleteAccount, disconnectGoogle, requestSync, saveSettings } from "./actions";
 import { saveMeetingSettings } from "../meetings/actions";
@@ -16,6 +17,7 @@ const NOTICES: Record<string, { text: string; bad?: boolean }> = {
   google: { text: "Something went wrong connecting Google. Please try again.", bad: true },
   invalid: { text: "Some settings were not valid. Nothing was saved.", bad: true },
   confirm: { text: "Type DELETE in capitals to delete your account. Nothing was deleted.", bad: true },
+  demo: { text: "That’s switched off in the demo, so the sample account stays as it is.", bad: true },
 };
 
 const JOIN = [
@@ -51,7 +53,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         : active.lastSyncAt
           ? `last synced ${fmtDateTime(active.lastSyncAt, user.timezone)}`
           : "first sync pending (the first one can take a few minutes)";
-  const workerOk = health.worker.status === "running";
+  const workerOk = isDemo() || health.worker.status === "running";
   const err = active?.lastError ?? broken?.lastError;
   return (
     <div className="page page-narrow">
@@ -107,7 +109,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <div className="row">
             <span className={workerOk ? "dot" : "dot dot-red"} aria-hidden />
             <span className={workerOk ? "xs" : "xs text-danger"} style={{ flex: 1 }}>
-              {workerOk
+              {isDemo()
+                ? "Demo mode: sample data, and nothing is sent to Google."
+                : workerOk
                 ? "Background updates are running."
                 : health.worker.status === "stale"
                   ? "Background updates have stopped. New email, reminders and briefs are paused."

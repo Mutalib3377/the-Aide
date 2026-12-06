@@ -3,6 +3,7 @@ import { ChevronRight } from "lucide-react";
 import type { EmailPayload } from "@aide/ai";
 import { GMAIL_SEND_SCOPE } from "@aide/sync";
 import { requireUser } from "@/lib/auth";
+import { isDemo } from "@/lib/env";
 import {
   getConnections,
   getPendingApprovals,
@@ -29,7 +30,7 @@ export default async function ApprovalsPage({
     conns.some((c) => c.provider === "google" && c.status === "error");
   const canSend = Boolean(google?.scopes.includes(GMAIL_SEND_SCOPE));
   const notice = q.sent
-    ? { text: "Sent.", bad: false }
+    ? { text: isDemo() ? "Sent (in the demo it’s only marked as sent: no real email left Aide)." : "Sent.", bad: false }
     : q.declined
       ? { text: "Declined. Aide won’t draft that one again.", bad: false }
       : q.error

@@ -32,6 +32,7 @@ export async function canWriteCalendar(appDb: SendDeps["appDb"], userId: string)
  * approval for this meeting. If the event already exists (same id), returns it instead.
  */
 export async function createCalendarEvent(userId: string, ev: NewEvent, deps: SendDeps): Promise<{ id: string; htmlLink: string | null; videoLink: string | null }> {
+  if (deps.demo) return { id: ev.id ?? `demo${Date.now()}`, htmlLink: calendarTemplateLink(ev), videoLink: null };
   const [conn] = await withUser(deps.appDb, userId, (tx) => tx.select().from(schema.connections).where(and(eq(schema.connections.provider, "google"), eq(schema.connections.status, "active"))));
   if (!conn) throw new SendNotAllowed("Google is not connected. Connect it in Settings.");
   if (!conn.scopes.includes(CALENDAR_EVENTS_SCOPE)) throw new SendNotAllowed("Aide can't add events to your calendar yet. Allow it in Settings.");

@@ -119,7 +119,7 @@ packages/db      Schema, migrations, row-level security, withUser()
 packages/core    Token encryption, permission rules
 packages/sync    Gmail, Calendar and people sync
 packages/ai      Claude client, triage, promises, memory, reply drafts, chat agent and tools, approvals, reminders, morning brief
-docs/            Deploy guide, Google verification, first-user runbook
+docs/            Deploy guide, Google verification, first-user runbook, demo guide
 deploy/          Docker Compose database init
 ```
 
@@ -139,6 +139,11 @@ You need Node 22, pnpm 10 and Postgres 16 with the pgvector extension.
 5. Start the web app: `pnpm dev`, then open http://localhost:3000
 6. In a second terminal, start the worker: `pnpm --filter @aide/worker dev`
    (or `pnpm --filter @aide/worker once` for a single sync pass)
+
+### Demo mode
+
+To show Aide to someone without a Google account, add `DEMO_MODE=1` to `apps/web/.env.local` and press
+**See the demo** on the sign-in page. It loads sample data and nothing is really sent. See `docs/demo.md`.
 
 ## Google setup (one time)
 

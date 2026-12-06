@@ -57,6 +57,8 @@ export async function replyHeaders(api: GoogleApi, externalId: string): Promise<
 
 export type SendDeps = {
   appDb: Db;
+  /** Demo mode: nothing goes to Google. Emails are recorded as sent and events get an add-to-calendar link. */
+  demo?: boolean;
   key: Buffer;
   clientId: string;
   clientSecret: string;
@@ -71,6 +73,10 @@ export class SendNotAllowed extends Error {}
  * her approval (see approvals); this function only sends.
  */
 export async function sendGmail(userId: string, email: OutgoingEmail, deps: SendDeps): Promise<{ id: string; threadId: string }> {
+  if (deps.demo) {
+    const id = `demo-${crypto.randomUUID()}`;
+    return { id, threadId: email.threadId ?? `demo-thread-${id.slice(5, 13)}` };
+  }
   const [conn] = await withUser(deps.appDb, userId, (tx) =>
     tx
       .select()

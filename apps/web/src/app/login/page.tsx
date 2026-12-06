@@ -1,4 +1,5 @@
 import { Logo } from "@/components/logo";
+import { isDemo } from "@/lib/env";
 
 const ERRORS: Record<string, string> = {
   denied: "Google sign-in was cancelled.",
@@ -20,7 +21,14 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         </div>
         {deleted && <p role="status" className="notice notice-good" style={{ textAlign: "left" }}><span className="notice-text">Your account and data were deleted, and Google access was revoked.</span></p>}
         {message && <p role="alert" className="notice notice-bad" style={{ textAlign: "left" }}><span className="notice-text">{message}</span></p>}
-        <a className="btn-p w-full" href="/api/auth/google?intent=login" style={{ minHeight: 44 }}>Continue with Google</a>
+        {isDemo() ? (
+          <form action="/api/auth/demo" method="post" className="w-full flex flex-col gap-2">
+            <button className="btn-p w-full" type="submit" style={{ minHeight: 44 }}>See the demo</button>
+            <span className="xs">You’ll be signed in as Amaka Obi, a made-up executive in Lagos. Everything is sample data, and nothing you do sends a real email.</span>
+          </form>
+        ) : (
+          <a className="btn-p w-full" href="/api/auth/google?intent=login" style={{ minHeight: 44 }}>Continue with Google</a>
+        )}
         <p className="xs">
           Never used to train AI models. <a href="/terms" className="underline">Terms</a> · <a href="/privacy" className="underline">Privacy</a>
         </p>

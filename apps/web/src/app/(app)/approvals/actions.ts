@@ -2,18 +2,17 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { parseKey } from "@aide/core";
 import { withUser } from "@aide/db";
 import { approveAndSend, followMeetingRequests, rejectApproval } from "@aide/ai";
 import { requireUser } from "@/lib/auth";
 import { appDb } from "@/lib/db";
-import { env } from "@/lib/env";
 import { report } from "@/lib/monitor";
+import { sendDeps } from "@/lib/send";
 
 /** A meeting Aide is arranging moves on as soon as she decides (sent: waiting for them; confirmed: booked). */
-async function moveMeetings(userId: string, send: { key: Buffer; clientId: string; clientSecret: string }) {
+async function moveMeetings(userId: string) {
   try {
-    await followMeetingRequests(userId, { appDb: appDb(), send: { appDb: appDb(), ...send } });
+    await followMeetingRequests(userId, { appDb: appDb(), send: sendDeps() });
   } catch (err) {
     report("approvals.meetings", err, { userId });
   }
@@ -38,10 +37,8 @@ export async function approveEmail(data: FormData) {
   const parsed = form.safeParse(Object.fromEntries(data));
   if (!parsed.success) redirect(`/approvals?error=${encodeURIComponent(parsed.error.issues[0]?.message ?? "Check the email")}#${data.get("id")}`);
   const { id, ...edits } = parsed.data;
-  const e = env();
-  const send = { key: parseKey(e.TOKEN_ENCRYPTION_KEY), clientId: e.GOOGLE_CLIENT_ID, clientSecret: e.GOOGLE_CLIENT_SECRET };
-  const r = await approveAndSend(user.id, id, edits, { appDb: appDb(), ...send });
-  if (r.ok) await moveMeetings(user.id, send);
+  const r = await approveAndSend(user.id, id, edits, sendDeps());
+  if (r.ok) await moveMeetings(user.id);
   revalidatePath("/", "layout");
   redirect(r.ok ? "/approvals?sent=1" : `/approvals#${id}`);
 }
@@ -51,8 +48,7 @@ export async function declineApproval(data: FormData) {
   const id = z.string().uuid().safeParse(data.get("id"));
   if (!id.success) return;
   await withUser(appDb(), user.id, (tx) => rejectApproval(tx, user.id, id.data));
-  const e = env();
-  await moveMeetings(user.id, { key: parseKey(e.TOKEN_ENCRYPTION_KEY), clientId: e.GOOGLE_CLIENT_ID, clientSecret: e.GOOGLE_CLIENT_SECRET });
+  await moveMeetings(user.id);
   revalidatePath("/", "layout");
   redirect("/approvals?declined=1");
 }

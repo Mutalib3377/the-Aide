@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Logo } from "@/components/logo";
+import { isDemo } from "@/lib/env";
 import { Bell, LogOut, Search, Sparkles } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { getConnections, getToday } from "@/lib/queries";
@@ -52,6 +53,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <Link href="/settings" className="round avatar-lg" aria-label="Settings" title={user.email}>{initials}</Link>
           </div>
         </header>
+        {isDemo() && (
+          <form action="/api/auth/demo?reset=1" method="post" className="demo-strip">
+            <span><b>Demo</b> · Sample data for a made-up executive. Nothing you approve is really sent.</span>
+            <button type="submit" className="btn-g btn-sm">Start over</button>
+          </form>
+        )}
         {children}
       </main>
     </div>
