@@ -40,6 +40,9 @@ export class LlmRefused extends Error {
 /** The answer was cut off or did not match the schema. Worth a retry later. */
 export class LlmBadOutput extends Error {}
 
+/** The provider is rate-limiting us (common on free tiers). Nothing is wrong with the input: wait and try again later. */
+export class LlmBusy extends Error {}
+
 /**
  * The real implementation, using the Anthropic SDK with structured outputs.
  * Credentials come from ANTHROPIC_API_KEY unless a key is passed. The SDK

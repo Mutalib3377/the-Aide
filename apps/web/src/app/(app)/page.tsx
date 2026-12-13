@@ -7,6 +7,7 @@ import { RoutineControl, Streak } from "./routines/controls";
 import { env } from "@/lib/env";
 import { fmtTime, greeting } from "@/lib/time";
 import { actOnReminder, draftFollowUp } from "./reminders/actions";
+import { aiReady } from "@/lib/ai";
 
 const KIND: Record<string, string> = { promise_due: "You promised", promise_owed: "Owed to you", follow_up: "No reply yet", keep_in_touch: "Keep in touch", routine: "Routine", bill: "Bill", date: "Coming up", trip: "Travel", delivery: "Delivery" };
 const KIND_ICON: Record<string, LucideIcon> = { promise_due: Handshake, promise_owed: Handshake, follow_up: MailQuestion, keep_in_touch: HeartHandshake, routine: Repeat, bill: Receipt, date: Cake, trip: Plane, delivery: Package };
@@ -15,7 +16,7 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 export default async function TodayPage() {
   const user = await requireUser();
   const [t, brief, reminders] = await Promise.all([getToday(user.id, user.timezone), getBrief(user.id, localDay(new Date(), user.timezone)), getActiveReminders(user.id)]);
-  const canDraft = !!env().ANTHROPIC_API_KEY;
+  const canDraft = aiReady();
   const first = user.name?.split(" ")[0] ?? "";
   const now = new Date();
 

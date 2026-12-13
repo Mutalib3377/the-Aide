@@ -1,7 +1,7 @@
 import { and, desc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { logAction, schema, withUser, type Db, type Tx } from "@aide/db";
 import { isAutomatedAddress, zonedMidnight } from "@aide/sync";
-import { LlmRefused, type Llm } from "./llm";
+import { LlmBusy, LlmRefused, type Llm } from "./llm";
 import { emailMemoryText, type Embedder } from "./memory";
 import { firstMatch, isCategoryAction, loadRules, ruleReason } from "./rules";
 import { parseDueDate, trimBody, triageRequest, type TriageItem, type TriageResult } from "./triage";
@@ -144,6 +144,8 @@ export async function thinkForUser(userId: string, deps: ThinkDeps): Promise<Thi
         const msg = e instanceof Error ? e.message : String(e);
         summary.errors.push(msg);
         summary.failed += batch.length;
+        // Rate-limited: these emails did nothing wrong, so don't count it against them. Stop and try next pass.
+        if (e instanceof LlmBusy) break;
         // A refusal won't change on retry, so give those emails up straight away.
         await deps.systemDb
           .update(schema.messages)

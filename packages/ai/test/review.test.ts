@@ -89,6 +89,8 @@ run("Weekly review in the database", () => {
       { userId, name: "Rent", amount: "2500000", currency: "NGN", dueDay: "2027-01-01" },
     ]);
     await withUser(app.db, userId, (tx) => logAction(tx, { userId, actor: "user", action: "bill.paid", summary: "Paid Ikeja Electric (₦18,000)." }));
+    // Logged "now"; move it into the week under review so the test doesn't depend on today's date.
+    await owner.db.update(schema.actionsLog).set({ createdAt: new Date("2026-12-02T12:00:00Z") }).where(eq(schema.actionsLog.action, "bill.paid"));
   });
 
   it("adds up her week and the week ahead, and only hers", async () => {

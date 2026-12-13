@@ -3,11 +3,12 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
-import { addTrip, addTripItem, cleanTrip, cleanTripItem, createClaudeLlm, scanTrips, tripDates } from "@aide/ai";
+import { addTrip, addTripItem, cleanTrip, cleanTripItem, scanTrips, tripDates } from "@aide/ai";
 import { logAction, schema, withUser } from "@aide/db";
 import { requireUser } from "@/lib/auth";
 import { appDb } from "@/lib/db";
 import { env } from "@/lib/env";
+import { AI_OFF, llm } from "@/lib/ai";
 
 const done = (path: string) => {
   revalidatePath("/trips", "layout");
@@ -98,11 +99,11 @@ export async function tripItemAction(form: FormData) {
 /** Looks through recent email for bookings now, instead of waiting for the worker. */
 export async function checkEmailForTrips() {
   const user = await requireUser();
-  const key = env().ANTHROPIC_API_KEY;
-  if (!key) redirect(`/trips?error=${encodeURIComponent("Aide needs its Anthropic key to read email. Add ANTHROPIC_API_KEY to .env.")}`);
+  const ai = llm();
+  if (!ai) redirect(`/trips?error=${encodeURIComponent(AI_OFF)}`);
   let s;
   try {
-    s = await scanTrips(user.id, { appDb: appDb(), llm: createClaudeLlm({ apiKey: key }), limit: 60 });
+    s = await scanTrips(user.id, { appDb: appDb(), llm: ai, limit: 60 });
   } catch (e) {
     redirect(`/trips?error=${msg(e, "Couldn't check your email")}`);
   }

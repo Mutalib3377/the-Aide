@@ -23,3 +23,5 @@ export * from "./snap";
 export * from "./ask";
 export * from "./arrange";
 export * from "./demo";
+export * from "./openai-compat";
+export * from "./provider";

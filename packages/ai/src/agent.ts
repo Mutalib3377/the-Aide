@@ -4,6 +4,7 @@ import { z } from "zod";
 import { schema, withUser, type Db } from "@aide/db";
 import { FALLBACK_BETA, MODELS } from "./llm";
 import type { Embedder } from "./memory";
+import { ProviderHttpError } from "./openai-compat";
 import { TOOLS, type ChatTool } from "./tools";
 
 type Beta = Anthropic.Beta.Messages.BetaMessage;
@@ -134,7 +135,7 @@ export async function runChatTurn(
       retries = 0;
     } catch (e) {
       // A tool input that could not be parsed, or a dropped connection: try the step again once or twice.
-      if (e instanceof Anthropic.APIError || retries++ >= 2) throw e;
+      if (e instanceof Anthropic.APIError || e instanceof ProviderHttpError || retries++ >= 2) throw e;
       step--;
       continue;
     }

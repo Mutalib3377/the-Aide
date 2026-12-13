@@ -41,7 +41,16 @@ else
   ask LEGAL_NAME "Company or person running this service (shown on the privacy policy)"
   ask GOOGLE_CLIENT_ID "Google OAuth client ID"
   ask GOOGLE_CLIENT_SECRET "Google OAuth client secret" "" secret
-  ask ANTHROPIC_API_KEY "Claude API key (leave empty to add later)" "" secret
+  ask AI_PROVIDER "AI service: claude, gemini, groq, xai, deepseek or openrouter (see docs/ai-providers.md)" "claude"
+  if [ "$AI_PROVIDER" = claude ]; then
+    ask ANTHROPIC_API_KEY "Claude API key (leave empty to add later)" "" secret
+    AI_API_KEY=; AI_MODEL=; AI_MODEL_FAST=
+  else
+    ANTHROPIC_API_KEY=
+    ask AI_API_KEY "$AI_PROVIDER API key (leave empty to add later)" "" secret
+    ask AI_MODEL "Model name for drafting and chat (see docs/ai-providers.md)"
+    ask AI_MODEL_FAST "Cheaper model for sorting email (optional, leave empty to use the same)"
+  fi
   ask RECALL_API_KEY "Recall.ai API key for the note-taker (leave empty to add later)" "" secret
   ask RECALL_REGION "Recall.ai region (us-east-1, us-west-2, eu-central-1, ap-northeast-1)" "us-east-1"
   ask ALERT_WEBHOOK_URL "Slack/Discord webhook for error alerts (optional)"
@@ -54,7 +63,11 @@ CONTACT_EMAIL=$CONTACT_EMAIL
 LEGAL_NAME=$LEGAL_NAME
 GOOGLE_CLIENT_ID=$GOOGLE_CLIENT_ID
 GOOGLE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET
+AI_PROVIDER=$AI_PROVIDER
 ANTHROPIC_API_KEY=$ANTHROPIC_API_KEY
+AI_API_KEY=$AI_API_KEY
+AI_MODEL=$AI_MODEL
+AI_MODEL_FAST=$AI_MODEL_FAST
 RECALL_API_KEY=$RECALL_API_KEY
 RECALL_REGION=$RECALL_REGION
 ALERT_WEBHOOK_URL=$ALERT_WEBHOOK_URL
@@ -64,7 +77,7 @@ SESSION_SECRET=$(gen 48)
 TOKEN_ENCRYPTION_KEY=$(openssl rand -base64 32)
 ENV
   # Empty optional values must be removed, not left blank (the app treats blank as "set").
-  sed -i -E '/^(ANTHROPIC_API_KEY|RECALL_API_KEY|ALERT_WEBHOOK_URL|CONTACT_EMAIL|LEGAL_NAME)=$/d' .env
+  sed -i -E '/^(ANTHROPIC_API_KEY|AI_API_KEY|AI_MODEL|AI_MODEL_FAST|RECALL_API_KEY|ALERT_WEBHOOK_URL|CONTACT_EMAIL|LEGAL_NAME)=$/d' .env
   echo "Wrote .env (readable by root only)."
   echo "IMPORTANT: copy TOKEN_ENCRYPTION_KEY from .env to your password manager. Without it, everyone must reconnect Google after a restore."
 fi

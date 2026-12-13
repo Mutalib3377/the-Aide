@@ -3,13 +3,14 @@ import { getActiveReminders } from "@/lib/queries";
 import { env } from "@/lib/env";
 import { fmtDateTime } from "@/lib/time";
 import { actOnReminder, draftFollowUp } from "./actions";
+import { aiReady } from "@/lib/ai";
 
 const KIND: Record<string, string> = { promise_due: "You promised", promise_owed: "Owed to you", follow_up: "No reply yet", keep_in_touch: "Keep in touch", routine: "Routine", bill: "Bill", date: "Coming up", trip: "Travel", delivery: "Delivery" };
 
 export default async function RemindersPage() {
   const user = await requireUser();
   const list = await getActiveReminders(user.id);
-  const canDraft = !!env().ANTHROPIC_API_KEY;
+  const canDraft = aiReady();
   return (
     <div className="page page-narrow">
       <header className="page-head">

@@ -3,13 +3,14 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
-import { createClaudeLlm, fileCard, imageType, keepReceipt, readSnap, setSnapStatus, SNAP_MAX_BYTES, snapToBill, snapToPromises, type SnapTodo } from "@aide/ai";
+import { fileCard, imageType, keepReceipt, readSnap, setSnapStatus, SNAP_MAX_BYTES, snapToBill, snapToPromises, type SnapTodo } from "@aide/ai";
 import { logAction, schema, withUser, type Snap, type Tx, type User } from "@aide/db";
 import { requireUser } from "@/lib/auth";
 import { appDb } from "@/lib/db";
 import { env } from "@/lib/env";
 import { report } from "@/lib/monitor";
 import { createRateLimiter } from "@/lib/rate-limit";
+import { AI_OFF, llm } from "@/lib/ai";
 
 /** Each photo is one call to the strongest model: cap how fast one account can send them. */
 const g = globalThis as unknown as { __aideSnapLimit?: ReturnType<typeof createRateLimiter> };
@@ -21,8 +22,8 @@ const msg = (e: unknown, fallback: string) => encodeURIComponent(e instanceof Er
 /** Reads a photo she took. Returns the new snap's id, or a message to show her. */
 export async function uploadSnap(form: FormData): Promise<{ id: string } | { error: string }> {
   const user = await requireUser();
-  const key = env().ANTHROPIC_API_KEY;
-  if (!key) return { error: "Aide needs its Anthropic key to read photos. Add ANTHROPIC_API_KEY to .env." };
+  const ai = llm();
+  if (!ai) return { error: AI_OFF };
   const wait = limiter.take(user.id);
   if (wait) return { error: `That's a lot of photos at once. Try again in ${Math.ceil(wait / 60)} minute${wait > 60 ? "s" : ""}.` };
   const file = form.get("photo");
@@ -32,7 +33,7 @@ export async function uploadSnap(form: FormData): Promise<{ id: string } | { err
   const mediaType = imageType(bytes);
   if (!mediaType) return { error: "That isn’t a photo Aide can read. Use a JPEG, PNG or WebP picture." };
   try {
-    const snap = await readSnap(user, { mediaType, data: Buffer.from(bytes).toString("base64") }, { appDb: appDb(), llm: createClaudeLlm({ apiKey: key }) });
+    const snap = await readSnap(user, { mediaType, data: Buffer.from(bytes).toString("base64") }, { appDb: appDb(), llm: ai });
     revalidatePath("/snaps");
     return { id: snap.id };
   } catch (e) {

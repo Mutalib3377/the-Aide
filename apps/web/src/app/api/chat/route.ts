@@ -1,11 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
-import { createClaudeChatModel, createVoyageEmbedder, runChatTurn, type ChatEvent } from "@aide/ai";
+import { createVoyageEmbedder, runChatTurn, type ChatEvent } from "@aide/ai";
 import { currentUserId } from "@/lib/auth";
 import { appDb } from "@/lib/db";
 import { env } from "@/lib/env";
 import { report } from "@/lib/monitor";
 import { createRateLimiter } from "@/lib/rate-limit";
+import { chatModel } from "@/lib/ai";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -28,9 +29,8 @@ export async function POST(req: NextRequest) {
   const parsed = body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Bad request" }, { status: 400 });
   const e = env();
-  if (!e.ANTHROPIC_API_KEY) return NextResponse.json({ error: "Chat is not set up yet: add ANTHROPIC_API_KEY to the server's environment." }, { status: 503 });
-
-  const model = createClaudeChatModel({ apiKey: e.ANTHROPIC_API_KEY });
+  const model = chatModel();
+  if (!model) return NextResponse.json({ error: "Chat is not set up yet: add an AI key to the server's settings (see docs/ai-providers.md)." }, { status: 503 });
   const embed = e.VOYAGE_API_KEY ? createVoyageEmbedder(e.VOYAGE_API_KEY) : undefined;
   const enc = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({

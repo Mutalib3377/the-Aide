@@ -15,8 +15,14 @@ const schema = z.object({
   TOKEN_ENCRYPTION_KEY: z.string().min(1),
   GOOGLE_CLIENT_ID: google,
   GOOGLE_CLIENT_SECRET: google,
-  /** Needed for chat. Without it the chat page explains how to turn it on. */
+  /** Which AI runs Aide (see docs/ai-providers.md). Without any, AI features explain how to turn them on. */
   ANTHROPIC_API_KEY: z.string().min(1).optional(),
+  AI_PROVIDER: z.string().optional(),
+  AI_API_KEY: z.string().optional(),
+  AI_MODEL: z.string().optional(),
+  AI_MODEL_FAST: z.string().optional(),
+  AI_BASE_URL: z.string().optional(),
+  AI_MAX_OUTPUT_TOKENS: z.string().optional(),
   VOYAGE_API_KEY: z.string().min(1).optional(),
   /** Optional Slack/Discord-style incoming webhook for error alerts. */
   ALERT_WEBHOOK_URL: z.string().url().optional(),
