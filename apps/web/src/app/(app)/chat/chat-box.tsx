@@ -115,7 +115,7 @@ export function ChatBox({ conversationId, initial, enabled, firstName, title, vo
         <div ref={end} />
       </div>
       {dictate.error && <p className="notice notice-bad" role="alert"><span className="notice-text">{dictate.error}</span></p>}
-      {!enabled && <p className="notice"><span className="notice-text">Ask Aide isn’t switched on yet. Add <code>ANTHROPIC_API_KEY</code> to the server and restart.</span></p>}
+      {!enabled && <p className="notice"><span className="notice-text">Ask Aide isn’t switched on yet. Add an AI key to the server’s settings and restart (see docs/ai-providers.md).</span></p>}
       <form
         className="composer"
         onSubmit={(e) => {

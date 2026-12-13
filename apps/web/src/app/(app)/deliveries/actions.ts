@@ -3,11 +3,12 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
-import { addDelivery, cleanDelivery, createClaudeLlm, markDelivered, scanDeliveries } from "@aide/ai";
+import { addDelivery, cleanDelivery, markDelivered, scanDeliveries } from "@aide/ai";
 import { logAction, schema, withUser } from "@aide/db";
 import { requireUser } from "@/lib/auth";
 import { appDb } from "@/lib/db";
 import { env } from "@/lib/env";
+import { AI_OFF, llm } from "@/lib/ai";
 
 const done = (path: string) => {
   revalidatePath("/deliveries");
@@ -54,11 +55,11 @@ export async function deliveryAction(form: FormData) {
 /** Looks through recent email for orders now, instead of waiting for the worker. */
 export async function checkEmailForDeliveries() {
   const user = await requireUser();
-  const key = env().ANTHROPIC_API_KEY;
-  if (!key) redirect(`/deliveries?error=${encodeURIComponent("Aide needs its Anthropic key to read email. Add ANTHROPIC_API_KEY to .env.")}`);
+  const ai = llm();
+  if (!ai) redirect(`/deliveries?error=${encodeURIComponent(AI_OFF)}`);
   let s;
   try {
-    s = await scanDeliveries(user.id, { appDb: appDb(), llm: createClaudeLlm({ apiKey: key }), limit: 60 });
+    s = await scanDeliveries(user.id, { appDb: appDb(), llm: ai, limit: 60 });
   } catch (e) {
     redirect(`/deliveries?error=${msg(e, "Couldn't check your email")}`);
   }

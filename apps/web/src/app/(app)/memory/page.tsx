@@ -1,13 +1,14 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { Brain, Camera, ExternalLink, Handshake, Mail, NotebookPen, Search, type LucideIcon } from "lucide-react";
-import { askMemory, createClaudeLlm, createVoyageEmbedder, localDay, type FoundRecord, type RecordKind } from "@aide/ai";
+import { askMemory, createVoyageEmbedder, localDay, type FoundRecord, type RecordKind } from "@aide/ai";
 import type { User } from "@aide/db";
 import { requireUser } from "@/lib/auth";
 import { appDb } from "@/lib/db";
 import { env } from "@/lib/env";
 import { report } from "@/lib/monitor";
 import { createRateLimiter } from "@/lib/rate-limit";
+import { llm } from "@/lib/ai";
 
 export const dynamic = "force-dynamic";
 
@@ -67,6 +68,7 @@ function Thinking() {
 
 async function Answer({ user, q }: { user: User; q: string }) {
   const e = env();
+  const ai = llm();
   const wait = limiter.take(user.id);
   if (wait) return <p role="alert" className="notice notice-bad"><span className="notice-text">That’s a lot of questions at once. Try again in {Math.ceil(wait / 60)} minute{wait > 60 ? "s" : ""}.</span></p>;
   let r;
@@ -74,7 +76,7 @@ async function Answer({ user, q }: { user: User; q: string }) {
     r = await askMemory(user, q, {
       appDb: appDb(),
       today: localDay(new Date(), user.timezone),
-      ...(e.ANTHROPIC_API_KEY ? { llm: createClaudeLlm({ apiKey: e.ANTHROPIC_API_KEY }) } : {}),
+      ...(ai ? { llm: ai } : {}),
       ...(e.VOYAGE_API_KEY ? { embed: createVoyageEmbedder(e.VOYAGE_API_KEY) } : {}),
     });
   } catch (err) {
@@ -84,7 +86,7 @@ async function Answer({ user, q }: { user: User; q: string }) {
   const nothing = !r.answer && !r.more.length;
   return (
     <>
-      {!e.ANTHROPIC_API_KEY && r.more.length > 0 && <p className="notice"><span className="notice-text">Add ANTHROPIC_API_KEY to .env and Aide will answer as well as find. Here’s what mentions it:</span></p>}
+      {!ai && r.more.length > 0 && <p className="notice"><span className="notice-text">Set up Aide’s AI (see docs/ai-providers.md) and it will answer as well as find. Here’s what mentions it:</span></p>}
       {(r.answer || nothing) && (
         <section className={`card memory-answer ${r.confidence === "not_found" || nothing ? "memory-none" : ""}`} aria-live="polite">
           <span className="memory-label"><Brain aria-hidden />{nothing ? "Nothing found" : r.confidence === "clear" ? "From your records" : r.confidence === "partial" ? "Part of the answer" : "Not in your records"}</span>

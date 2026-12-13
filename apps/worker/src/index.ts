@@ -4,14 +4,14 @@ import { hostname } from "node:os";
 import { createReporter, parseKey } from "@aide/core";
 import { createDb, schema } from "@aide/db";
 import { dueGoogleConnections, syncGoogleConnection } from "@aide/sync";
-import { allUserIds, bookBots, generateReview, scanBills, scanTrips, scanDeliveries, checkBots, createRecallClient, dueBotUsers, RECALL_REGIONS, createClaudeLlm, createVoyageEmbedder, draftReplies, dueArrangeUsers, dueDraftUsers, followMeetingRequests, dueMinutesUsers, dueThinkUsers, generateBrief, planJoinsForUser, remindUser, thinkForUser, writeMinutes } from "@aide/ai";
+import { allUserIds, bookBots, generateReview, scanBills, scanTrips, scanDeliveries, checkBots, createRecallClient, dueBotUsers, RECALL_REGIONS, aiConfigFromEnv, createLlm, createVoyageEmbedder, draftReplies, dueArrangeUsers, dueDraftUsers, followMeetingRequests, dueMinutesUsers, dueThinkUsers, generateBrief, planJoinsForUser, remindUser, thinkForUser, writeMinutes } from "@aide/ai";
 
 /**
  * Background worker. Every TICK_SECONDS it finds Google connections that are due
  * (never synced, "Sync now" pressed, or not synced for SYNC_EVERY_MINUTES) and syncs them.
  * Several workers can run at once: each connection is claimed before it is synced.
  * After syncing, it sorts new email with Claude (triage, promises, memory) and drafts
- * replies to urgent and waiting email for her approval, when ANTHROPIC_API_KEY is set.
+ * replies to urgent and waiting email for her approval, when an AI provider is set up (docs/ai-providers.md).
  * About once a minute it also plans and shows reminders (promises, follow-ups, keep in touch) and writes
  * each user's morning brief once her brief time has passed (emailed to herself only if she turned that on).
  * It also applies her meeting rules (which calls the note-taker should join) and writes minutes for
@@ -32,6 +32,12 @@ const env = z
     SYNC_EVERY_MINUTES: z.coerce.number().int().positive().default(2),
     SYNC_CONCURRENCY: z.coerce.number().int().positive().default(3),
     ANTHROPIC_API_KEY: z.string().min(1).optional(),
+    AI_PROVIDER: z.string().optional(),
+    AI_API_KEY: z.string().optional(),
+    AI_MODEL: z.string().optional(),
+    AI_MODEL_FAST: z.string().optional(),
+    AI_BASE_URL: z.string().optional(),
+    AI_MAX_OUTPUT_TOKENS: z.string().optional(),
     VOYAGE_API_KEY: z.string().min(1).optional(),
     ALERT_WEBHOOK_URL: z.string().url().optional(),
     RECALL_API_KEY: z.string().min(1).optional(),
@@ -49,11 +55,12 @@ const deps = {
   clientSecret: env.GOOGLE_CLIENT_SECRET,
 };
 
-const thinkDeps = env.ANTHROPIC_API_KEY
+const ai = aiConfigFromEnv(process.env);
+const thinkDeps = ai
   ? {
       appDb: app.db,
       systemDb: system.db,
-      llm: createClaudeLlm({ apiKey: env.ANTHROPIC_API_KEY }),
+      llm: createLlm(ai),
       ...(env.VOYAGE_API_KEY ? { embed: createVoyageEmbedder(env.VOYAGE_API_KEY) } : {}),
     }
   : null;
@@ -177,7 +184,7 @@ async function think() {
 let stopping = false;
 let wake: () => void = () => {};
 async function main() {
-  log("worker started", { tick: env.TICK_SECONDS, every: env.SYNC_EVERY_MINUTES, ai: thinkDeps ? (thinkDeps.embed ? "on, with vector memory" : "on") : "off (set ANTHROPIC_API_KEY)", noteTaker: recall ? `on (${env.RECALL_REGION})` : "off (set RECALL_API_KEY)" });
+  log("worker started", { tick: env.TICK_SECONDS, every: env.SYNC_EVERY_MINUTES, ai: ai ? `${ai.label}${ai.provider === "claude" ? "" : ` (${ai.model})`}${thinkDeps?.embed ? ", with vector memory" : ""}` : "off (see docs/ai-providers.md)", noteTaker: recall ? `on (${env.RECALL_REGION})` : "off (set RECALL_API_KEY)" });
   if (process.argv.includes("--once")) {
     await tick();
     await heartbeat();

@@ -4,10 +4,11 @@ import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { schema, withUser } from "@aide/db";
-import { completeReminder, createClaudeLlm, draftNudge, snoozeReminder } from "@aide/ai";
+import { completeReminder, draftNudge, snoozeReminder } from "@aide/ai";
 import { requireUser } from "@/lib/auth";
 import { appDb } from "@/lib/db";
 import { env } from "@/lib/env";
+import { llm } from "@/lib/ai";
 
 const input = z.object({ id: z.string().uuid(), action: z.enum(["done", "dismiss", "snooze"]) });
 
@@ -25,9 +26,9 @@ export async function actOnReminder(form: FormData) {
 export async function draftFollowUp(form: FormData) {
   const user = await requireUser();
   const id = z.string().uuid().safeParse(form.get("id"));
-  const key = env().ANTHROPIC_API_KEY;
-  if (!id.success || !key) return;
-  const { approvalId } = await draftNudge(user.id, id.data, { appDb: appDb(), llm: createClaudeLlm({ apiKey: key }) });
+  const ai = llm();
+  if (!id.success || !ai) return;
+  const { approvalId } = await draftNudge(user.id, id.data, { appDb: appDb(), llm: ai });
   revalidatePath("/", "layout");
   redirect(`/approvals#${approvalId}`);
 }

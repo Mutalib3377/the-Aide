@@ -119,7 +119,7 @@ packages/db      Schema, migrations, row-level security, withUser()
 packages/core    Token encryption, permission rules
 packages/sync    Gmail, Calendar and people sync
 packages/ai      Claude client, triage, promises, memory, reply drafts, chat agent and tools, approvals, reminders, morning brief
-docs/            Deploy guide, Google verification, first-user runbook, demo guide
+docs/            Deploy guide, Google verification, first-user runbook, demo guide, AI providers, free launch
 deploy/          Docker Compose database init
 ```
 
@@ -134,7 +134,8 @@ You need Node 22, pnpm 10 and Postgres 16 with the pgvector extension.
    CREATE ROLE aide_app LOGIN PASSWORD 'change-me';
    ```
 3. Copy `.env.example` to `apps/web/.env.local` and fill it in (see "Google setup" below).
-   For email sorting, drafts and chat, add `ANTHROPIC_API_KEY` (a Claude API key from platform.claude.com).
+   For email sorting, drafts and chat, add `ANTHROPIC_API_KEY` (a Claude API key from platform.claude.com),
+   or another AI service: see `docs/ai-providers.md`.
 4. Apply migrations: `DATABASE_URL=postgres://... pnpm db:migrate`
 5. Start the web app: `pnpm dev`, then open http://localhost:3000
 6. In a second terminal, start the worker: `pnpm --filter @aide/worker dev`
@@ -170,6 +171,8 @@ Database tests wipe the database they are given. Point them at a throwaway datab
 Quality evals (real API calls): `pnpm --filter @aide/ai eval` or `... eval triage` / `... eval drafts --runs 3`.
 
 ## Deploy
+
+On a budget? `docs/free-launch.md` runs everything on a free server.
 
 `docker compose up -d --build` after filling in `.env`. Full guide, monitoring and backups: `docs/deploy.md`.
 

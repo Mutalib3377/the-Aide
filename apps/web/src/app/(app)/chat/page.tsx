@@ -6,6 +6,7 @@ import { getConversationMessages, getConversations } from "@/lib/queries";
 import { fmtDay } from "@/lib/time";
 import { splitVoice } from "@/lib/voice";
 import { ChatBox } from "./chat-box";
+import { aiReady } from "@/lib/ai";
 
 export default async function ChatPage({ searchParams }: { searchParams: Promise<{ c?: string; voice?: string }> }) {
   const user = await requireUser();
@@ -13,7 +14,7 @@ export default async function ChatPage({ searchParams }: { searchParams: Promise
   const conversations = await getConversations(user.id);
   const current = conversations.find((x) => x.id === c) ?? null;
   const history = current ? displayMessages(await getConversationMessages(user.id, current.id)) : [];
-  const enabled = Boolean(env().ANTHROPIC_API_KEY);
+  const enabled = aiReady();
   return (
     <div className="page chat-layout">
       <ChatBox key={current?.id ?? `new${voice ?? ""}`} voice={!current && !!voice} conversationId={current?.id ?? null} initial={history} enabled={enabled} firstName={user.name?.split(" ")[0] ?? null} title={current?.title ?? null} />
