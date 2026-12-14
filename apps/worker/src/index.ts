@@ -1,10 +1,8 @@
-import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { hostname } from "node:os";
-import { createReporter, parseKey } from "@aide/core";
-import { createDb, schema } from "@aide/db";
-import { dueGoogleConnections, syncGoogleConnection } from "@aide/sync";
-import { allUserIds, bookBots, generateReview, scanBills, scanTrips, scanDeliveries, checkBots, createRecallClient, dueBotUsers, RECALL_REGIONS, aiConfigFromEnv, createLlm, createVoyageEmbedder, draftReplies, dueArrangeUsers, dueDraftUsers, followMeetingRequests, dueMinutesUsers, dueThinkUsers, generateBrief, planJoinsForUser, remindUser, thinkForUser, writeMinutes } from "@aide/ai";
+import { parseKey } from "@aide/core";
+import { createDb } from "@aide/db";
+import { aiConfigFromEnv, createLlm, createRecallClient, createVoyageEmbedder, createWorkerPass, RECALL_REGIONS } from "@aide/ai";
 
 /**
  * Background worker. Every TICK_SECONDS it finds Google connections that are due
@@ -67,143 +65,35 @@ const thinkDeps = ai
 
 const recall = env.RECALL_API_KEY ? createRecallClient({ apiKey: env.RECALL_API_KEY, region: env.RECALL_REGION }) : null;
 
-const report = createReporter({ service: "worker", webhookUrl: env.ALERT_WEBHOOK_URL });
-const workerId = `${hostname()}:${process.pid}`;
-const startedAt = new Date();
-
-/** Lets /api/health see that a worker is alive (and its last error). */
-async function heartbeat(error?: unknown) {
-  const now = new Date();
-  const err = error === undefined ? {} : { lastError: (error instanceof Error ? error.message : String(error)).slice(0, 300), lastErrorAt: now };
-  await system.db
-    .insert(schema.workerHeartbeats)
-    .values({ id: workerId, startedAt, lastTickAt: now, ...err })
-    .onConflictDoUpdate({ target: schema.workerHeartbeats.id, set: { lastTickAt: now, ...err } });
-}
-
-const log = (msg: string, extra: Record<string, unknown> = {}) => console.log(JSON.stringify({ at: new Date().toISOString(), msg, ...extra }));
-
-async function tick() {
-  const due = await dueGoogleConnections(system.db, env.SYNC_EVERY_MINUTES);
-  for (let i = 0; i < due.length; i += env.SYNC_CONCURRENCY) {
-    await Promise.all(
-      due.slice(i, i + env.SYNC_CONCURRENCY).map(async (id) => {
-        const started = Date.now();
-        try {
-          const s = await syncGoogleConnection(id, deps);
-          if (s) log(s.error ? "sync failed" : "sync done", { ...s, ms: Date.now() - started });
-        } catch (e) {
-          report("sync", e, { connectionId: id });
-        }
-      }),
-    );
-  }
-  if (recall) await followBots();
-  if (thinkDeps) await think();
-  if (Date.now() - lastRemind >= 60_000) {
-    lastRemind = Date.now();
-    await remind();
-  }
-}
-
-let lastRemind = 0;
-async function remind() {
-  for (const userId of await allUserIds(system.db)) {
-    try {
-      if (thinkDeps) {
-        const bills = await scanBills(userId, { appDb: app.db, llm: thinkDeps.llm });
-        if (bills.checked || bills.failed) log("bills checked", { userId, ...bills });
-        const trips = await scanTrips(userId, { appDb: app.db, llm: thinkDeps.llm });
-        if (trips.checked || trips.failed) log("trips checked", { userId, ...trips });
-        const parcels = await scanDeliveries(userId, { appDb: app.db, llm: thinkDeps.llm });
-        if (parcels.checked || parcels.failed) log("deliveries checked", { userId, ...parcels });
-      }
-      const r = await remindUser(userId, { appDb: app.db });
-      if (r && (r.created || r.cancelled || r.fired)) log("reminders", r);
-      const joins = await planJoinsForUser(userId, { appDb: app.db });
-      if (joins) log("meeting rules applied", { userId, changed: joins });
-      if (recall) {
-        const bots = await bookBots(userId, { appDb: app.db, recall });
-        if (bots.booked || bots.cancelled || bots.errors.length) log(bots.errors.length ? "note-taker booking had errors" : "note-taker booked", { userId, ...bots });
-      }
-      const b = await generateBrief(userId, { appDb: app.db, send: deps, ...(thinkDeps ? { llm: thinkDeps.llm } : {}) });
-      if (b) log("brief ready", { userId, ...b });
-      const w = await generateReview(userId, { appDb: app.db, send: deps, ...(thinkDeps ? { llm: thinkDeps.llm } : {}) });
-      if (w) log("weekly review ready", { userId, ...w });
-    } catch (e) {
-      report("remind", e, { userId });
-    }
-  }
-  // Meetings Aide is arranging: notice approvals, read replies, book, nudge.
-  for (const userId of await dueArrangeUsers(system.db)) {
-    try {
-      const m = await followMeetingRequests(userId, { appDb: app.db, send: deps, ...(thinkDeps ? { llm: thinkDeps.llm } : {}) });
-      if (m.sent || m.replies || m.booked || m.nudged || m.errors.length) log(m.errors.length ? "arranging had errors" : "arranging", { userId, ...m });
-    } catch (e) {
-      report("arrange", e, { userId });
-    }
-  }
-}
-
-/** Checks on note-taker bots that are due or in a call (each at most every two minutes). */
-async function followBots() {
-  for (const userId of await dueBotUsers(system.db)) {
-    try {
-      const s = await checkBots(userId, { appDb: app.db, recall: recall! });
-      if (s.transcripts || s.failed || s.errors.length) log(s.errors.length ? "note-taker check had errors" : "note-taker update", { userId, ...s });
-    } catch (e) {
-      report("bots", e, { userId });
-    }
-  }
-}
-
-async function think() {
-  const users = new Set([...(await dueThinkUsers(system.db)), ...(await dueDraftUsers(system.db))]);
-  for (const userId of users) {
-    const started = Date.now();
-    try {
-      const s = await thinkForUser(userId, thinkDeps!);
-      if (!s) continue; // another worker has this user
-      if (s.sorted || s.autoFiled || s.failed) log(s.errors.length ? "triage had errors" : "triage done", { ...s, ms: Date.now() - started });
-      const d = await draftReplies(userId, thinkDeps!);
-      if (d.drafted || d.skipped || d.errors.length) log(d.errors.length ? "drafting had errors" : "drafts ready", { userId, ...d });
-    } catch (e) {
-      report("think", e, { userId });
-    }
-  }
-  for (const userId of await dueMinutesUsers(system.db)) {
-    try {
-      const s = await writeMinutes(userId, thinkDeps!);
-      if (s.written || s.failed) log(s.errors.length ? "minutes had errors" : "minutes ready", { userId, ...s });
-    } catch (e) {
-      report("minutes", e, { userId });
-    }
-  }
-}
+const pass = createWorkerPass({
+  systemDb: system.db,
+  appDb: app.db,
+  google: { key: deps.key, clientId: deps.clientId, clientSecret: deps.clientSecret },
+  ...(thinkDeps ? { llm: thinkDeps.llm, ...(thinkDeps.embed ? { embed: thinkDeps.embed } : {}) } : {}),
+  recall,
+  syncEveryMinutes: env.SYNC_EVERY_MINUTES,
+  syncConcurrency: env.SYNC_CONCURRENCY,
+  workerId: `${hostname()}:${process.pid}`,
+  alertWebhookUrl: env.ALERT_WEBHOOK_URL,
+});
+const log = pass.log;
 
 let stopping = false;
 let wake: () => void = () => {};
 async function main() {
   log("worker started", { tick: env.TICK_SECONDS, every: env.SYNC_EVERY_MINUTES, ai: ai ? `${ai.label}${ai.provider === "claude" ? "" : ` (${ai.model})`}${thinkDeps?.embed ? ", with vector memory" : ""}` : "off (see docs/ai-providers.md)", noteTaker: recall ? `on (${env.RECALL_REGION})` : "off (set RECALL_API_KEY)" });
   if (process.argv.includes("--once")) {
-    await tick();
-    await heartbeat();
+    await pass.tick().catch(() => {});
   } else {
     while (!stopping) {
-      try {
-        await tick();
-        await heartbeat();
-      } catch (e) {
-        report("tick", e);
-        await heartbeat(e).catch(() => {});
-      }
+      await pass.tick().catch(() => {}); // already reported and recorded in the heartbeat
       await new Promise<void>((r) => {
         wake = r;
         setTimeout(r, env.TICK_SECONDS * 1000);
       });
     }
   }
-  await system.db.delete(schema.workerHeartbeats).where(eq(schema.workerHeartbeats.id, workerId)).catch(() => {});
+  await pass.stop();
   await Promise.all([system.close(), app.close()]);
   log("worker stopped");
 }

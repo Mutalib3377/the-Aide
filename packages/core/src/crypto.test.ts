@@ -28,4 +28,9 @@ describe("token encryption", () => {
     expect(() => parseKey(Buffer.from("short").toString("base64"))).toThrow(/32 bytes/);
     expect(() => parseKey(undefined)).toThrow(/not set/);
   });
+  it("turns a long random string from a host into a stable 32-byte key", () => {
+    const made = randomBytes(48).toString("base64");
+    expect(parseKey(made)).toHaveLength(32);
+    expect(parseKey(made).equals(parseKey(made))).toBe(true);
+  });
 });
