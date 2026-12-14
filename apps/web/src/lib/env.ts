@@ -24,6 +24,8 @@ const schema = z.object({
   AI_BASE_URL: z.string().optional(),
   AI_MAX_OUTPUT_TOKENS: z.string().optional(),
   VOYAGE_API_KEY: z.string().min(1).optional(),
+  /** Free hosting: the secret an outside timer sends to /api/cron/tick to run the background work. */
+  CRON_SECRET: z.preprocess((v) => (v === "" ? undefined : v), z.string().min(24, "CRON_SECRET must be at least 24 characters").optional()),
   /** Optional Slack/Discord-style incoming webhook for error alerts. */
   ALERT_WEBHOOK_URL: z.string().url().optional(),
   /** Shown on the privacy policy and terms: who runs this service and how to reach them. */

@@ -1,0 +1,49 @@
+# Free hosting on Render (see docs/free-launch.md). Render reads this when you create a "Blueprint" from the repo.
+# The database lives on Neon (free); an outside timer (cron-job.org) calls /api/cron/tick every 14 minutes,
+# which runs the background work and keeps this free service awake.
+services:
+  - type: web
+    name: aide
+    runtime: node
+    plan: free
+    region: frankfurt
+    # pnpm through npx: works without write access to the system folders.
+    buildCommand: npx --yes pnpm@10.28.0 install --frozen-lockfile && npx --yes pnpm@10.28.0 --filter @aide/web build
+    # Migrations run on every start (they skip what's already done). The heap cap keeps the app inside the free 512 MB.
+    startCommand: cd packages/db && ./node_modules/.bin/tsx src/migrate.ts && cd ../../apps/web && NODE_OPTIONS=--max-old-space-size=320 ./node_modules/.bin/next start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NEXT_TELEMETRY_DISABLED
+        value: "1"
+      # Your address, e.g. https://aide.yourdomain.com
+      - key: APP_URL
+        sync: false
+      # From Neon: the owner connection string, and the one for the aide_app role (docs/free-launch.md).
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_APP_URL
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      # AI: see docs/ai-providers.md. Leave the ones you don't use empty.
+      - key: AI_PROVIDER
+        sync: false
+      - key: AI_API_KEY
+        sync: false
+      - key: AI_MODEL
+        sync: false
+      - key: CONTACT_EMAIL
+        sync: false
+      - key: LEGAL_NAME
+        sync: false
+      # Made up by Render once. Copy TOKEN_ENCRYPTION_KEY somewhere safe: without it everyone must reconnect Google after a move.
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: TOKEN_ENCRYPTION_KEY
+        generateValue: true
+      - key: CRON_SECRET
+        generateValue: true

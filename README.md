@@ -172,7 +172,7 @@ Quality evals (real API calls): `pnpm --filter @aide/ai eval` or `... eval triag
 
 ## Deploy
 
-On a budget? `docs/free-launch.md` runs everything on a free server.
+On a budget? `docs/free-launch.md` runs Aide for free (Neon + Render + a free timer, no card needed).
 
 `docker compose up -d --build` after filling in `.env`. Full guide, monitoring and backups: `docs/deploy.md`.
 

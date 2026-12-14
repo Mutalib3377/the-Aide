@@ -25,3 +25,4 @@ export * from "./arrange";
 export * from "./demo";
 export * from "./openai-compat";
 export * from "./provider";
+export * from "./worker-pass";
