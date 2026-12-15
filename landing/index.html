@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aide: the assistant that runs the admin, so you can run the company</title>
+<meta name="description" content="Aide reads your Gmail and calendar, drafts your replies, writes your meeting minutes, keeps track of your promises and tells you each morning what matters. Nothing goes out until you approve it.">
+<meta name="theme-color" content="#0c4a2d">
+<meta property="og:title" content="Aide: your executive assistant">
+<meta property="og:description" content="Sorts your email, drafts your replies, writes your minutes and keeps your promises. Register your interest.">
+<meta property="og:image" content="og.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --forest: #0c4a2d;
+    --forest-deep: #08361f;
+    --leaf: #23854f;
+    --mint: #9ff0bd;
+    --paper: #eef4f0;
+    --ink: #0f2a1c;
+    --muted: #4b6155;
+    --line: rgba(15, 42, 28, 0.12);
+    --font: "Bricolage Grotesque", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --wrap: 1160px;
+    --pad: clamp(20px, 5vw, 48px);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    font-family: var(--font);
+    font-optical-sizing: auto;
+    font-size: 1.0625rem;
+    line-height: 1.55;
+    color: var(--ink);
+    background: var(--paper);
+    -webkit-font-smoothing: antialiased;
+  }
+  img { display: block; max-width: 100%; height: auto; }
+  a { color: inherit; }
+  :focus-visible { outline: 3px solid var(--leaf); outline-offset: 3px; border-radius: 6px; }
+  .wrap { max-width: var(--wrap); margin: 0 auto; padding: 0 var(--pad); }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+    min-height: 52px; padding: 0 26px; border-radius: 999px; border: 0;
+    font: 600 1.0625rem/1 var(--font); text-decoration: none; cursor: pointer;
+    transition: transform .15s ease, background-color .15s ease;
+  }
+  .btn:active { transform: scale(.97); }
+  .btn-mint { background: var(--mint); color: var(--forest-deep); }
+  .btn-mint:hover { background: #b6f5cd; }
+  .btn-forest { background: var(--forest); color: #fff; }
+  .btn-forest:hover { background: var(--forest-deep); }
+  .link-quiet { color: rgba(255,255,255,.82); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; font-weight: 500; }
+  .link-quiet:hover { color: #fff; }
+
+  /* Hero: a morning brief, set large */
+  .hero { background: var(--forest); color: #fff; position: relative; overflow: hidden; }
+  .hero::before {
+    content: ""; position: absolute; inset: auto -20% -40% auto; width: 70vw; height: 70vw; max-width: 900px; max-height: 900px;
+    background: radial-gradient(closest-side, rgba(159,240,189,.16), transparent); pointer-events: none;
+  }
+  .topbar { display: flex; align-items: center; justify-content: space-between; padding-top: 22px; padding-bottom: 22px; position: relative; }
+  .brand { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; font-weight: 700; font-size: 1.375rem; letter-spacing: -0.01em; }
+  .brand img { width: 40px; height: 40px; }
+  .topbar .btn { min-height: 44px; padding: 0 20px; font-size: 1rem; }
+
+  .hero-grid { display: grid; gap: 48px; padding-top: clamp(24px, 6vw, 72px); padding-bottom: clamp(56px, 9vw, 112px); position: relative; }
+  @media (min-width: 960px) { .hero-grid { grid-template-columns: minmax(0, 1.35fr) minmax(0, .65fr); align-items: center; gap: 64px; } }
+
+  .brief-when { margin: 0 0 18px; color: var(--mint); font-weight: 500; font-size: 1rem; display: flex; align-items: center; gap: 10px; }
+  .brief-when::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 0 5px rgba(159,240,189,.18); }
+  .brief-head {
+    margin: 0; font-weight: 600; letter-spacing: -0.022em; line-height: 1.04;
+    font-size: clamp(2.5rem, 7.2vw, 5.4rem); max-width: 16ch; text-wrap: balance;
+  }
+  .brief-list { list-style: none; margin: clamp(28px, 4vw, 44px) 0 0; padding: 0; display: grid; gap: 18px; max-width: 34rem; }
+  .brief-list li { display: grid; grid-template-columns: 34px 1fr; gap: 14px; align-items: start; }
+  .brief-list .n {
+    width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center;
+    font-weight: 700; font-size: .9375rem; border: 1.5px solid rgba(255,255,255,.35); color: #fff; margin-top: 1px;
+  }
+  .brief-list li:first-child .n { background: var(--mint); border-color: var(--mint); color: var(--forest-deep); }
+  .brief-list b { display: block; font-weight: 600; font-size: 1.1875rem; line-height: 1.3; }
+  .brief-list span { display: block; margin-top: 3px; color: rgba(255,255,255,.72); font-size: 1rem; line-height: 1.45; }
+
+  .hero-intro { margin-top: clamp(36px, 5vw, 56px); padding-top: 28px; border-top: 1px solid rgba(255,255,255,.16); max-width: 38rem; }
+  .hero-intro h1 { margin: 0 0 10px; font-size: clamp(1.375rem, 2.4vw, 1.75rem); font-weight: 600; letter-spacing: -0.015em; line-height: 1.25; }
+  .hero-intro p { margin: 0; color: rgba(255,255,255,.8); font-size: 1.0625rem; }
+  .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; margin-top: 26px; }
+
+  .phone {
+    justify-self: center; width: min(300px, 74vw); border-radius: 44px; padding: 10px;
+    background: linear-gradient(160deg, #1d6b43, #062a18); box-shadow: 0 40px 80px -30px rgba(0,0,0,.6), inset 0 0 0 1px rgba(255,255,255,.12);
+  }
+  .phone img { border-radius: 34px; aspect-ratio: 390 / 664; object-fit: cover; object-position: top; width: 100%; }
+
+  /* The one orchestrated moment: the brief writes itself in on load */
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal { opacity: 0; transform: translateY(10px); animation: in .7s cubic-bezier(.2,.7,.2,1) forwards; }
+    .brief-head.reveal { animation-delay: .1s; }
+    .brief-list li:nth-child(1) { animation-delay: .55s; }
+    .brief-list li:nth-child(2) { animation-delay: .7s; }
+    .brief-list li:nth-child(3) { animation-delay: .85s; }
+    .phone.reveal { animation-delay: .35s; }
+    @keyframes in { to { opacity: 1; transform: none; } }
+  }
+
+  /* Sections */
+  section { padding: clamp(64px, 10vw, 120px) 0; }
+  .section-head { max-width: 40rem; margin-bottom: clamp(36px, 6vw, 64px); }
+  h2 { margin: 0 0 14px; font-size: clamp(2rem, 4.6vw, 3.25rem); line-height: 1.05; letter-spacing: -0.03em; font-weight: 650; text-wrap: balance; }
+  .lede { margin: 0; color: var(--muted); font-size: 1.1875rem; }
+
+  /* A day with Aide: a real timeline, so the times carry the structure */
+  .day { list-style: none; margin: 0; padding: 0; }
+  .day > li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px 48px; padding: 36px 0; border-top: 1px solid var(--line); }
+  .day > li:last-child { border-bottom: 1px solid var(--line); }
+  @media (min-width: 860px) {
+    .day > li { grid-template-columns: 7.5rem minmax(0, .75fr) minmax(0, 1.45fr); align-items: start; gap: 18px 40px; padding: 48px 0; }
+  }
+  .time { font-size: clamp(2rem, 4vw, 2.75rem); font-weight: 300; letter-spacing: -0.02em; line-height: 1; font-variant-numeric: tabular-nums; color: var(--leaf); }
+  .day h3 { margin: 0 0 10px; font-size: 1.5rem; line-height: 1.2; letter-spacing: -0.015em; font-weight: 650; }
+  .day p { margin: 0; color: var(--muted); max-width: 32rem; }
+  .shot {
+    border-radius: 18px; overflow: hidden; background: #fff;
+    box-shadow: 0 1px 0 var(--line), 0 24px 48px -28px rgba(12,74,45,.35);
+    border: 1px solid var(--line);
+  }
+  .shot-dark { background: var(--forest); border-color: transparent; }
+  .text-only { align-self: center; }
+  .mini-inbox { list-style: none; margin: 0; padding: 18px; display: grid; gap: 10px; background: #fff; border-radius: 18px; border: 1px solid var(--line); }
+  .mini-inbox li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: baseline; font-size: .975rem; }
+  @media (max-width: 480px) { .mini-inbox li { grid-template-columns: minmax(0, 1fr) auto; } .mini-inbox .what { grid-column: 1; grid-row: 2; margin-top: -6px; font-size: .9rem; } }
+  .mini-inbox .who { font-weight: 600; }
+  .mini-inbox .what { color: var(--muted); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tag { font-size: .8125rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
+  .tag-urgent { background: #fde3df; color: #9b2c1f; }
+  .tag-reply { background: #e1f4e8; color: var(--forest); }
+  .tag-fyi { background: #eef0ef; color: #5b6660; }
+
+  /* In charge */
+  .charge { background: #fff; }
+  .charge-grid { display: grid; gap: 40px; }
+  @media (min-width: 860px) { .charge-grid { grid-template-columns: repeat(3, 1fr); gap: 48px; } }
+  .charge h3 { margin: 0 0 8px; font-size: 1.3125rem; letter-spacing: -0.01em; font-weight: 650; }
+  .charge p { margin: 0; color: var(--muted); }
+  .charge svg { width: 30px; height: 30px; color: var(--leaf); margin-bottom: 16px; }
+
+  /* The rest, as a plain index */
+  .more { display: grid; gap: 0 48px; margin: 0; }
+  @media (min-width: 760px) { .more { grid-template-columns: repeat(2, 1fr); } }
+  .more div { padding: 20px 0; border-top: 1px solid var(--line); }
+  .more dt { font-weight: 650; font-size: 1.125rem; }
+  .more dd { margin: 4px 0 0; color: var(--muted); }
+
+  /* Register */
+  .register { background: var(--forest); color: #fff; }
+  .register-grid { display: grid; gap: 48px; }
+  @media (min-width: 960px) { .register-grid { grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 72px; } }
+  .register .lede { color: rgba(255,255,255,.78); }
+  .register h2 { color: #fff; }
+  .promise-list { margin: 28px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; color: rgba(255,255,255,.85); }
+  .promise-list li { display: flex; gap: 12px; }
+  .promise-list li::before { content: ""; flex: none; width: 18px; height: 18px; margin-top: 4px; border-radius: 50%; background: var(--mint) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2308361f' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-8.5'/%3E%3C/svg%3E") center/12px no-repeat; }
+
+  form { background: #fff; color: var(--ink); border-radius: 24px; padding: clamp(22px, 4vw, 36px); display: grid; gap: 18px; box-shadow: 0 40px 80px -40px rgba(0,0,0,.5); }
+  .row { display: grid; gap: 18px; }
+  @media (min-width: 620px) { .row { grid-template-columns: 1fr 1fr; } }
+  label, legend { font-weight: 600; font-size: .9375rem; }
+  .field { display: grid; gap: 7px; }
+  .opt { font-weight: 400; color: var(--muted); }
+  input[type=text], input[type=email], input[type=tel] {
+    width: 100%; min-height: 50px; padding: 0 16px; border-radius: 12px; border: 1.5px solid #cbd8d0; background: #f8fbf9;
+    font: 400 1rem var(--font); color: var(--ink);
+  }
+  input:focus { outline: none; border-color: var(--leaf); box-shadow: 0 0 0 4px rgba(35,133,79,.18); background: #fff; }
+  fieldset { border: 0; margin: 0; padding: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .chips label { position: relative; font-weight: 500; }
+  .chips input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+  .chips span { display: inline-flex; align-items: center; min-height: 40px; padding: 0 15px; border-radius: 999px; border: 1.5px solid #cbd8d0; background: #f8fbf9; transition: background-color .12s, border-color .12s; }
+  .chips input:checked + span { background: var(--forest); border-color: var(--forest); color: #fff; }
+  .chips input:focus-visible + span { outline: 3px solid var(--leaf); outline-offset: 2px; }
+  .check { display: flex; gap: 12px; align-items: flex-start; font-weight: 500; }
+  .check input { width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--forest); flex: none; }
+  .fine { margin: 0; font-size: .875rem; color: var(--muted); }
+  .hp { position: absolute; left: -9999px; }
+  .form-error { margin: 0; color: #9b2c1f; font-weight: 500; }
+  .done { text-align: left; padding: clamp(8px, 2vw, 16px) 0; }
+  .done h3 { margin: 0 0 8px; font-size: 1.75rem; letter-spacing: -0.02em; }
+  .done p { margin: 0; color: var(--muted); }
+  .done .tick { width: 52px; height: 52px; margin-bottom: 18px; }
+
+  footer { padding: 36px 0 calc(36px + env(safe-area-inset-bottom)); color: var(--muted); font-size: .9375rem; }
+  footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="wrap topbar">
+    <a class="brand" href="#top" aria-label="Aide home"><img src="logo.svg" alt="" width="40" height="40">Aide</a>
+    <a class="btn btn-mint" href="#register">Register interest</a>
+  </div>
+
+  <div class="wrap hero-grid" id="top">
+    <div>
+      <p class="brief-when reveal">Amaka’s morning brief, ready at 07:30</p>
+      <p class="brief-head reveal">Four meetings today, and Chidi needs your budget sign‑off by 17:00.</p>
+      <ol class="brief-list" aria-label="What matters today">
+        <li class="reveal"><span class="n">1</span><div><b>Sign off the 2027 budget for Chidi</b><span>He needs it by 17:00 to lock the board pack.</span></div></li>
+        <li class="reveal"><span class="n">2</span><div><b>Send Femi the signed SOW</b><span>You promised it for today. Northwind is waiting to start.</span></div></li>
+        <li class="reveal"><span class="n">3</span><div><b>Reply to Daniel about the board pack</b><span>He asked for it by Wednesday noon. Your reply is drafted.</span></div></li>
+      </ol>
+
+      <div class="hero-intro">
+        <h1>That’s Aide, an assistant for people with too much on.</h1>
+        <p>It works through your Gmail and Google Calendar. It sorts your email, drafts your replies, writes your meeting minutes, keeps track of every promise, and tells you each morning what matters. Nothing goes out until you approve it.</p>
+        <div class="hero-actions">
+          <a class="btn btn-mint" href="#register">Register your interest</a>
+          <a class="link-quiet" href="#day">See a day with Aide</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="phone reveal" aria-hidden="true">
+      <img src="img/phone.webp" alt="" width="780" height="1328" fetchpriority="high">
+    </div>
+  </div>
+</div>
+
+<main>
+  <section id="day">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>A day with Aide</h2>
+        <p class="lede">Amaka runs an investment firm in Lagos. Here’s what Aide does for her on a normal Tuesday. Every screen below is the real app.</p>
+      </div>
+
+      <ol class="day">
+        <li>
+          <div class="time">07:30</div>
+          <div>
+            <h3>Your day on one page</h3>
+            <p>Before your first coffee: today’s meetings, the drafts waiting for you, who’s waiting on you, and the three things that matter most.</p>
+          </div>
+          <div class="shot"><img src="img/overview.webp" alt="Aide's overview: drafts to approve, people waiting, this week's email, promises kept and the morning brief" width="1600" height="1025" loading="lazy"></div>
+        </li>
+
+        <li>
+          <div class="time">08:10</div>
+          <div>
+            <h3>Your inbox, already sorted</h3>
+            <p>Aide reads every new email and puts it in order: what’s urgent, what needs a reply, what can wait. Newsletters and receipts stay out of your way.</p>
+          </div>
+          <ul class="mini-inbox text-only" aria-label="Example of sorted email">
+            <li><span class="who">Chidi Nwosu</span><span class="what">Budget sign-off needed by 17:00</span><span class="tag tag-urgent">Urgent</span></li>
+            <li><span class="who">Daniel Okafor</span><span class="what">Board pack for Thursday</span><span class="tag tag-reply">Needs a reply</span></li>
+            <li><span class="who">Tolu Bakare</span><span class="what">Dinner next week?</span><span class="tag tag-reply">Needs a reply</span></li>
+            <li><span class="who">Travel desk</span><span class="what">Your London flight is confirmed</span><span class="tag tag-fyi">Filed</span></li>
+            <li><span class="who">Weekly newsletter</span><span class="what">This week in fintech</span><span class="tag tag-fyi">Filed</span></li>
+          </ul>
+        </li>
+
+        <li>
+          <div class="time">09:00</div>
+          <div>
+            <h3>Replies drafted in your voice</h3>
+            <p>For email that needs an answer, Aide writes the reply the way you would. Change a word if you like, then press Send. Nothing leaves without you.</p>
+          </div>
+          <div class="shot"><img src="img/approval.webp" alt="A reply to Chidi drafted by Aide, with Send and Decline buttons" width="1200" height="654" loading="lazy"></div>
+        </li>
+
+        <li>
+          <div class="time">11:30</div>
+          <div>
+            <h3>The meeting ends. The minutes are done.</h3>
+            <p>Aide writes the summary, what was decided, the open questions and who promised what, with their exact words. A recap email to everyone waits for your OK.</p>
+          </div>
+          <div class="shot"><img src="img/meeting.webp" alt="Meeting notes for the Northwind kick-off: summary and who's doing what" width="1200" height="740" loading="lazy"></div>
+        </li>
+
+        <li>
+          <div class="time">13:00</div>
+          <div>
+            <h3>Every promise, kept track of</h3>
+            <p>“I’ll send it Friday.” Aide notices what you promise in email and meetings, and what others owe you, and reminds you before anything slips.</p>
+          </div>
+          <div class="shot"><img src="img/promises.webp" alt="A list of promises with due dates and who they're for" width="1200" height="580" loading="lazy"></div>
+        </li>
+
+        <li>
+          <div class="time">15:00</div>
+          <div>
+            <h3>Meetings arranged without the back-and-forth</h3>
+            <p>Tell Aide who and roughly when. It offers three free times from your calendar, reads the reply and books it.</p>
+          </div>
+          <div class="shot"><img src="img/arrange.webp" alt="Meetings being arranged, with offered times and progress from times found to booked" width="1200" height="800" loading="lazy"></div>
+        </li>
+
+        <li>
+          <div class="time">18:00</div>
+          <div>
+            <h3>Bills, renewals and trips, handled</h3>
+            <p>Aide finds bills, free trials about to turn paid and travel bookings in your email, and reminds you in time to pay, cancel or pack.</p>
+          </div>
+          <div style="display:grid;gap:16px">
+            <div class="shot"><img src="img/bills.webp" alt="Bills and renewals: electricity due tomorrow, a free trial ending, a subscription renewing" width="1200" height="517" loading="lazy"></div>
+            <div class="shot shot-dark"><img src="img/trip.webp" alt="The next trip: London, with flights and hotel" width="1200" height="448" loading="lazy"></div>
+          </div>
+        </li>
+
+        <li>
+          <div class="time">Sun</div>
+          <div>
+            <h3>A weekly review, written for you</h3>
+            <p>What went well, what needs attention, and what to set up for next week.</p>
+          </div>
+          <div class="shot shot-dark"><img src="img/review.webp" alt="Weekly review: a heavy week of meetings, but you kept 5 promises" width="1400" height="570" loading="lazy"></div>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="charge">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>You stay in charge</h2>
+        <p class="lede">An assistant is only useful if you can trust it.</p>
+      </div>
+      <div class="charge-grid">
+        <div>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+          <h3>Nothing goes out without you</h3>
+          <p>Every email Aide writes waits for your approval. You can edit it, send it or throw it away.</p>
+        </div>
+        <div>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+          <h3>Your information stays yours</h3>
+          <p>Aide uses your email and calendar only to help you. Download everything or delete your account at any time.</p>
+        </div>
+        <div>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l9 6 9-6"/><rect x="3" y="5" width="18" height="14" rx="2.5"/></svg>
+          <h3>Works with what you use</h3>
+          <p>Connect your Google account and Aide gets to work with your Gmail and Google Calendar. On your phone or your laptop.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="section-head">
+        <h2>And the small things that eat your day</h2>
+      </div>
+      <dl class="more">
+        <div><dt>Ask Aide</dt><dd>Ask anything about your email, diary or promises, by typing or by voice. “What do I owe Femi?”</dd></div>
+        <div><dt>Memory</dt><dd>Find what was said about anything, across emails, meetings and notes.</dd></div>
+        <div><dt>Snap</dt><dd>Take a photo of a receipt, business card or whiteboard and Aide files it.</dd></div>
+        <div><dt>Important dates</dt><dd>Birthdays, anniversaries and passport renewals, remembered for you.</dd></div>
+        <div><dt>Deliveries</dt><dd>Every parcel in one place, with a nudge when one has a problem.</dd></div>
+        <div><dt>Daily routines</dt><dd>Reading, exercise, water: small habits, tracked without fuss.</dd></div>
+        <div><dt>Keeping in touch</dt><dd>A gentle reminder when you haven’t spoken to someone who matters in a while.</dd></div>
+        <div><dt>Record in the room</dt><dd>For meetings in person, put your phone on the table and get the minutes after.</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="register" id="register">
+    <div class="wrap register-grid">
+      <div>
+        <h2>Be among the first to use Aide</h2>
+        <p class="lede">We’re opening Aide to a small group first. Leave your details and we’ll be in touch.</p>
+        <ul class="promise-list">
+          <li>Early access before everyone else</li>
+          <li>A say in what Aide does next</li>
+          <li>No spam. We’ll only contact you about Aide.</li>
+        </ul>
+      </div>
+
+      <div id="form-box">
+        <form name="interest" method="POST" data-netlify="true" netlify-honeypot="website" id="interest-form" novalidate>
+          <input type="hidden" name="form-name" value="interest">
+          <input type="hidden" name="source" id="source" value="">
+          <p class="hp"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label></p>
+
+          <div class="row">
+            <div class="field"><label for="name">Your name</label><input id="name" name="name" type="text" autocomplete="name" required></div>
+            <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" inputmode="email" required></div>
+          </div>
+          <div class="row">
+            <div class="field"><label for="phone">Phone or WhatsApp <span class="opt">(optional)</span></label><input id="phone" name="phone" type="tel" autocomplete="tel" inputmode="tel"></div>
+            <div class="field"><label for="role">Role and company <span class="opt">(optional)</span></label><input id="role" name="role" type="text" autocomplete="organization-title" placeholder="e.g. CEO, Aster Capital"></div>
+          </div>
+
+          <fieldset>
+            <legend>What would you hand over first? <span class="opt">(pick any)</span></legend>
+            <div class="chips">
+              <label><input type="checkbox" name="wants" value="Email"><span>Email</span></label>
+              <label><input type="checkbox" name="wants" value="Meeting notes"><span>Meeting notes</span></label>
+              <label><input type="checkbox" name="wants" value="Scheduling"><span>Scheduling</span></label>
+              <label><input type="checkbox" name="wants" value="Follow-ups and promises"><span>Follow-ups and promises</span></label>
+              <label><input type="checkbox" name="wants" value="Travel"><span>Travel</span></label>
+              <label><input type="checkbox" name="wants" value="Bills and renewals"><span>Bills and renewals</span></label>
+            </div>
+          </fieldset>
+
+          <label class="check"><input type="checkbox" name="early_tester" value="yes"><span>I’d like to try the early version and give feedback</span></label>
+
+          <p class="form-error" id="form-error" role="alert" hidden></p>
+          <div><button class="btn btn-forest" type="submit" id="submit">Register my interest</button></div>
+          <p class="fine">We’ll use these details only to tell you about Aide.</p>
+        </form>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Aide, made in Lagos</span>
+    <span>© 2026 Aide</span>
+  </div>
+</footer>
+
+<script>
+  // Where people came from, e.g. ?src=event on the QR code.
+  const src = new URLSearchParams(location.search).get("src");
+  if (src) document.getElementById("source").value = src.slice(0, 60);
+
+  const form = document.getElementById("interest-form");
+  const err = document.getElementById("form-error");
+  const btn = document.getElementById("submit");
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    err.hidden = true;
+    const name = form.name.value.trim(), email = form.email.value.trim();
+    if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      err.textContent = !name ? "Add your name so we know who you are." : "Check your email address: it doesn’t look complete.";
+      err.hidden = false;
+      (!name ? form.name : form.email).focus();
+      return;
+    }
+    btn.disabled = true;
+    btn.textContent = "Registering…";
+    const data = new FormData(form);
+    // Several choices become one line, so they read well in the list of sign-ups.
+    const wants = data.getAll("wants");
+    data.delete("wants");
+    data.set("wants", wants.join(", "));
+    try {
+      const res = await fetch("/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(data).toString() });
+      if (!res.ok) throw new Error(String(res.status));
+      document.getElementById("form-box").innerHTML =
+        '<div class="done" role="status" tabindex="-1" id="done" style="background:#fff;color:var(--ink);border-radius:24px;padding:clamp(22px,4vw,36px)">' +
+        '<img class="tick" src="logo.svg" alt="">' +
+        '<h3>You’re on the list</h3><p>Thanks, ' + name.split(" ")[0].replace(/[<>&"]/g, "") + '. We’ll email you at ' + email.replace(/[<>&"]/g, "") + ' when your place is ready.</p></div>';
+      document.getElementById("done").focus();
+    } catch {
+      err.textContent = "That didn’t go through. Check your connection and press Register again.";
+      err.hidden = false;
+      btn.disabled = false;
+      btn.textContent = "Register my interest";
+    }
+  });
+</script>
+</body>
+</html>
