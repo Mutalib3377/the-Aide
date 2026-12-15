@@ -39,7 +39,7 @@ describe("reading Recall.ai responses", () => {
       return new Response(JSON.stringify({ id: "bot-9" }), { status: 201 });
     }) as unknown as typeof fetch;
     const c = createRecallClient({ apiKey: "k_test", region: "eu-central-1", fetch: fake });
-    expect(await c.createBot({ meetingUrl: "https://meet.google.com/x", joinAt: new Date("2026-12-04T12:59:00Z"), botName: "Amaka's note-taker (Aide)", chatMessage: "Hi", metadata: { meeting_id: "m1" } })).toEqual({ id: "bot-9" });
+    expect(await c.createBot({ meetingUrl: "https://meet.google.com/x", joinAt: new Date("2026-12-04T12:59:00Z"), botName: "Amaka's note-taker (Lunga)", chatMessage: "Hi", metadata: { meeting_id: "m1" } })).toEqual({ id: "bot-9" });
     expect(calls[0]!.url).toBe("https://eu-central-1.recall.ai/api/v1/bot/");
     expect((calls[0]!.init.headers as Record<string, string>).Authorization).toBe("Token k_test");
     const body = JSON.parse(String(calls[0]!.init.body));

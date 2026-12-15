@@ -8,7 +8,7 @@ export default function LegalLayout({ children }: { children: React.ReactNode })
       <article className="card legal w-full" style={{ maxWidth: 760, padding: "28px 32px", gap: 14, margin: "24px 0" }}>
         <Link href="/" className="flex items-center gap-2.5" style={{ textDecoration: "none", color: "inherit" }}>
           <Logo />
-          <b>Aide</b>
+          <b>Lunga</b>
         </Link>
         {children}
         <p className="xs" style={{ borderTop: "1px solid var(--hairline)", paddingTop: 12 }}>

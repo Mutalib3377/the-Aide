@@ -63,7 +63,7 @@ export default async function SnapPage({ params, searchParams }: { params: Promi
 
       {snap.text && (
         <details className="card">
-          <summary className="flex items-center justify-between"><span className="t flex items-center gap-2"><ScanText size={18} aria-hidden />What Aide read</span><ChevronRight size={18} className="chev" aria-hidden style={{ color: "var(--faint)" }} /></summary>
+          <summary className="flex items-center justify-between"><span className="t flex items-center gap-2"><ScanText size={18} aria-hidden />What Lunga read</span><ChevronRight size={18} className="chev" aria-hidden style={{ color: "var(--faint)" }} /></summary>
           <p className="snap-text">{snap.text}</p>
         </details>
       )}
@@ -72,7 +72,7 @@ export default async function SnapPage({ params, searchParams }: { params: Promi
         {snap.status === "new" && <StatusButton id={snap.id} op="filed" label="Keep it as it is" primary={snap.kind === "other"} />}
         {snap.status !== "dismissed" ? <StatusButton id={snap.id} op="dismissed" label="Not needed" /> : <StatusButton id={snap.id} op="new" label="Bring it back" />}
         <StatusButton id={snap.id} op="delete" label="Delete" danger />
-        <span className="xs">The photo itself isn’t kept, only what Aide read from it.</span>
+        <span className="xs">The photo itself isn’t kept, only what Lunga read from it.</span>
       </div>
     </div>
   );

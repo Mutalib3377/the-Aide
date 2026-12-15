@@ -21,7 +21,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <aside className="side">
         <div className="flex items-center gap-2.5 px-2 side-brand">
           <Logo />
-          <b className="text-[16px] tracking-tight side-extra">Aide</b>
+          <b className="text-[16px] tracking-tight side-extra">Lunga</b>
         </div>
         <Nav counts={{ "/": today.reminderCount, "/approvals": today.pending.length }} />
         <div className="flex flex-col gap-1 px-2 side-extra">
@@ -42,7 +42,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <span className="text-[14px] font-medium truncate hide-sm" style={{ color: "var(--ink-2)" }}>{fmtDay(new Date(), user.timezone)}</span>
           </div>
           <div className="topbar-actions">
-            <Link href="/chat" className="btn-p btn-pill"><Sparkles aria-hidden />Ask Aide</Link>
+            <Link href="/chat" className="btn-p btn-pill"><Sparkles aria-hidden />Ask Lunga</Link>
             <VoiceCapture />
             <SnapButton />
             <Link href="/memory" className="round hide-sm" aria-label="Memory: ask what was said or agreed" title="Memory"><Search aria-hidden /></Link>

@@ -12,7 +12,7 @@ const GROUPS: { label: string; items: Item[] }[] = [
       { href: "/inbox", label: "Inbox", icon: Inbox },
       { href: "/approvals", label: "Approvals", icon: ListChecks },
       { href: "/routines", label: "Routines", icon: Repeat },
-      { href: "/chat", label: "Ask Aide", icon: MessageCircle },
+      { href: "/chat", label: "Ask Lunga", icon: MessageCircle },
       { href: "/memory", label: "Memory", icon: Brain },
       { href: "/snaps", label: "Snaps", icon: Camera },
     ],
@@ -38,7 +38,7 @@ const FOOTER: Item[] = [
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
-/** Hidden in the phone tab bar: Activity is in Settings, Ask Aide is in the top bar, Settings is the avatar, the weekly review has a banner on Overview, Dates is linked from People, Trips from Calendar and the Overview banner, Deliveries from its Overview reminders and banner, Snaps from the camera in the top bar, Memory from Ask Aide, and Arrange from Calendar. */
+/** Hidden in the phone tab bar: Activity is in Settings, Ask Lunga is in the top bar, Settings is the avatar, the weekly review has a banner on Overview, Dates is linked from People, Trips from Calendar and the Overview banner, Deliveries from its Overview reminders and banner, Snaps from the camera in the top bar, Memory from Ask Lunga, and Arrange from Calendar. */
 const OPTIONAL = new Set(["/activity", "/chat", "/settings", "/review", "/dates", "/trips", "/deliveries", "/snaps", "/memory", "/arrange"]);
 
 /** Counts only where they mean "something is waiting for you" (shown in green). */

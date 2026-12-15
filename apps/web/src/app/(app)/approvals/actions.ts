@@ -9,7 +9,7 @@ import { appDb } from "@/lib/db";
 import { report } from "@/lib/monitor";
 import { sendDeps } from "@/lib/send";
 
-/** A meeting Aide is arranging moves on as soon as she decides (sent: waiting for them; confirmed: booked). */
+/** A meeting Lunga is arranging moves on as soon as she decides (sent: waiting for them; confirmed: booked). */
 async function moveMeetings(userId: string) {
   try {
     await followMeetingRequests(userId, { appDb: appDb(), send: sendDeps() });

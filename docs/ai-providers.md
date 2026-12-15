@@ -1,6 +1,6 @@
 # Choosing the AI service
 
-Aide can run on Claude or on any service that uses the OpenAI request format: Google Gemini, Groq,
+Lunga can run on Claude or on any service that uses the OpenAI request format: Google Gemini, Groq,
 xAI (Grok), DeepSeek, OpenRouter, OpenAI, or a model on your own machine (Ollama). You switch by changing a
 few lines in `.env` and restarting. No code changes, and nothing in the database depends on the choice:
 emails, drafts and chat history carry on as they were.
@@ -31,37 +31,37 @@ Switching back to Claude later:
 AI_PROVIDER=claude
 ANTHROPIC_API_KEY=sk-ant-...
 ```
-then `docker compose up -d` on the server (or restart `pnpm dev` locally). On a server, `.env` is in the Aide folder.
+then `docker compose up -d` on the server (or restart `pnpm dev` locally). On a server, `.env` is in the Lunga folder.
 
 ## Before you pick one: your users' email
 
-Aide sends your users' emails to the AI service. Two things matter more than price:
+Lunga sends your users' emails to the AI service. Two things matter more than price:
 
 1. **Does the service train on what you send?** Many free tiers do. Google's own terms say the free Gemini
    tier uses what you send to improve its products and that human reviewers may read it. The paid tier doesn't.
-2. **Google's rules for Gmail data.** To use Gmail data, Aide must follow Google's "Limited Use" rules.
+2. **Google's rules for Gmail data.** To use Gmail data, Lunga must follow Google's "Limited Use" rules.
    Those rules don't allow Gmail data to be used to train general AI models or read by people who don't need to.
    Sending real users' mail to a service that trains on it puts the app's Google access at risk.
 
 So for **real users' email**, use a service or tier that doesn't train on your data (check its terms;
-paid tiers usually don't). A free tier that trains is fine for trying Aide on your own test inbox, or with
+paid tiers usually don't). A free tier that trains is fine for trying Lunga on your own test inbox, or with
 demo mode.
 
 ## What works without Claude
 
 Everything that sorts, reads and drafts works with any service: email sorting, promises, drafts, minutes,
-the morning brief, weekly review, bills, trips, deliveries, Ask Aide, Memory, Arrange.
+the morning brief, weekly review, bills, trips, deliveries, Ask Lunga, Memory, Arrange.
 
 - **Photos (Snap)** need a model that can read pictures. Many can; check the model's page.
 - **Quality**: smaller and free models make more mistakes in sorting and write flatter drafts. Every draft
   still waits for approval, so a mistake costs a click, not an embarrassing email.
-- **Rate limits**: free tiers allow few requests a day. When Aide hits the limit it stops and picks up where it
-  left off on the next pass, so no email is skipped. Aide sorts 15 emails per request to save requests.
+- **Rate limits**: free tiers allow few requests a day. When Lunga hits the limit it stops and picks up where it
+  left off on the next pass, so no email is skipped. Lunga sorts 15 emails per request to save requests.
 - Claude-only extras (prompt caching, automatic fallback when the main model declines) are simply not
   used on other services.
 
 ## Checking it works
 
 After changing the settings, the worker's first log line names the service and model (`docker compose logs worker | head`).
-Then open Ask Aide and ask something simple ("what's on my calendar tomorrow?").
+Then open Ask Lunga and ask something simple ("what's on my calendar tomorrow?").
 If a service rejects the request, the error is shown in the chat and in the worker log.

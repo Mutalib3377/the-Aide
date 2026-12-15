@@ -2,7 +2,7 @@ import { and, eq, gte, inArray, isNotNull, lt, lte, or, sql } from "drizzle-orm"
 import { logAction, schema, withUser, type Db, type TranscriptLine, type Tx } from "@aide/db";
 
 /*
- * The note-taker. Recall.ai runs the bot that joins her video calls; Aide only talks to Recall's API:
+ * The note-taker. Recall.ai runs the bot that joins her video calls; Lunga only talks to Recall's API:
  * it books a bot for each meeting her rules say to join, cancels it when plans change, and once the
  * call is over fetches the transcript and hands it to the minutes writer (status "processing").
  * Everything is polled from the worker, so no public web address is needed for this to work.
@@ -84,7 +84,7 @@ export function createRecallClient(opts: { apiKey: string; region?: RecallRegion
   };
 }
 
-/** Picks the parts of Recall's bot object Aide needs, tolerating missing fields. */
+/** Picks the parts of Recall's bot object Lunga needs, tolerating missing fields. */
 export function parseBot(raw: Record<string, unknown>): RecallBot {
   const changes = Array.isArray(raw.status_changes) ? (raw.status_changes as Record<string, unknown>[]) : [];
   const recordings = Array.isArray(raw.recordings) ? (raw.recordings as Record<string, unknown>[]) : [];
@@ -226,8 +226,8 @@ export async function bookBots(userId: string, deps: { appDb: Db; recall: Recall
       const bot = await deps.recall.createBot({
         meetingUrl: e.videoLink!,
         joinAt,
-        botName: first ? `${first}'s note-taker (Aide)` : "Aide note-taker",
-        chatMessage: `Hi, I'm Aide, taking notes for ${user.name ?? "my principal"}. Notes are shared with them only.`,
+        botName: first ? `${first}'s note-taker (Lunga)` : "Lunga note-taker",
+        chatMessage: `Hi, I'm Lunga, taking notes for ${user.name ?? "my principal"}. Notes are shared with them only.`,
         metadata: { meeting_id: id },
       });
       await withUser(deps.appDb, userId, async (tx) => {

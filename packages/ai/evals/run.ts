@@ -51,7 +51,7 @@ const client = new Anthropic({
   },
 });
 const llm: Llm = createClaudeLlm({ client });
-const report: string[] = [`# Aide evals, ${new Date().toISOString()}`, ""];
+const report: string[] = [`# Lunga evals, ${new Date().toISOString()}`, ""];
 let failed = false;
 
 async function triageSuite(run: number) {

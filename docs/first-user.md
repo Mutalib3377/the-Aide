@@ -1,6 +1,6 @@
 # Onboarding the first real user
 
-A checklist for the first person using Aide with their real inbox, while the Google app is still in Testing.
+A checklist for the first person using Lunga with their real inbox, while the Google app is still in Testing.
 
 ## Before they sign in
 
@@ -8,9 +8,9 @@ A checklist for the first person using Aide with their real inbox, while the Goo
 - [ ] `ANTHROPIC_API_KEY` set and evals run once (`pnpm --filter @aide/ai eval`) with passing scores. Read the report in `packages/ai/evals/out/`.
 - [ ] Their Google address added as a **test user** (Google Auth Platform → Audience → Test users)
 - [ ] Tell them, in writing:
-  - Google will show an "unverified app" warning until verification is done. They'll click "Advanced", then "Go to Aide".
-  - In Testing, Google expires access every 7 days. Aide shows "Google needs reconnecting" when that happens: one click fixes it.
-  - Aide never sends anything without their approval. Sorting and drafts can be wrong; they should tell you when they are.
+  - Google will show an "unverified app" warning until verification is done. They'll click "Advanced", then "Go to Lunga".
+  - In Testing, Google expires access every 7 days. Lunga shows "Google needs reconnecting" when that happens: one click fixes it.
+  - Lunga never sends anything without their approval. Sorting and drafts can be wrong; they should tell you when they are.
   - How to delete everything (Settings → Your data).
 
 ## First session (do it together, about 20 minutes)

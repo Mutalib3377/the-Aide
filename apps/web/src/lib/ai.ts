@@ -24,4 +24,4 @@ export function chatModel() {
 }
 
 /** Shown where a feature needs AI and it isn't set up. */
-export const AI_OFF = "Aide's AI isn't set up yet. Add an AI key to the server's settings (see docs/ai-providers.md).";
+export const AI_OFF = "Lunga's AI isn't set up yet. Add an AI key to the server's settings (see docs/ai-providers.md).";

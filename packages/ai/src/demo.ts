@@ -7,7 +7,7 @@ import { addDays, atLocal, localDay } from "./localtime";
 import type { Llm } from "./llm";
 
 /*
- * A believable week for one executive, for showing Aide to someone. Everything is dated from "now", so the
+ * A believable week for one executive, for showing Lunga to someone. Everything is dated from "now", so the
  * demo looks fresh whenever it's loaded: meetings today, a flight next week, a birthday coming up.
  * seedDemo() wipes the demo user and builds it again; it never touches anyone else.
  */
@@ -346,7 +346,7 @@ export async function seedDemo(systemDb: Db, appDb: Db, now = new Date()): Promi
     { userId, kind: "letter", title: "Letter from Lagos State IRS", summary: "Annual tax return due by the end of January.", text: "Lagos State Internal Revenue Service\nNotice: file your annual tax return by 31 January.", status: "new", createdAt: ago(8) },
   ]);
 
-  /* ---------------- meetings Aide is arranging */
+  /* ---------------- meetings Lunga is arranging */
   const slot = (d: number, hhmm: string, mins: number) => ({ start: at(d, hhmm).toISOString(), end: new Date(at(d, hhmm).getTime() + mins * 60_000).toISOString() });
   const step = (hours: number, text: string) => ({ at: ago(hours).toISOString(), text });
   const req = (v: Partial<typeof schema.meetingRequests.$inferInsert> & { withEmail: string; title: string }) =>

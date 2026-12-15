@@ -52,7 +52,7 @@ describe("OpenAI-compatible model", () => {
     await expect(createOpenAiCompatLlm({ ...opts, fetchImpl: never.fetchImpl }).structured(req())).rejects.toBeInstanceOf(LlmBusy);
   });
 
-  it("maps refusals, cut-off answers and wrong shapes to Aide's errors", async () => {
+  it("maps refusals, cut-off answers and wrong shapes to Lunga's errors", async () => {
     const f = fake([answer("", "content_filter"), answer('{"label":"urg', "length"), answer('{"label":"maybe","why":"x"}')]);
     const llm = createOpenAiCompatLlm({ ...opts, fetchImpl: f.fetchImpl });
     await expect(llm.structured(req())).rejects.toBeInstanceOf(LlmRefused);
@@ -69,13 +69,13 @@ describe("OpenAI-compatible model", () => {
 
 describe("chat over an OpenAI-compatible provider", () => {
   it("translates stored messages, including tool calls and results", () => {
-    const out = toOpenAiMessages([{ type: "text", text: "be Aide" }], [
+    const out = toOpenAiMessages([{ type: "text", text: "be Lunga" }], [
       { role: "user", content: [{ type: "text", text: "what do I owe Femi?" }] },
       { role: "assistant", content: [{ type: "thinking", thinking: "..." }, { type: "text", text: "Checking." }, { type: "tool_use", id: "t1", name: "list_promises", input: { who: "Femi" } }] },
       { role: "user", content: [{ type: "tool_result", tool_use_id: "t1", content: '[{"title":"SOW"}]' }] },
     ]);
     expect(out).toEqual([
-      { role: "system", content: "be Aide" },
+      { role: "system", content: "be Lunga" },
       { role: "user", content: "what do I owe Femi?" },
       { role: "assistant", content: "Checking.", tool_calls: [{ id: "t1", type: "function", function: { name: "list_promises", arguments: '{"who":"Femi"}' } }] },
       { role: "tool", tool_call_id: "t1", content: '[{"title":"SOW"}]' },
@@ -96,7 +96,7 @@ describe("chat over an OpenAI-compatible provider", () => {
     const model = createOpenAiCompatChatModel({ ...opts, fetchImpl: f.fetchImpl });
     const seen: string[] = [];
     const msg = await model(
-      { model: MODELS.main, max_tokens: 64000, system: [{ type: "text", text: "be Aide" }], messages: [{ role: "user", content: "hi" }], tools: [{ name: "list_promises", description: "d", input_schema: { type: "object" } }] },
+      { model: MODELS.main, max_tokens: 64000, system: [{ type: "text", text: "be Lunga" }], messages: [{ role: "user", content: "hi" }], tools: [{ name: "list_promises", description: "d", input_schema: { type: "object" } }] },
       (d) => seen.push(d),
     );
     expect(seen.join("")).toBe("Let me look.");
@@ -120,7 +120,7 @@ describe("choosing the provider from settings", () => {
       fastModel: "f",
     });
     expect(() => aiConfigFromEnv({ AI_PROVIDER: "groq", AI_API_KEY: "g" })).toThrow(/AI_MODEL/);
-    expect(() => aiConfigFromEnv({ AI_PROVIDER: "nope" })).toThrow(/isn't one Aide knows/);
+    expect(() => aiConfigFromEnv({ AI_PROVIDER: "nope" })).toThrow(/isn't one Lunga knows/);
     expect(aiConfigFromEnv({ AI_PROVIDER: "xai", AI_MODEL: "m" })).toBeNull();
   });
 });

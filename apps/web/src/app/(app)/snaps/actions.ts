@@ -31,7 +31,7 @@ export async function uploadSnap(form: FormData): Promise<{ id: string } | { err
   if (file.size > SNAP_MAX_BYTES) return { error: "That photo is too big. Try a smaller one." };
   const bytes = new Uint8Array(await file.arrayBuffer());
   const mediaType = imageType(bytes);
-  if (!mediaType) return { error: "That isn’t a photo Aide can read. Use a JPEG, PNG or WebP picture." };
+  if (!mediaType) return { error: "That isn’t a photo Lunga can read. Use a JPEG, PNG or WebP picture." };
   try {
     const snap = await readSnap(user, { mediaType, data: Buffer.from(bytes).toString("base64") }, { appDb: appDb(), llm: ai });
     revalidatePath("/snaps");
@@ -39,9 +39,9 @@ export async function uploadSnap(form: FormData): Promise<{ id: string } | { err
   } catch (e) {
     const text = e instanceof Error ? e.message : "";
     // Our own messages are plain sentences; anything else (network, API) gets a general one.
-    if (/^(Aide couldn't|That photo|.*Try again with more light)/.test(text)) return { error: text };
+    if (/^(Lunga couldn't|That photo|.*Try again with more light)/.test(text)) return { error: text };
     report("snap", e, { userId: user.id });
-    return { error: "Aide couldn’t read that photo just now. Try again in a minute." };
+    return { error: "Lunga couldn’t read that photo just now. Try again in a minute." };
   }
 }
 
@@ -101,5 +101,5 @@ export async function snapStatus(form: FormData) {
     revalidatePath("/snaps", "layout");
     redirect("/snaps");
   }
-  await onSnap(form, (tx, _u, snap) => setSnapStatus(tx, snap, op), op === "filed" ? "Kept. Ask Aide can find it any time." : op === "dismissed" ? "Hidden." : "Brought back.");
+  await onSnap(form, (tx, _u, snap) => setSnapStatus(tx, snap, op), op === "filed" ? "Kept. Ask Lunga can find it any time." : op === "dismissed" ? "Hidden." : "Brought back.");
 }

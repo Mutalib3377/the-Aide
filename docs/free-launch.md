@@ -31,7 +31,7 @@ The note-taker that joins calls (Recall.ai) and vector memory (Voyage) stay off;
 
 ### A2. Render: the web app (15 minutes, plus a few minutes of building)
 
-1. Go to **render.com** and sign up with GitHub (no card). Allow Render to see the `the-Aide` repository.
+1. Go to **render.com** and sign up with GitHub (no card). Allow Render to see the `the-Lunga` repository.
 2. **New → Blueprint**, pick the repository. Render reads `render.yaml` and shows one free web service called `aide`.
 3. Fill in the values it asks for:
    - **APP_URL**: `https://aide.yourdomain.com` (the address you'll use)
@@ -71,7 +71,7 @@ Put the client ID and secret into Render (**Environment** tab). Render restarts 
    - **Advanced → Headers**: add `Authorization` with the value `Bearer ` followed by your CRON_SECRET from A2
 3. Save, then press **Test run**. The answer should say `"ok":true`.
 
-In Aide, **Settings** should now say the background work is running.
+In Lunga, **Settings** should now say the background work is running.
 
 ### A6. Try it
 
@@ -93,7 +93,7 @@ There's no AI service that is free, private and big enough for many users. Pick 
 - **Just you, or a demo:** any free tier is fine. Demo mode needs no AI for most pages.
 - **A few real users (an invite-only beta):** use a free tier that doesn't train on your data, if you can find one
   (check its terms; Groq says it doesn't train on customer data, but its free tier has small daily limits).
-  When the limit runs out, Aide waits and catches up later.
+  When the limit runs out, Lunga waits and catches up later.
 - **More users:** use a cheap paid model on a service that doesn't train on your data. Set a monthly spend cap in the
   service's billing page. Startup credit programs (Anthropic, Google for Startups, xAI) can cover this for a while: apply early.
 
@@ -114,7 +114,7 @@ the wrong choice for real users' email.
 4. **Then follow `deploy.md` from Step 3** (point your domain at the IP, Google Cloud, install). When the setup script asks
    which AI service to use, give the one you chose. You can change it any time (`ai-providers.md`).
 5. **Keep the server busy enough:** Oracle may reclaim Always Free servers that stay almost idle for a week.
-   Aide's worker runs all day, which usually counts, but check your email from Oracle. Upgrading the account to
+   Lunga's worker runs all day, which usually counts, but check your email from Oracle. Upgrading the account to
    "Pay As You Go" stops reclaiming; you still pay nothing while you stay within the free limits.
 
 ## When money comes in

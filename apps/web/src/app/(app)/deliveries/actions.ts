@@ -38,7 +38,7 @@ export async function saveDelivery(form: FormData) {
 
 const OP = { cancelled: "Cancelled", dismissed: "Not mine", shipped: "Put back" } as const;
 
-/** It arrived, it was cancelled, not mine (Aide won't bring it back), or undo. */
+/** It arrived, it was cancelled, not mine (Lunga won't bring it back), or undo. */
 export async function deliveryAction(form: FormData) {
   const user = await requireUser();
   const { id, op } = z.object({ id: z.string().uuid(), op: z.enum(["delivered", "cancelled", "dismissed", "shipped"]) }).parse(Object.fromEntries(form));

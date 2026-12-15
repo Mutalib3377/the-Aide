@@ -10,7 +10,7 @@ import { addDays, atLocal, hhmmToMinutes, localDay, localMinutes } from "./local
 import { routinesFor, weekday } from "./routines";
 
 /*
- * The weekly review: on the day and time she picks (Sunday 18:00 by default), Aide looks back over
+ * The weekly review: on the day and time she picks (Sunday 18:00 by default), Lunga looks back over
  * the last 7 days and ahead at the next 7: email, meetings, promises, routines and bills. The facts
  * are worked out here; the model only writes a short read of them.
  */
@@ -43,7 +43,7 @@ export const ReviewOutput = z.object({
 });
 export type ReviewSummary = z.infer<typeof ReviewOutput>;
 
-export const REVIEW_SYSTEM = `You are Aide, an executive assistant, writing your principal's weekly review. She reads it in under two minutes on a Sunday evening.
+export const REVIEW_SYSTEM = `You are Lunga, an executive assistant, writing your principal's weekly review. She reads it in under two minutes on a Sunday evening.
 
 From the facts given (the last 7 days and the next 7):
 - headline: one plain, honest sentence on her week (e.g. "A heavy meeting week, but you kept 6 promises and hit the gym 4 times.").
@@ -198,7 +198,7 @@ export function reviewEmailText(data: ReviewData, summary: ReviewSummary | null)
   if (data.ahead.dates?.length) lines.push(...data.ahead.dates.map((x) => `- ${niceDay(x.day)}: ${x.title}${x.milestone ? ` (${x.milestone})` : ""}`));
   if (data.ahead.trips?.length) lines.push(...data.ahead.trips.map((t) => `- Travel: ${t.title}, ${t.dates}`));
   if (data.ahead.promisesDue.length) lines.push(...data.ahead.promisesDue.map((p) => `- Due ${niceDay(p.day)}: ${p.text}`));
-  lines.push("", "Open Aide to see the full review.");
+  lines.push("", "Open Lunga to see the full review.");
   return lines.join("\n");
 }
 

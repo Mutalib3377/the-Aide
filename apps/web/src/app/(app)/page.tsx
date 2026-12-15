@@ -44,13 +44,13 @@ export default async function TodayPage() {
       {t.googleNeedsReconnect && (
         <div className="notice notice-bad" role="alert">
           <CircleAlert aria-hidden />
-          <span className="notice-text">Aide lost access to Gmail and Calendar, so nothing new is coming in.</span>
+          <span className="notice-text">Lunga lost access to Gmail and Calendar, so nothing new is coming in.</span>
           <a className="btn-p btn-sm" href="/api/auth/google?intent=connect">Reconnect</a>
         </div>
       )}
       {!t.googleConnected && !t.googleNeedsReconnect && (
         <div className="notice">
-          <span className="notice-text"><b className="font-medium">Connect Gmail and Calendar to begin.</b> <span className="s">Aide reads them to plan your day. Nothing is sent without you.</span></span>
+          <span className="notice-text"><b className="font-medium">Connect Gmail and Calendar to begin.</b> <span className="s">Lunga reads them to plan your day. Nothing is sent without you.</span></span>
           <a className="btn-p btn-sm" href="/api/auth/google?intent=connect">Connect Google</a>
         </div>
       )}
@@ -133,10 +133,10 @@ export default async function TodayPage() {
             {reminders.length === 0 && (
               <article className="task">
                 <span className="task-icon"><Check aria-hidden /></span>
-                <p>Nothing to chase. Aide reminds you about promises, unanswered emails and people to keep in touch with.</p>
+                <p>Nothing to chase. Lunga reminds you about promises, unanswered emails and people to keep in touch with.</p>
               </article>
             )}
-            <Link href="/chat" className="task-add"><Plus aria-hidden />Ask Aide</Link>
+            <Link href="/chat" className="task-add"><Plus aria-hidden />Ask Lunga</Link>
           </div>
         </section>
 

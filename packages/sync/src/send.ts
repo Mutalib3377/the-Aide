@@ -84,7 +84,7 @@ export async function sendGmail(userId: string, email: OutgoingEmail, deps: Send
       .where(and(eq(schema.connections.provider, "google"), eq(schema.connections.status, "active"))),
   );
   if (!conn) throw new SendNotAllowed("Google is not connected. Connect it in Settings.");
-  if (!conn.scopes.includes(GMAIL_SEND_SCOPE)) throw new SendNotAllowed("Aide does not have permission to send email yet. Grant it in Settings.");
+  if (!conn.scopes.includes(GMAIL_SEND_SCOPE)) throw new SendNotAllowed("Lunga does not have permission to send email yet. Grant it in Settings.");
 
   const api = createGoogleApi({
     getToken: createTokenProvider({ appDb: deps.appDb, userId, connectionId: conn.id, key: deps.key, clientId: deps.clientId, clientSecret: deps.clientSecret, fetchImpl: deps.fetchImpl, now: deps.now }),
@@ -98,7 +98,7 @@ export async function sendGmail(userId: string, email: OutgoingEmail, deps: Send
     if (e instanceof ReauthRequired) {
       await withUser(deps.appDb, userId, (tx) => tx.update(schema.connections).set({ status: "error", lastError: e.message }).where(eq(schema.connections.id, conn.id)));
     }
-    if (e instanceof GoogleApiError && e.status === 403) throw new SendNotAllowed("Google refused to send. Grant Aide permission to send email in Settings.");
+    if (e instanceof GoogleApiError && e.status === 403) throw new SendNotAllowed("Google refused to send. Grant Lunga permission to send email in Settings.");
     throw e;
   }
 }

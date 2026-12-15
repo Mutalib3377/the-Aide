@@ -28,7 +28,7 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
       <header className="page-head-row">
         <div className="page-head">
           <h1>Deliveries</h1>
-          <p>{open.length ? `${plural(open.length, "parcel")} on the way${todays.length ? `, ${todays.length} arriving today` : ""}.` : "Things you ordered, tracked from the order email to your door."} Aide reads order and shipping emails and tells you when something’s late.</p>
+          <p>{open.length ? `${plural(open.length, "parcel")} on the way${todays.length ? `, ${todays.length} arriving today` : ""}.` : "Things you ordered, tracked from the order email to your door."} Lunga reads order and shipping emails and tells you when something’s late.</p>
         </div>
         {!showForm && (
           <div className="flex gap-2 flex-wrap">
@@ -47,7 +47,7 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
         <section className="card card-white flex flex-col items-start gap-3" style={{ padding: 28 }}>
           <div className="mini-icon"><Package aria-hidden /></div>
           <h2 className="text-[19px] font-semibold tracking-tight">Nothing on the way</h2>
-          <p className="muted" style={{ maxWidth: 520 }}>When an order confirmation or shipping email arrives, Aide adds it here and follows it until it’s delivered. You can also track something yourself, or tell Ask Aide: “I ordered a chair from Jumia, it comes Friday”.</p>
+          <p className="muted" style={{ maxWidth: 520 }}>When an order confirmation or shipping email arrives, Lunga adds it here and follows it until it’s delivered. You can also track something yourself, or tell Ask Lunga: “I ordered a chair from Jumia, it comes Friday”.</p>
           <div className="flex gap-2 flex-wrap">
             <form action={checkEmailForDeliveries}><button className="btn-p" type="submit"><Search aria-hidden />Check my email now</button></form>
             <Link href="/deliveries?add=1" className="btn-s">Track something myself</Link>

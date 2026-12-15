@@ -6,14 +6,14 @@ import { queryWords, searchMemory, type Embedder } from "./memory";
 import { asData } from "./untrusted";
 
 /*
- * Memory: "What did we agree with Northwind on pricing?" Aide looks through everything it has (email,
+ * Memory: "What did we agree with Northwind on pricing?" Lunga looks through everything it has (email,
  * meeting notes and transcripts, promises, photos she snapped), then answers in a few sentences and
  * shows where each part came from, with the exact words quoted.
  */
 
 export type RecordKind = "email" | "meeting" | "promise" | "snap";
 
-/** One thing Aide found: shown to her as a source, and given to the model as `text`. */
+/** One thing Lunga found: shown to her as a source, and given to the model as `text`. */
 export type FoundRecord = {
   ref: string;
   kind: RecordKind;
@@ -166,7 +166,7 @@ export type MemoryAnswer = {
   more: FoundRecord[];
 };
 
-/** Keeps only sources Aide really found, and only quotes that really are in them. */
+/** Keeps only sources Lunga really found, and only quotes that really are in them. */
 export function checkSources(records: FoundRecord[], sources: { ref: string; quote: string }[]): (FoundRecord & { quote: string | null })[] {
   const out: (FoundRecord & { quote: string | null })[] = [];
   for (const s of sources) {
@@ -178,7 +178,7 @@ export function checkSources(records: FoundRecord[], sources: { ref: string; quo
   return out;
 }
 
-/** Answers a question from everything Aide has. Without a model, returns what it found and no answer. */
+/** Answers a question from everything Lunga has. Without a model, returns what it found and no answer. */
 export async function askMemory(user: Pick<User, "id" | "timezone">, question: string, deps: { appDb: Db; llm?: Llm; embed?: Embedder; today: string }): Promise<MemoryAnswer> {
   const q = question.trim().slice(0, 300);
   const records = await withUser(deps.appDb, user.id, (tx) => findRecords(tx, user, q, deps.embed ? { embed: deps.embed } : {}));

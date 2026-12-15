@@ -8,7 +8,7 @@ import { asData } from "./untrusted";
 
 /*
  * Bills and renewals: things she has to pay, subscriptions that renew by themselves, and free trials
- * that turn into paid ones. Aide finds them in her email (or she adds them), reminds her a few days
+ * that turn into paid ones. Lunga finds them in her email (or she adds them), reminds her a few days
  * before, and keeps repeating ones rolling forward.
  */
 
@@ -134,7 +134,7 @@ export const BillsOutput = z.object({
 });
 export type FoundBill = z.infer<typeof BillsOutput>["results"][number]["bills"][number];
 
-export const BILLS_SYSTEM = `You are Aide, an executive assistant. You read your principal's email to find bills, renewals and free trials, so she never misses a payment or gets charged for something she forgot.
+export const BILLS_SYSTEM = `You are Lunga, an executive assistant. You read your principal's email to find bills, renewals and free trials, so she never misses a payment or gets charged for something she forgot.
 
 For each email, list what it says she has to pay or will be charged for. Most emails have none: return an empty list for them.
 

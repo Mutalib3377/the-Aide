@@ -5,17 +5,17 @@ and **Google expires refresh tokens after 7 days**, so test users must press "Re
 Verification removes all three. Google's rules change: check the current requirements in the
 [OAuth verification help](https://support.google.com/cloud/answer/13463073) before submitting.
 
-## Scopes Aide asks for
+## Scopes Lunga asks for
 
-| Scope | Google's class | Why Aide needs it (use this wording in the form) |
+| Scope | Google's class | Why Lunga needs it (use this wording in the form) |
 |---|---|---|
 | `openid`, `email`, `profile` | basic | Sign in. |
-| `gmail.readonly` | **restricted** | Sort the user's inbox, find promises and follow-ups, write the morning brief and draft replies. Aide stores message text so it can do this continuously and search it for the user. |
+| `gmail.readonly` | **restricted** | Sort the user's inbox, find promises and follow-ups, write the morning brief and draft replies. Lunga stores message text so it can do this continuously and search it for the user. |
 | `gmail.send` | sensitive | Send replies the user has reviewed and approved on the Approvals page. Asked for separately ("Allow sending"), only when the user chooses. Never sends on its own. |
 | `calendar.readonly` | sensitive | Show the day's schedule, prepare meeting notes in the brief and notice who the user meets with. |
-| `calendar.events` | sensitive | Add a meeting to the user's calendar, with invites, after the user approves it (when Aide has arranged a time over email). Asked for together with `gmail.send` ("Allow sending"). Never adds events on its own. |
+| `calendar.events` | sensitive | Add a meeting to the user's calendar, with invites, after the user approves it (when Lunga has arranged a time over email). Asked for together with `gmail.send` ("Allow sending"). Never adds events on its own. |
 
-`gmail.readonly` is restricted, and Aide stores Gmail data on its servers, so Google also requires an annual
+`gmail.readonly` is restricted, and Lunga stores Gmail data on its servers, so Google also requires an annual
 **CASA security assessment** by an approved lab. Start this early: it takes weeks and has a cost (tier and price depend on the lab).
 
 ## Before submitting
@@ -25,8 +25,8 @@ Verification removes all three. Google's rules change: check the current require
 - [ ] `LEGAL_NAME` and `CONTACT_EMAIL` set, so `/privacy` and `/terms` show no `[company name]` gaps.
 - [ ] Privacy policy reviewed by a lawyer. It must match what the app does. It already includes the Limited Use statement Google asks for.
 - [ ] OAuth consent screen (Google Cloud console, Google Auth Platform → Branding):
-  - App name **Aide** (the same name the app shows), a 120×120 logo, support email
-  - Home page: `https://<your-domain>/login` (it explains what Aide does with Google data and links to the privacy policy)
+  - App name **Lunga** (the same name the app shows), a 120×120 logo, support email
+  - Home page: `https://<your-domain>/login` (it explains what Lunga does with Google data and links to the privacy policy)
   - Privacy policy: `https://<your-domain>/privacy`; Terms: `https://<your-domain>/terms`
   - Authorised domain: your domain
 - [ ] Data access: add exactly the four scopes above, nothing more, each with the justification text from the table.
@@ -39,9 +39,9 @@ Verification removes all three. Google's rules change: check the current require
 
 ## Security assessment (CASA) prep
 
-Things assessors usually ask about, and where Aide stands:
+Things assessors usually ask about, and where Lunga stands:
 
-| Area | Aide |
+| Area | Lunga |
 |---|---|
 | Encryption at rest of tokens | AES-256-GCM with a key outside the database (`TOKEN_ENCRYPTION_KEY`) |
 | Data isolation | Postgres row-level security on every user table; the app connects as a restricted role (`aide_app`) |

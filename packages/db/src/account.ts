@@ -3,8 +3,8 @@ import { withUser, type Db } from "./client";
 import * as s from "./schema";
 
 /**
- * Everything Aide holds about one user, as plain JSON, read through row-level security.
- * Left out: OAuth tokens (secrets, useless outside Aide) and memory vectors (numbers derived from the text, which is included).
+ * Everything Lunga holds about one user, as plain JSON, read through row-level security.
+ * Left out: OAuth tokens (secrets, useless outside Lunga) and memory vectors (numbers derived from the text, which is included).
  */
 export async function exportAccount(appDb: Db, userId: string) {
   return withUser(appDb, userId, async (tx) => {

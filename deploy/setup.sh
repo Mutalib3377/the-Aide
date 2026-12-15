@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# One-time setup of Aide on a fresh Ubuntu 22.04/24.04 server. Run from the repo folder:
+# One-time setup of Lunga on a fresh Ubuntu 22.04/24.04 server. Run from the repo folder:
 #   sudo bash deploy/setup.sh
-# It installs Docker and a firewall, asks for your settings, generates the secrets, starts Aide with
+# It installs Docker and a firewall, asks for your settings, generates the secrets, starts Lunga with
 # HTTPS and schedules nightly backups. Safe to run again: an existing .env is kept (delete it to start over).
 # Every question can also be answered with an environment variable of the same name (for scripted installs).
 set -euo pipefail
@@ -36,7 +36,7 @@ say "3/5  Settings"
 if [ -f .env ]; then
   echo "Keeping the existing .env (delete it and run again to start over)."
 else
-  ask DOMAIN "Domain for Aide (e.g. aide.example.com, already pointing at this server)"
+  ask DOMAIN "Domain for Lunga (e.g. aide.example.com, already pointing at this server)"
   ask CONTACT_EMAIL "Contact email shown on the privacy policy"
   ask LEGAL_NAME "Company or person running this service (shown on the privacy policy)"
   ask GOOGLE_CLIENT_ID "Google OAuth client ID"
@@ -82,7 +82,7 @@ ENV
   echo "IMPORTANT: copy TOKEN_ENCRYPTION_KEY from .env to your password manager. Without it, everyone must reconnect Google after a restore."
 fi
 
-say "4/5  Building and starting Aide (first build takes a few minutes)"
+say "4/5  Building and starting Lunga (first build takes a few minutes)"
 docker compose --profile https up -d --build
 
 say "5/5  Nightly backups"
@@ -92,14 +92,14 @@ chmod 644 /etc/cron.d/aide-backup
 echo "Backups run at 03:17 every night into /var/backups/aide (14 days kept)."
 
 DOMAIN_NOW=$(grep '^DOMAIN=' .env | cut -d= -f2)
-say "Waiting for Aide to answer on https://$DOMAIN_NOW ..."
+say "Waiting for Lunga to answer on https://$DOMAIN_NOW ..."
 for i in $(seq 1 30); do
   if curl -fsS "https://$DOMAIN_NOW/api/health" >/dev/null 2>&1; then
-    say "Aide is up: https://$DOMAIN_NOW"
+    say "Lunga is up: https://$DOMAIN_NOW"
     echo "Next: add https://$DOMAIN_NOW/api/auth/google/callback as a redirect URI in Google Cloud, then sign in."
     exit 0
   fi
   sleep 5
 done
-echo "Aide started, but https://$DOMAIN_NOW isn't answering yet. Usually the domain doesn't point at this server yet"
+echo "Lunga started, but https://$DOMAIN_NOW isn't answering yet. Usually the domain doesn't point at this server yet"
 echo "(check with: dig +short $DOMAIN_NOW), or ports 80/443 are blocked. Logs: docker compose logs caddy web"

@@ -4,7 +4,7 @@ import { LlmBadOutput, LlmBusy, LlmRefused, MODELS, type Llm } from "./llm";
 
 /**
  * Talks to any provider that speaks the OpenAI "chat completions" format: Google Gemini, Groq, xAI (Grok),
- * DeepSeek, OpenRouter, OpenAI, or a model on your own machine (Ollama). Lets Aide run on a cheaper or free
+ * DeepSeek, OpenRouter, OpenAI, or a model on your own machine (Ollama). Lets Lunga run on a cheaper or free
  * model and switch back to Claude by changing settings, not code.
  *
  * Uses plain fetch, so it adds no dependencies.
@@ -167,7 +167,7 @@ export function toOpenAiMessages(system: unknown, messages: { role: string; cont
 }
 
 /**
- * The chat model for Ask Aide. Takes and returns Anthropic-shaped messages, so the chat loop and the stored
+ * The chat model for Ask Lunga. Takes and returns Anthropic-shaped messages, so the chat loop and the stored
  * conversations stay the same whichever provider runs them.
  */
 export function createOpenAiCompatChatModel(o: OpenAiCompatOptions): ChatModel {

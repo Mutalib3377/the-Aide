@@ -33,7 +33,7 @@ export default async function EventPage({ params, searchParams }: { params: Prom
       {!past && e.videoLink && !e.allDay && (
         <section className="card" style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 14 }}>
           <div className="flex flex-col gap-0.5 min-w-0" style={{ flex: "1 1 240px" }}>
-            <span className="t">{notesOn ? "Aide will take notes" : e.joinDecision === "ask" ? "Take notes on this call?" : "No notes for this call"}</span>
+            <span className="t">{notesOn ? "Lunga will take notes" : e.joinDecision === "ask" ? "Take notes on this call?" : "No notes for this call"}</span>
             <span className="xs">{e.joinReason ?? "Your meeting rules decide."}{e.joinOverride && " "}</span>
             {notesOn && meeting?.botId && meeting.status === "scheduled" && <span className="xs flex items-center gap-1.5" style={{ color: "var(--green-ink)" }}><span className="dot" aria-hidden />Note-taker booked. It joins a minute before the start.</span>}
             {notesOn && meeting?.status === "failed" && meeting.lastError && <span className="xs" style={{ color: "var(--danger)" }}>{meeting.lastError}</span>}

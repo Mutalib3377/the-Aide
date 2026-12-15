@@ -1,4 +1,4 @@
-# Aide
+# Lunga
 
 An AI executive assistant: email, calendar, promises and approvals in one dashboard.
 See `docs/README.md` for the full project documentation.
@@ -35,14 +35,14 @@ Cost: sorting runs on the cheapest model at low effort. A first import of 2,000 
 well under a dollar at current Haiku 5.5 prices; daily mail after that costs cents.
 
 Sprint 4 (act):
-- **Chat with Aide** (`/chat`): ask about email, calendar, people and promises, or have Aide draft an email.
+- **Chat with Lunga** (`/chat`): ask about email, calendar, people and promises, or have Lunga draft an email.
   Runs on Claude Opus 5.5 with tools that read her data through `withUser()`, so row-level security applies to every lookup.
   Replies stream in as they are written. Each turn is stored exactly as sent and received and replayed unchanged.
   Server-side refusal fallbacks are on. A turn is capped at 8 model calls.
 - **Reply drafts**: after sorting, the worker drafts replies to urgent and waiting email from the last 7 days, in her voice
   (learned from her own sent mail). Anything it can't know is left as a [placeholder] and flagged "Needs you".
   Each email gets at most one draft; declining a draft doesn't bring it back; personal email can be left for her.
-- **Approvals** (`/approvals`): every email Aide wants to send waits here. She can edit the recipients, subject and text, then Send or Decline.
+- **Approvals** (`/approvals`): every email Lunga wants to send waits here. She can edit the recipients, subject and text, then Send or Decline.
   Sending goes out from her Gmail in the original thread (In-Reply-To and References set). A double click can't send twice.
   A failed send goes back to pending with the reason. Server errors are not retried, so an email is never sent twice.
 - **Permission to send** is a separate Google step ("Allow sending" in Settings or on Approvals, scope `gmail.send`).
@@ -63,7 +63,7 @@ Sprint 5 (remind):
 - Reminders never show during quiet hours; they wait until those end. Each cause gets one reminder.
   A reminder clears itself when the promise is closed, a reply arrives, or she gets back in touch.
 - She can mark a reminder Done (this also closes the promise), move it to Tomorrow (9am), or Dismiss it. "Draft a follow-up" / "Draft a note"
-  has Aide write the email in her voice. Follow-ups go in the original thread. The draft waits on Approvals like every other email.
+  has Lunga write the email in her voice. Follow-ups go in the original thread. The draft waits on Approvals like every other email.
 - The worker plans reminders and briefs about once a minute for every user.
 
 Sprint 6 (harden):
@@ -86,10 +86,10 @@ Sprint 6 (harden):
 Phase 2 (Meetings), in progress:
 - **Meeting rules**: which calls the note-taker joins (outside people only, all, ask each time, or off, plus words that always skip). Override per meeting on its Calendar page.
 - **Before the meeting**: who's coming, the last email with each, open promises both ways and the last meeting with them.
-- **Minutes**: paste a transcript (Zoom, Meet, Teams, WebVTT or plain notes) and Aide writes the summary, decisions, open questions and action items. Action items become promises; a recap email waits in Approvals. Minutes are editable.
+- **Minutes**: paste a transcript (Zoom, Meet, Teams, WebVTT or plain notes) and Lunga writes the summary, decisions, open questions and action items. Action items become promises; a recap email waits in Approvals. Minutes are editable.
 - **Record in the room** (Meetings → Record in the room): for in-person meetings. Uses the browser's built-in speech-to-text (Chrome, Edge, Safari), so there's no extra service or cost; only text is kept, never audio. Saved on the device as it goes, then reviewed and sent to the minutes writer.
 - **Coming up** on the Meetings page: the next 7 days with whether the note-taker will join, is booked, or (for in-person meetings today) a Record button.
-- **Email rules** (Inbox → Rules, or ask in chat: rules made in chat start paused until you turn them on): when email is from, has a subject containing, or mentions some text, mark it urgent, FYI, file it, or never draft a reply. Rules beat Aide's own sorting and apply to the last two weeks when added.
+- **Email rules** (Inbox → Rules, or ask in chat: rules made in chat start paused until you turn them on): when email is from, has a subject containing, or mentions some text, mark it urgent, FYI, file it, or never draft a reply. Rules beat Lunga's own sorting and apply to the last two weeks when added.
 - **Note-taker bot** (Recall.ai, set `RECALL_API_KEY`): the worker books a bot a minute before each call marked "Take notes", cancels it if the meeting is skipped, moved or loses its link, follows it through the call and collects the transcript for the minutes. Polling only, so no webhook or public URL is needed.
 
 Life admin:
@@ -97,18 +97,18 @@ Life admin:
 
 - **Bills & renewals** (Plan → Bills): bills to pay, subscriptions that renew by themselves and free trials about to turn paid. The worker reads likely emails (invoices, renewal notices, receipts, trial endings, cancellations) once each with the fast model, merges repeats by name and respects ones she removed. Reminders a few days before (she sets how many), repeating ones roll on to their next date, totals for the next 30 days and monthly subscriptions, bills due soon in the morning brief, and chat ("what bills are due?", "I paid DStv", "add rent of 2.5m on the 1st every month"). "Check my email" runs it on demand.
 
-- **Weekly review** (Plan → Weekly review): on the day and time she picks in Settings (Sunday 18:00 by default), a look back at the last 7 days (meetings and hours, email, promises kept and overdue, routines day by day, bills paid) and ahead at the next 7 (meeting hours per day and the busiest day, bills and promises coming due). The facts are counted by Aide; Claude Opus 5.5 writes a headline, what went well, what needs attention and suggestions for next week. A banner on Overview until she opens it, past weeks kept, "Refresh" to rebuild it, emailed with the brief if she asked, and chat ("how was my week?").
+- **Weekly review** (Plan → Weekly review): on the day and time she picks in Settings (Sunday 18:00 by default), a look back at the last 7 days (meetings and hours, email, promises kept and overdue, routines day by day, bills paid) and ahead at the next 7 (meeting hours per day and the busiest day, bills and promises coming due). The facts are counted by Lunga; Claude Opus 5.5 writes a headline, what went well, what needs attention and suggestions for next week. A banner on Overview until she opens it, past weeks kept, "Refresh" to rebuild it, emailed with the brief if she asked, and chat ("how was my week?").
 
 - **Important dates** (Plan → Dates, or People → Birthdays & dates): birthdays, anniversaries, things that expire (passport, licence, visa) and anything else. Yearly or once, with "turns 40" and "12 years" when the year is known, and an optional link to a person. Reminders a set number of days before and on the day; for a linked person with an email, "Draft a message" puts a short wish in Approvals. Birthdays and anniversaries already in her calendar are suggested for one-tap adding. The week's dates appear in the morning brief and the weekly review, and chat can add and list them ("Tolu's birthday is 12 March").
 - **Trips** (Plan → Trips, or Calendar → Trips): flights, hotels, trains, car hire and events grouped into trips. The worker reads booking confirmations in her email (a fast-model pass on emails matching travel words, each checked once), groups each booking into the right trip (a return flight joins the trip it comes back from), follows schedule changes and cancellations, and never brings back a trip she marked "Not my trip". Times are kept in each place's own time zone. Reminders: pack the evening before, online check-in 24 hours before a flight, and time to leave (3 hours before a flight, 1 before a train), moved to the evening before if it falls in her quiet hours. Each trip shows the time difference, the meetings she'll miss (during a flight, or in person while she's away), and a warning if her saved passport expiry is less than six months after she's back. Trips appear on Overview, in the morning brief and the weekly review, and chat can list and add them ("I'm in London from 8 to 12 December").
 - **Deliveries** (Plan → Deliveries, or the Overview banner): things she ordered, followed from the order email to her door (ordered → on the way → out for delivery → delivered, or a problem). The worker reads order and shipping emails with a fast-model pass (each email once), keeps one row per order (matched by order number, tracking number, or shop and item), and never moves a parcel backwards when an older email is read. Tracking links are built from the carrier and number for known carriers; a link from an email is kept only if it is https on a known carrier or on the sender's own site. Reminders: arriving today, late (the morning after it was due), a problem (failed attempt, address issue), and due while she's away on a trip. Parcels that need a look appear on Overview and in the morning brief, and chat can list and add them.
-- **Voice capture** (mic in the top bar, and in the Ask Aide box): she speaks, sees the words appear, fixes any that were mis-heard, then sends. It uses the browser's own speech recognition (Chrome, Edge, Safari), so no audio reaches Aide's servers; where it isn't available she can type instead. The note goes to Ask Aide marked as spoken, so Aide checks names that may have been mis-heard and asks one short question if something important is unclear. The note is passed between pages in session storage, never in the link, so a crafted link can't make Aide act.
-- **Snaps** (camera in the top bar, or Today → Snaps): a photo of a business card, receipt, letter or whiteboard. The browser shrinks it and drops its hidden details (location, camera) before upload; the server checks it really is a JPEG, PNG or WebP, and Claude reads it once. Aide then suggests where it goes, and nothing is filed until she confirms: a card becomes a person in People (or adds to the one with that email), a receipt is kept with the trip she was on that day (trip pages show their receipts and totals) or added to Bills if it's still to pay, a letter becomes a promise with its deadline, and a whiteboard's to-dos become promises (hers, or owed to her). The photo itself is never stored, only what was read from it.
-- **Memory** (Today → Memory, or the search button in the top bar): ask "what did we agree with Northwind on payment terms?" and Aide looks through email, meeting notes and the transcript lines that mention it, promises and snaps, then answers in a few sentences with numbered sources, each with the exact words quoted and a link to open it (emails open in Gmail). Quotes are checked against the record and dropped if they aren't really there. Ask Aide's memory search covers the same sources.
-- **Arrange a meeting** (Plan → Arrange, Calendar, or Ask Aide: "find 30 minutes with Femi next week"): Aide picks three free times on different days from her calendar, inside her working hours (Settings), never on a trip or a day marked out of office, with a 15-minute gap around other meetings, and drafts the email offering them. When the person replies, Claude reads only the new part of the reply: a time that works becomes a confirmation reply in the same thread; a time they suggest is checked against her calendar (and if she's busy, new times are drafted); a decline or anything unclear comes back to her. Once she approves the confirmation, Aide adds the event to her calendar with a Google Meet link and sends the invite (this needs the calendar permission granted with "Allow sending"; without it she gets an "Add to calendar" link). No reply after four days: a follow-up is drafted. Every email waits in Approvals.
+- **Voice capture** (mic in the top bar, and in the Ask Lunga box): she speaks, sees the words appear, fixes any that were mis-heard, then sends. It uses the browser's own speech recognition (Chrome, Edge, Safari), so no audio reaches Lunga's servers; where it isn't available she can type instead. The note goes to Ask Lunga marked as spoken, so Lunga checks names that may have been mis-heard and asks one short question if something important is unclear. The note is passed between pages in session storage, never in the link, so a crafted link can't make Lunga act.
+- **Snaps** (camera in the top bar, or Today → Snaps): a photo of a business card, receipt, letter or whiteboard. The browser shrinks it and drops its hidden details (location, camera) before upload; the server checks it really is a JPEG, PNG or WebP, and Claude reads it once. Lunga then suggests where it goes, and nothing is filed until she confirms: a card becomes a person in People (or adds to the one with that email), a receipt is kept with the trip she was on that day (trip pages show their receipts and totals) or added to Bills if it's still to pay, a letter becomes a promise with its deadline, and a whiteboard's to-dos become promises (hers, or owed to her). The photo itself is never stored, only what was read from it.
+- **Memory** (Today → Memory, or the search button in the top bar): ask "what did we agree with Northwind on payment terms?" and Lunga looks through email, meeting notes and the transcript lines that mention it, promises and snaps, then answers in a few sentences with numbered sources, each with the exact words quoted and a link to open it (emails open in Gmail). Quotes are checked against the record and dropped if they aren't really there. Ask Lunga's memory search covers the same sources.
+- **Arrange a meeting** (Plan → Arrange, Calendar, or Ask Lunga: "find 30 minutes with Femi next week"): Lunga picks three free times on different days from her calendar, inside her working hours (Settings), never on a trip or a day marked out of office, with a 15-minute gap around other meetings, and drafts the email offering them. When the person replies, Claude reads only the new part of the reply: a time that works becomes a confirmation reply in the same thread; a time they suggest is checked against her calendar (and if she's busy, new times are drafted); a decline or anything unclear comes back to her. Once she approves the confirmation, Lunga adds the event to her calendar with a Google Meet link and sends the invite (this needs the calendar permission granted with "Allow sending"; without it she gets an "Add to calendar" link). No reply after four days: a follow-up is drafted. Every email waits in Approvals.
 
 Not yet: Gmail and Calendar push notifications (instant updates instead of every 2 minutes). They need the deployed HTTPS URL
-and a Google Cloud Pub/Sub topic, so they come once Aide is deployed.
+and a Google Cloud Pub/Sub topic, so they come once Lunga is deployed.
 
 ## Layout
 
@@ -143,7 +143,7 @@ You need Node 22, pnpm 10 and Postgres 16 with the pgvector extension.
 
 ### Demo mode
 
-To show Aide to someone without a Google account, add `DEMO_MODE=1` to `apps/web/.env.local` and press
+To show Lunga to someone without a Google account, add `DEMO_MODE=1` to `apps/web/.env.local` and press
 **See the demo** on the sign-in page. It loads sample data and nothing is really sent. See `docs/demo.md`.
 
 ## Google setup (one time)
@@ -172,7 +172,7 @@ Quality evals (real API calls): `pnpm --filter @aide/ai eval` or `... eval triag
 
 ## Deploy
 
-On a budget? `docs/free-launch.md` runs Aide for free (Neon + Render + a free timer, no card needed).
+On a budget? `docs/free-launch.md` runs Lunga for free (Neon + Render + a free timer, no card needed).
 
 `docker compose up -d --build` after filling in `.env`. Full guide, monitoring and backups: `docs/deploy.md`.
 

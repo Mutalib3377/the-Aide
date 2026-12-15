@@ -14,7 +14,7 @@ export const DraftOutput = z.object({
   needs_her_input: z.string().nullable().describe("If the reply depends on a fact or decision only she has, say what, and leave a clear [placeholder] in the body."),
 });
 
-export const DRAFT_SYSTEM = `You are Aide, an executive assistant, drafting an email reply for your principal to review. She will read it before anything is sent.
+export const DRAFT_SYSTEM = `You are Lunga, an executive assistant, drafting an email reply for your principal to review. She will read it before anything is sent.
 
 Write as her, in her voice. Match the tone, length, greetings and sign-offs in the examples of her own sent email. If there are no examples, be warm, brief and direct.
 
@@ -162,7 +162,7 @@ export const NudgeOutput = z.object({
   body: z.string().describe("The email text only: greeting, a short friendly message, sign-off with her first name."),
 });
 
-export const NUDGE_SYSTEM = `You are Aide, an executive assistant, drafting a short email for your principal to review before it is sent.
+export const NUDGE_SYSTEM = `You are Lunga, an executive assistant, drafting a short email for your principal to review before it is sent.
 
 Write as her, matching the tone of her own sent email. Keep it to 2 to 4 sentences.
 - follow_up: a polite nudge on an email that got no reply. Restate the question briefly; no guilt-tripping.
@@ -200,7 +200,7 @@ export async function draftNudge(userId: string, reminderId: string, deps: { app
   });
   const { user, r, person, promise, anchor, recent, samples } = ctx;
   const to = r.kind === "follow_up" ? anchor?.toAddresses[0] : (person?.emails[0] ?? (anchor && !anchor.isFromUser ? anchor.fromAddress : anchor?.toAddresses[0]));
-  if (!to) throw new Error("Aide doesn't have an email address for this person yet.");
+  if (!to) throw new Error("Lunga doesn't have an email address for this person yet.");
 
   const context = [
     `Kind: ${r.kind}`,
@@ -225,7 +225,7 @@ export async function draftNudge(userId: string, reminderId: string, deps: { app
       detail: r.text,
       email: { to: [to], subject, body: out.body.trim(), threadId: inThread ? anchor.threadId : null, replyToExternalId: inThread ? anchor.externalId : null, messageId: null },
       sourceId: `nudge:${r.id}`,
-      reason: r.kind === "date" ? "You asked Aide to draft a message for the day." : "You asked Aide to draft a follow-up from a reminder.",
+      reason: r.kind === "date" ? "You asked Lunga to draft a message for the day." : "You asked Lunga to draft a follow-up from a reminder.",
       actor: "user",
     });
     if (!created) {

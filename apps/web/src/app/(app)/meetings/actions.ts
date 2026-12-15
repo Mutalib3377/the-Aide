@@ -33,7 +33,7 @@ const transcriptInput = z.object({
   transcript: z.string().trim().min(20, "That transcript looks empty.").max(600_000, "That transcript is too long."),
 });
 
-/** A transcript she pasted in. Aide writes the minutes in the background. */
+/** A transcript she pasted in. Lunga writes the minutes in the background. */
 export async function addTranscript(form: FormData) {
   const user = await requireUser();
   const parsed = transcriptInput.safeParse(Object.fromEntries(form));

@@ -81,7 +81,7 @@ export async function disconnectGoogle(form: FormData) {
 }
 
 /**
- * Deletes her account and everything Aide stored. Google access is revoked first, so Aide can't read
+ * Deletes her account and everything Lunga stored. Google access is revoked first, so Lunga can't read
  * her mail even if deletion were interrupted. She must type DELETE to confirm.
  */
 export async function deleteAccount(form: FormData) {

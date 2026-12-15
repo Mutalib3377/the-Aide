@@ -22,7 +22,7 @@ export default async function RulesPage({ searchParams }: { searchParams: Promis
       <Link href="/inbox" className="xs flex items-center gap-1" style={{ marginBottom: -14 }}><ArrowLeft size={14} aria-hidden /> Inbox</Link>
       <header className="page-head">
         <h1>Email rules</h1>
-        <p>Tell Aide how to sort certain email. Your rules always win over Aide’s own judgement.</p>
+        <p>Tell Lunga how to sort certain email. Your rules always win over Lunga’s own judgement.</p>
       </header>
       {q.error && <p role="alert" className="notice notice-bad"><span className="notice-text">{q.error}</span></p>}
       {added !== null && <p role="status" className="notice notice-good"><span className="notice-text">Rule added{added > 0 ? `, and applied to ${added} recent email${added === 1 ? "" : "s"}` : ""}.</span></p>}
@@ -69,7 +69,7 @@ export default async function RulesPage({ searchParams }: { searchParams: Promis
           ))}
         </section>
       )}
-      <p className="xs" style={{ paddingLeft: 4 }}>Rules check new email as it arrives, oldest rule first. “Never draft a reply” still sorts the email; Aide just won’t write a reply for it.</p>
+      <p className="xs" style={{ paddingLeft: 4 }}>Rules check new email as it arrives, oldest rule first. “Never draft a reply” still sorts the email; Lunga just won’t write a reply for it.</p>
     </div>
   );
 }

@@ -42,7 +42,7 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
       <header className="page-head-row">
         <div className="page-head">
           <h1>Bills &amp; renewals</h1>
-          <p>What’s due, what renews by itself, and free trials about to turn paid. Aide finds them in your email.</p>
+          <p>What’s due, what renews by itself, and free trials about to turn paid. Lunga finds them in your email.</p>
         </div>
         {!showForm && (
           <div className="flex gap-2 flex-wrap">
@@ -81,7 +81,7 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
         <section className="card card-white flex flex-col items-start gap-3" style={{ padding: 28 }}>
           <div className="mini-icon"><CreditCard aria-hidden /></div>
           <h2 className="text-[19px] font-semibold tracking-tight">Nothing to pay yet</h2>
-          <p className="muted" style={{ maxWidth: 520 }}>Aide reads invoices, renewal notices, receipts and trial emails as they arrive and lists them here, a few days’ warning before each. You can also add rent, school fees or anything else yourself.</p>
+          <p className="muted" style={{ maxWidth: 520 }}>Lunga reads invoices, renewal notices, receipts and trial emails as they arrive and lists them here, a few days’ warning before each. You can also add rent, school fees or anything else yourself.</p>
           <div className="flex gap-2 flex-wrap">
             <form action={checkEmailForBills}><button className="btn-p" type="submit"><Search aria-hidden />Check my email now</button></form>
             <Link href="/bills?add=1" className="btn-s">Add one myself</Link>

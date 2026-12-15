@@ -16,7 +16,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <div className="card w-full" style={{ maxWidth: 380, padding: "36px 32px 28px", gap: 22, alignItems: "center", textAlign: "center" }}>
         <Logo size={56} />
         <div className="flex flex-col gap-2">
-          <h1 style={{ fontSize: 26 }}>Aide</h1>
+          <h1 style={{ fontSize: 26 }}>Lunga Agent</h1>
           <p className="s">Your inbox sorted, promises kept and replies drafted. Nothing is sent until you approve it.</p>
         </div>
         {deleted && <p role="status" className="notice notice-good" style={{ textAlign: "left" }}><span className="notice-text">Your account and data were deleted, and Google access was revoked.</span></p>}

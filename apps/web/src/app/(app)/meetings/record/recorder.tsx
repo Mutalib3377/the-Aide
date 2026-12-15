@@ -5,7 +5,7 @@ import { addTranscript } from "../actions";
 
 /*
  * Records a meeting in the room using the browser's own speech-to-text (free, no account).
- * Only text is kept: the audio never reaches Aide. Lines are saved on this device as they come in,
+ * Only text is kept: the audio never reaches Lunga. Lines are saved on this device as they come in,
  * so a refresh or a dead battery doesn't lose the meeting.
  */
 
@@ -121,7 +121,7 @@ export function Recorder({ events, initialEventId }: { events: Ev[]; initialEven
     r.onerror = (e) => {
       if (e.error === "not-allowed" || e.error === "service-not-allowed") {
         live.current = false;
-        setProblem("Aide isn’t allowed to use the microphone. Allow it in your browser’s address bar, then press Resume.");
+        setProblem("Lunga isn’t allowed to use the microphone. Allow it in your browser’s address bar, then press Resume.");
         setState("paused");
       } else if (e.error === "network") setProblem("Speech-to-text needs an internet connection. Still trying…");
       else if (e.error === "audio-capture") setProblem("No microphone found.");
@@ -205,7 +205,7 @@ export function Recorder({ events, initialEventId }: { events: Ev[]; initialEven
     return (
       <section className="card">
         <span className="t">This browser can’t turn speech into text</span>
-        <p className="s">Open Aide in Chrome, Edge or Safari to record in the room. Or record with your phone’s voice recorder and paste the transcript on the Meetings page.</p>
+        <p className="s">Open Lunga in Chrome, Edge or Safari to record in the room. Or record with your phone’s voice recorder and paste the transcript on the Meetings page.</p>
       </section>
     );
   }
@@ -246,7 +246,7 @@ export function Recorder({ events, initialEventId }: { events: Ev[]; initialEven
           <input type="hidden" name="eventId" value={eventId} />
           <input type="hidden" name="back" value="/meetings/record" />
           <label className="flex flex-col gap-1.5">
-            <span className="xs">Fix any misheard names before Aide writes the minutes. You can replace “Room” with who was speaking.</span>
+            <span className="xs">Fix any misheard names before Lunga writes the minutes. You can replace “Room” with who was speaking.</span>
             <textarea className="field" name="transcript" rows={12} value={text} onChange={(e) => setText(e.target.value)} />
           </label>
           <div className="flex flex-wrap gap-2">
@@ -289,7 +289,7 @@ export function Recorder({ events, initialEventId }: { events: Ev[]; initialEven
           <ul className="xs flex flex-col gap-1.5" style={{ paddingLeft: 2 }}>
             <li>Tell everyone in the room that you’re recording.</li>
             <li>Put the phone or laptop in the middle of the table and keep this page open. The screen stays on while recording.</li>
-            <li>Your browser turns speech into text (Chrome and Edge use Google or Microsoft for this; Safari uses Apple). Aide only keeps the text, never the audio.</li>
+            <li>Your browser turns speech into text (Chrome and Edge use Google or Microsoft for this; Safari uses Apple). Lunga only keeps the text, never the audio.</li>
           </ul>
         )}
       </section>

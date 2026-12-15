@@ -28,7 +28,7 @@ export default async function DatesPage({ searchParams }: { searchParams: Promis
       <header className="page-head-row">
         <div className="page-head">
           <h1>Important dates</h1>
-          <p>Birthdays, anniversaries and things that expire. Aide reminds you ahead and on the day, and can draft the message.</p>
+          <p>Birthdays, anniversaries and things that expire. Lunga reminds you ahead and on the day, and can draft the message.</p>
         </div>
         {!showForm && <Link href="/dates?add=1" className="btn-p btn-pill"><Plus aria-hidden />Add a date</Link>}
       </header>
@@ -73,7 +73,7 @@ export default async function DatesPage({ searchParams }: { searchParams: Promis
         <section className="card card-white flex flex-col items-start gap-3" style={{ padding: 28 }}>
           <div className="mini-icon"><Cake aria-hidden /></div>
           <h2 className="text-[19px] font-semibold tracking-tight">No dates yet</h2>
-          <p className="muted" style={{ maxWidth: 520 }}>Add the birthdays and anniversaries you don’t want to miss, and when your passport, licence or visa runs out. You can also tell Ask Aide: “Tolu’s birthday is 12 March”.</p>
+          <p className="muted" style={{ maxWidth: 520 }}>Add the birthdays and anniversaries you don’t want to miss, and when your passport, licence or visa runs out. You can also tell Ask Lunga: “Tolu’s birthday is 12 March”.</p>
           <Link href="/dates?add=1" className="btn-p"><Plus aria-hidden />Add a date</Link>
         </section>
       )}
@@ -165,7 +165,7 @@ function DateForm({ d, people }: { d?: DateWithNext; people: { id: string; name:
           <label className="flex flex-col gap-1.5"><span className="xs">Remind me (days before, plus on the day)</span><input className="field" name="remindDays" type="number" min={0} max={120} defaultValue={d?.remindDays ?? 7} /></label>
         </div>
         <div className="form-row">
-          <label className="flex flex-col gap-1.5"><span className="xs">Person (optional, lets Aide draft the message)</span>
+          <label className="flex flex-col gap-1.5"><span className="xs">Person (optional, lets Lunga draft the message)</span>
             <select className="field" name="personId" defaultValue={d?.personId ?? ""}>
               <option value="">No one</option>
               {people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}

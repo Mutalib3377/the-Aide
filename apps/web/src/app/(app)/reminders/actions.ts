@@ -22,7 +22,7 @@ export async function actOnReminder(form: FormData) {
   revalidatePath("/", "layout");
 }
 
-/** Has Aide draft the follow-up email; it waits on Approvals like every other email. */
+/** Has Lunga draft the follow-up email; it waits on Approvals like every other email. */
 export async function draftFollowUp(form: FormData) {
   const user = await requireUser();
   const id = z.string().uuid().safeParse(form.get("id"));

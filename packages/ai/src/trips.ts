@@ -9,7 +9,7 @@ import { nextOccurrence } from "./dates";
 
 /*
  * Trips: where she's going and when, with the bookings that make it up (flights, hotels, trains, hire
- * cars, events). Aide finds bookings in her email and groups them into trips, or she adds them. It
+ * cars, events). Lunga finds bookings in her email and groups them into trips, or she adds them. It
  * reminds her to pack, to check in and to leave for the airport, shows the meetings she'll miss, and
  * warns her if her passport runs out too soon.
  */
@@ -290,7 +290,7 @@ export const TripsOutput = z.object({
 });
 export type FoundTripItem = z.infer<typeof FoundItem>;
 
-export const TRIPS_SYSTEM = `You are Aide, an executive assistant. You read your principal's email to find her travel bookings, so her trips are all in one place.
+export const TRIPS_SYSTEM = `You are Lunga, an executive assistant. You read your principal's email to find her travel bookings, so her trips are all in one place.
 
 For each email, list the bookings it confirms or changes for her: flights, hotel stays, trains, car hire, and tickets for events away from home. Most emails have none: return an empty list for them.
 

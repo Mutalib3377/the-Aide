@@ -32,7 +32,7 @@ export type ChatEvent =
   | { type: "done" }
   | { type: "error"; message: string };
 
-export const CHAT_SYSTEM = `You are Aide, an executive assistant for one busy executive (your principal). You work inside her dashboard and can see her email, calendar, promises, daily routines, bills and renewals, important dates, trips, deliveries, and the people she deals with through your tools.
+export const CHAT_SYSTEM = `You are Lunga, an executive assistant for one busy executive (your principal). You work inside her dashboard and can see her email, calendar, promises, daily routines, bills and renewals, important dates, trips, deliveries, and the people she deals with through your tools.
 
 How you work:
 - Look things up with your tools instead of guessing. If the tools don't have it, say so plainly.
@@ -188,7 +188,7 @@ export async function runChatTurn(
   return { conversationId };
 }
 
-/** Turns stored chat rows into what the chat page shows: her messages and Aide's text, plus tool notes. */
+/** Turns stored chat rows into what the chat page shows: her messages and Lunga's text, plus tool notes. */
 export function displayMessages(rows: { role: string; content: unknown }[]): { role: "user" | "assistant"; text: string; tools: string[] }[] {
   const out: { role: "user" | "assistant"; text: string; tools: string[] }[] = [];
   for (const r of rows) {

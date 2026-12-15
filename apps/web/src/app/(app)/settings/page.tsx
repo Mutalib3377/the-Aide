@@ -8,11 +8,11 @@ import { deleteAccount, disconnectGoogle, requestSync, saveSettings } from "./ac
 import { saveMeetingSettings } from "../meetings/actions";
 
 const NOTICES: Record<string, { text: string; bad?: boolean }> = {
-  connected: { text: "Google connected. Aide can now read your Gmail and Calendar." },
+  connected: { text: "Google connected. Lunga can now read your Gmail and Calendar." },
   disconnected: { text: "Google disconnected and access revoked." },
   saved: { text: "Settings saved." },
   sync: { text: "Sync requested. New email and events appear within a minute." },
-  scopes: { text: "Google didn’t grant everything Aide asked for. Please try again and leave all the boxes ticked.", bad: true },
+  scopes: { text: "Google didn’t grant everything Lunga asked for. Please try again and leave all the boxes ticked.", bad: true },
   denied: { text: "Connection was cancelled.", bad: true },
   google: { text: "Something went wrong connecting Google. Please try again.", bad: true },
   invalid: { text: "Some settings were not valid. Nothing was saved.", bad: true },
@@ -28,9 +28,9 @@ const JOIN = [
 ] as const;
 
 const PRESETS = [
-  { id: "cautious", label: "Cautious", text: "Aide drafts everything. Nothing happens without your tap." },
-  { id: "balanced", label: "Balanced", text: "Aide declines cold sales emails and files receipts on its own; asks before anything else." },
-  { id: "handsoff", label: "Hands-off", text: "Aide also sends routine replies and accepts meetings that fit your rules." },
+  { id: "cautious", label: "Cautious", text: "Lunga drafts everything. Nothing happens without your tap." },
+  { id: "balanced", label: "Balanced", text: "Lunga declines cold sales emails and files receipts on its own; asks before anything else." },
+  { id: "handsoff", label: "Hands-off", text: "Lunga also sends routine replies and accepts meetings that fit your rules." },
 ] as const;
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
@@ -69,7 +69,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <div className="flex flex-col gap-0.5 min-w-0" style={{ flex: "1 1 260px" }}>
               <span className="t">{active?.accountEmail ?? broken?.accountEmail ?? "Gmail and Calendar"}</span>
               <span className="xs">
-                {active ? `${canSend ? (canBook ? "Can send email and add meetings you approve" : "Can send email you approve") : "Read-only"} · ${syncState}` : broken ? "Access expired" : "Aide reads your email and calendar. It never sends without you."}
+                {active ? `${canSend ? (canBook ? "Can send email and add meetings you approve" : "Can send email you approve") : "Read-only"} · ${syncState}` : broken ? "Access expired" : "Lunga reads your email and calendar. It never sends without you."}
               </span>
               {err && <span className="xs text-danger">{err}</span>}
             </div>
@@ -91,8 +91,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           {active && !canSend && (
             <div className="row">
               <div className="flex flex-col gap-0.5 min-w-0" style={{ flex: "1 1 260px" }}>
-                <span className="t">Let Aide send emails you approve</span>
-                <span className="xs">Google needs to give permission first. Aide can then also add meetings it arranges to your calendar. You’ll still approve every email.</span>
+                <span className="t">Let Lunga send emails you approve</span>
+                <span className="xs">Google needs to give permission first. Lunga can then also add meetings it arranges to your calendar. You’ll still approve every email.</span>
               </div>
               <a className="btn-s btn-sm" href="/api/auth/google?intent=send">Allow sending</a>
             </div>
@@ -100,8 +100,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           {active && canSend && !canBook && (
             <div className="row">
               <div className="flex flex-col gap-0.5 min-w-0" style={{ flex: "1 1 260px" }}>
-                <span className="t">Let Aide add meetings to your calendar</span>
-                <span className="xs">When someone agrees a time Aide offered, it can book it and send the invite. Until then, you get a link to add it yourself.</span>
+                <span className="t">Let Lunga add meetings to your calendar</span>
+                <span className="xs">When someone agrees a time Lunga offered, it can book it and send the invite. Until then, you get a link to add it yourself.</span>
               </div>
               <a className="btn-s btn-sm" href="/api/auth/google?intent=send">Allow</a>
             </div>
@@ -139,16 +139,16 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <label className="flex flex-col gap-1.5"><span className="xs">Work starts</span><input className="field" type="time" name="workFrom" defaultValue={user.workFrom} required /></label>
             <label className="flex flex-col gap-1.5"><span className="xs">Work ends</span><input className="field" type="time" name="workTo" defaultValue={user.workTo} required /></label>
           </div>
-          <p className="xs">When Aide arranges a meeting for you, it only offers times on weekdays inside your working hours.</p>
+          <p className="xs">When Lunga arranges a meeting for you, it only offers times on weekdays inside your working hours.</p>
           <label className="flex items-center gap-2.5 text-sm" style={{ cursor: "pointer" }}>
             <input type="checkbox" name="briefByEmail" defaultChecked={user.briefByEmail} />
             Email me the morning brief and weekly review too
           </label>
         </div>
 
-        <h2 className="section-title" style={{ paddingLeft: 4, marginTop: 18 }}>How much Aide does on its own</h2>
+        <h2 className="section-title" style={{ paddingLeft: 4, marginTop: 18 }}>How much Lunga does on its own</h2>
         <fieldset className="card card-tight">
-          <legend className="sr-only">How much Aide does on its own</legend>
+          <legend className="sr-only">How much Lunga does on its own</legend>
           {PRESETS.map((p) => (
             <label key={p.id} className="row" style={{ flexWrap: "nowrap", cursor: "pointer", alignItems: "flex-start" }}>
               <input type="radio" name="permissionPreset" value={p.id} defaultChecked={user.permissionPreset === p.id} style={{ marginTop: 4 }} />
@@ -163,7 +163,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       <form action={saveMeetingSettings} className="flex flex-col gap-2">
         <h2 className="section-title" style={{ paddingLeft: 4 }}>Meeting notes</h2>
         <fieldset className="card card-tight">
-          <legend className="sr-only">Which meetings Aide takes notes on</legend>
+          <legend className="sr-only">Which meetings Lunga takes notes on</legend>
           {JOIN.map((j) => (
             <label key={j.id} className="row" style={{ flexWrap: "nowrap", cursor: "pointer", alignItems: "flex-start" }}>
               <input type="radio" name="meetingJoin" value={j.id} defaultChecked={user.meetingJoin === j.id} style={{ marginTop: 4 }} />
@@ -175,7 +175,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <input className="field" name="meetingSkipWords" defaultValue={user.meetingSkipWords.join(", ")} placeholder="1:1, personal, interview" />
           </label>
         </fieldset>
-        <p className="xs" style={{ paddingLeft: 4 }}>The note-taker joins as “your note-taker (Aide)” and says hello in the chat, so everyone knows notes are being taken. If it isn’t switched on for your Aide yet, paste transcripts on the Meetings page.</p>
+        <p className="xs" style={{ paddingLeft: 4 }}>The note-taker joins as “your note-taker (Lunga)” and says hello in the chat, so everyone knows notes are being taken. If it isn’t switched on for your Lunga yet, paste transcripts on the Meetings page.</p>
         <div style={{ marginTop: 8 }}><button className="btn-s" type="submit">Save meeting settings</button></div>
       </form>
 
@@ -183,7 +183,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <h2 className="section-title" style={{ paddingLeft: 4 }}>Your data</h2>
         <div className="card card-tight">
           <div className="row">
-            <span className="s" style={{ flex: "1 1 260px" }}>Download a copy of everything Aide has stored. <a href="/privacy" className="underline">Privacy policy</a></span>
+            <span className="s" style={{ flex: "1 1 260px" }}>Download a copy of everything Lunga has stored. <a href="/privacy" className="underline">Privacy policy</a></span>
             <a className="btn-s btn-sm" href="/api/export">Download</a>
           </div>
           <details className="row" style={{ display: "block" }}>

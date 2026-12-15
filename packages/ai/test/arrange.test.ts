@@ -105,7 +105,7 @@ run("Arranging a meeting in the database", () => {
     await owner.db.insert(schema.people).values({ userId, name: "Femi Ade", emails: ["femi@northwind-logistics.com"] });
   });
 
-  it("offers times, reads the reply, confirms, and books (with a link when Aide can't write to her calendar)", async () => {
+  it("offers times, reads the reply, confirms, and books (with a link when Lunga can't write to her calendar)", async () => {
     await owner.db.insert(schema.events).values({ userId, externalId: "e1", title: "Board prep", startsAt: at("2026-12-07T12:45:00Z"), endsAt: at("2026-12-07T14:00:00Z") }); // Mon 13:45 to 15:00
     const req = await begin();
     expect(req.withName).toBe("Femi Ade");

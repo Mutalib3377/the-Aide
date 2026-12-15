@@ -55,7 +55,7 @@ export default async function TripPage({ params, searchParams }: { params: Promi
       {q.saved && <p role="status" className="notice notice-good"><span className="notice-text">Saved.</span></p>}
       {closed && (
         <div className="notice">
-          <span className="notice-text">This trip is cancelled. Aide won’t remind you about it.</span>
+          <span className="notice-text">This trip is cancelled. Lunga won’t remind you about it.</span>
           <form action={tripAction}><input type="hidden" name="id" value={trip.id} /><input type="hidden" name="op" value="planned" /><button className="btn-s btn-sm" type="submit">Bring it back</button></form>
         </div>
       )}
@@ -77,7 +77,7 @@ export default async function TripPage({ params, searchParams }: { params: Promi
         <h2 className="section-title" style={{ paddingLeft: 4 }}>The plan</h2>
         {items.length === 0 ? (
           <div className="card card-white">
-            <p className="empty">No bookings yet. Add your flights and hotel, or forward the confirmation emails to yourself and Aide will pick them up.</p>
+            <p className="empty">No bookings yet. Add your flights and hotel, or forward the confirmation emails to yourself and Lunga will pick them up.</p>
             {!closed && <Link href={`/trips/${trip.id}?book=1#booking`} className="btn-s btn-sm self-start"><Plus aria-hidden />Add a booking</Link>}
           </div>
         ) : (
@@ -129,7 +129,7 @@ export default async function TripPage({ params, searchParams }: { params: Promi
                 <ChevronRight size={16} aria-hidden style={{ color: "var(--faint)" }} />
               </Link>
             ))}
-            <p className="xs flex items-center gap-1.5" style={{ padding: "10px 12px" }}><Camera size={14} aria-hidden />Snap a receipt with the camera at the top; Aide matches it to this trip by its date.</p>
+            <p className="xs flex items-center gap-1.5" style={{ padding: "10px 12px" }}><Camera size={14} aria-hidden />Snap a receipt with the camera at the top; Lunga matches it to this trip by its date.</p>
           </div>
         </section>
       )}

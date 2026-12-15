@@ -15,7 +15,7 @@ export type ProposeEmail = {
   detail?: string | null;
   email: EmailPayload;
   sourceId?: string | null;
-  /** Why Aide is proposing it, for the activity log. */
+  /** Why Lunga is proposing it, for the activity log. */
   reason: string;
   actor?: "aide" | "user";
 };
@@ -85,7 +85,7 @@ export async function approveAndSend(
     await withUser(deps.appDb, userId, async (tx) => {
       await tx.update(schema.approvals).set({ status: "executed", executedAt: new Date(), result: { gmailId: sent.id, threadId: sent.threadId } }).where(eq(schema.approvals.id, approval.id));
       if (email.messageId) {
-        await tx.update(schema.messages).set({ triage: "handled", triageReason: "You replied through Aide." }).where(eq(schema.messages.id, email.messageId));
+        await tx.update(schema.messages).set({ triage: "handled", triageReason: "You replied through Lunga." }).where(eq(schema.messages.id, email.messageId));
       }
       await logAction(tx, {
         userId,

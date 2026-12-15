@@ -10,7 +10,7 @@ import { tripReminders } from "./trips";
 import { completeDeliveryReminder, deliveryReminders } from "./deliveries";
 import { textArray } from "./sql";
 
-/** Days without a reply before Aide mentions an email she sent. */
+/** Days without a reply before Lunga mentions an email she sent. */
 export const FOLLOW_UP_AFTER_DAYS = 3;
 /** Older than this, a silent thread is probably not worth chasing. */
 export const FOLLOW_UP_WINDOW_DAYS = 14;

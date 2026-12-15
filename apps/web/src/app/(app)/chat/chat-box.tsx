@@ -115,7 +115,7 @@ export function ChatBox({ conversationId, initial, enabled, firstName, title, vo
         <div ref={end} />
       </div>
       {dictate.error && <p className="notice notice-bad" role="alert"><span className="notice-text">{dictate.error}</span></p>}
-      {!enabled && <p className="notice"><span className="notice-text">Ask Aide isn’t switched on yet. Add an AI key to the server’s settings and restart (see docs/ai-providers.md).</span></p>}
+      {!enabled && <p className="notice"><span className="notice-text">Ask Lunga isn’t switched on yet. Add an AI key to the server’s settings and restart (see docs/ai-providers.md).</span></p>}
       <form
         className="composer"
         onSubmit={(e) => {
@@ -133,8 +133,8 @@ export function ChatBox({ conversationId, initial, enabled, firstName, title, vo
               void send(text);
             }
           }}
-          placeholder="Message Aide"
-          aria-label="Message Aide"
+          placeholder="Message Lunga"
+          aria-label="Message Lunga"
           disabled={!enabled}
         />
         {dictate.supported && enabled && (

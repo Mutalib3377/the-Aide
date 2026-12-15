@@ -30,9 +30,9 @@ export default async function ApprovalsPage({
     conns.some((c) => c.provider === "google" && c.status === "error");
   const canSend = Boolean(google?.scopes.includes(GMAIL_SEND_SCOPE));
   const notice = q.sent
-    ? { text: isDemo() ? "Sent (in the demo it’s only marked as sent: no real email left Aide)." : "Sent.", bad: false }
+    ? { text: isDemo() ? "Sent (in the demo it’s only marked as sent: no real email left Lunga)." : "Sent.", bad: false }
     : q.declined
-      ? { text: "Declined. Aide won’t draft that one again.", bad: false }
+      ? { text: "Declined. Lunga won’t draft that one again.", bad: false }
       : q.error
         ? { text: q.error, bad: true }
         : null;
@@ -57,10 +57,10 @@ export default async function ApprovalsPage({
         <div className="notice">
           <span className="notice-text">
             {google
-              ? "Google hasn’t let Aide send email yet. You’ll still approve each one here."
+              ? "Google hasn’t let Lunga send email yet. You’ll still approve each one here."
               : broken
-                ? "Aide lost access to Google. Reconnect to send these."
-                : "Connect Google so Aide can send these."}
+                ? "Lunga lost access to Google. Reconnect to send these."
+                : "Connect Google so Lunga can send these."}
           </span>
           <a className="btn-p btn-sm" href="/api/auth/google?intent=send">
             {google ? "Allow sending" : broken ? "Reconnect" : "Connect"}
@@ -71,8 +71,8 @@ export default async function ApprovalsPage({
       {pending.length === 0 ? (
         <section className="card">
           <p className="empty">
-            You’re all caught up. Drafts Aide writes, or ones you ask for in{" "}
-            <Link href="/chat">Ask Aide</Link>, wait here.
+            You’re all caught up. Drafts Lunga writes, or ones you ask for in{" "}
+            <Link href="/chat">Ask Lunga</Link>, wait here.
           </p>
         </section>
       ) : (

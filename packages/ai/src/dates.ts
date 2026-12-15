@@ -4,7 +4,7 @@ import { addDays, atLocal, localDay } from "./localtime";
 
 /*
  * Important dates: birthdays, anniversaries, things that expire (passport, licence, visa), and
- * anything else she wants to remember. Yearly ones roll on by themselves. Aide reminds her a few
+ * anything else she wants to remember. Yearly ones roll on by themselves. Lunga reminds her a few
  * days before and on the day, and can draft a message for a person it has an email for.
  */
 

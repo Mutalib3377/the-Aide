@@ -3,7 +3,7 @@ import { createClaudeLlm, type Llm } from "./llm";
 import { createOpenAiCompatChatModel, createOpenAiCompatLlm } from "./openai-compat";
 
 /**
- * Which AI service runs Aide, chosen in settings, not code:
+ * Which AI service runs Lunga, chosen in settings, not code:
  *
  *   AI_PROVIDER   claude (default) | gemini | groq | xai | deepseek | openrouter | openai | ollama | custom
  *   AI_API_KEY    the provider's key (for claude, ANTHROPIC_API_KEY works too)
@@ -11,7 +11,7 @@ import { createOpenAiCompatChatModel, createOpenAiCompatLlm } from "./openai-com
  *   AI_MODEL_FAST optional cheaper model for sorting email
  *   AI_BASE_URL   only for custom (or to override a provider's address)
  *
- * With nothing set, AI is off and Aide still syncs, lists and reminds.
+ * With nothing set, AI is off and Lunga still syncs, lists and reminds.
  */
 export const PROVIDERS = {
   claude: { label: "Claude (Anthropic)", baseUrl: "" },
@@ -36,7 +36,7 @@ type EnvLike = Record<string, string | undefined>;
 export function aiConfigFromEnv(env: EnvLike): AiConfig | null {
   const raw = (env.AI_PROVIDER ?? "").trim().toLowerCase();
   const provider = (raw || "claude") as ProviderName;
-  if (!(provider in PROVIDERS)) throw new Error(`AI_PROVIDER "${raw}" isn't one Aide knows. Use one of: ${Object.keys(PROVIDERS).join(", ")}.`);
+  if (!(provider in PROVIDERS)) throw new Error(`AI_PROVIDER "${raw}" isn't one Lunga knows. Use one of: ${Object.keys(PROVIDERS).join(", ")}.`);
   const label = PROVIDERS[provider].label;
 
   if (provider === "claude") {

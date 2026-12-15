@@ -4,7 +4,7 @@ import { createGoogleApi, GoogleApiError } from "./google-api";
 import { createTokenProvider, ReauthRequired } from "./tokens";
 import { SendNotAllowed, type SendDeps } from "./send";
 
-/** Lets Aide add events to her calendar (and send the invites). Granted with the send permission. */
+/** Lets Lunga add events to her calendar (and send the invites). Granted with the send permission. */
 export const CALENDAR_EVENTS_SCOPE = "https://www.googleapis.com/auth/calendar.events";
 
 export type NewEvent = {
@@ -21,7 +21,7 @@ export type NewEvent = {
   id?: string;
 };
 
-/** Can Aide add events for her? */
+/** Can Lunga add events for her? */
 export async function canWriteCalendar(appDb: SendDeps["appDb"], userId: string): Promise<boolean> {
   const [conn] = await withUser(appDb, userId, (tx) => tx.select({ scopes: schema.connections.scopes }).from(schema.connections).where(and(eq(schema.connections.provider, "google"), eq(schema.connections.status, "active"))));
   return !!conn?.scopes.includes(CALENDAR_EVENTS_SCOPE);
@@ -35,7 +35,7 @@ export async function createCalendarEvent(userId: string, ev: NewEvent, deps: Se
   if (deps.demo) return { id: ev.id ?? `demo${Date.now()}`, htmlLink: calendarTemplateLink(ev), videoLink: null };
   const [conn] = await withUser(deps.appDb, userId, (tx) => tx.select().from(schema.connections).where(and(eq(schema.connections.provider, "google"), eq(schema.connections.status, "active"))));
   if (!conn) throw new SendNotAllowed("Google is not connected. Connect it in Settings.");
-  if (!conn.scopes.includes(CALENDAR_EVENTS_SCOPE)) throw new SendNotAllowed("Aide can't add events to your calendar yet. Allow it in Settings.");
+  if (!conn.scopes.includes(CALENDAR_EVENTS_SCOPE)) throw new SendNotAllowed("Lunga can't add events to your calendar yet. Allow it in Settings.");
   const api = createGoogleApi({
     getToken: createTokenProvider({ appDb: deps.appDb, userId, connectionId: conn.id, key: deps.key, clientId: deps.clientId, clientSecret: deps.clientSecret, fetchImpl: deps.fetchImpl, now: deps.now }),
     fetchImpl: deps.fetchImpl,
@@ -62,12 +62,12 @@ export async function createCalendarEvent(userId: string, ev: NewEvent, deps: Se
       return { id: r.id, htmlLink: r.htmlLink ?? null, videoLink: r.hangoutLink ?? null };
     }
     if (e instanceof ReauthRequired) await withUser(deps.appDb, userId, (tx) => tx.update(schema.connections).set({ status: "error", lastError: e.message }).where(eq(schema.connections.id, conn.id)));
-    if (e instanceof GoogleApiError && e.status === 403) throw new SendNotAllowed("Google refused to add the event. Allow Aide to add events in Settings.");
+    if (e instanceof GoogleApiError && e.status === 403) throw new SendNotAllowed("Google refused to add the event. Allow Lunga to add events in Settings.");
     throw e;
   }
 }
 
-/** A link that opens Google Calendar with the event filled in, for when Aide can't add it herself. */
+/** A link that opens Google Calendar with the event filled in, for when Lunga can't add it herself. */
 export function calendarTemplateLink(ev: Pick<NewEvent, "title" | "start" | "end" | "attendees" | "description" | "location">): string {
   const f = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
   const q = new URLSearchParams({ action: "TEMPLATE", text: ev.title, dates: `${f(ev.start)}/${f(ev.end)}` });

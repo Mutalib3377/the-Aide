@@ -2,7 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import type { z } from "zod";
 
-/** Models Aide uses. The fast, cheap model does the high-volume reading; the strongest one writes. */
+/** Models Lunga uses. The fast, cheap model does the high-volume reading; the strongest one writes. */
 export const MODELS = {
   /** Triage and promise extraction: runs on every email. */
   triage: "claude-haiku-5-5",
@@ -25,7 +25,7 @@ export type StructuredRequest<T extends z.ZodType> = {
 /** Beta flag for server-side refusal fallbacks (used with the main model). */
 export const FALLBACK_BETA = "server-side-fallback-2026-07-01";
 
-/** What the rest of Aide needs from a language model: a prompt in, typed JSON out. Tests swap in a fake. */
+/** What the rest of Lunga needs from a language model: a prompt in, typed JSON out. Tests swap in a fake. */
 export interface Llm {
   structured<T extends z.ZodType>(req: StructuredRequest<T>): Promise<z.infer<T>>;
 }

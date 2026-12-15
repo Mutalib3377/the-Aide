@@ -34,7 +34,7 @@ export type WorkerPassDeps = {
 const defaultLog = (msg: string, extra: Record<string, unknown> = {}) => console.log(JSON.stringify({ at: new Date().toISOString(), msg, ...extra }));
 
 /**
- * One round of Aide's background work: sync Google, sort and draft, remind, brief, review, arrange,
+ * One round of Lunga's background work: sync Google, sort and draft, remind, brief, review, arrange,
  * note-taker. The always-on worker runs it every few seconds; on free hosting the web app runs it when
  * an outside timer calls /api/cron/tick. Safe to run in several places at once: each piece claims its work.
  */
@@ -101,7 +101,7 @@ export function createWorkerPass(d: WorkerPassDeps) {
         report("remind", e, { userId });
       }
     }
-    // Meetings Aide is arranging: notice approvals, read replies, book, nudge.
+    // Meetings Lunga is arranging: notice approvals, read replies, book, nudge.
     for (const userId of await dueArrangeUsers(d.systemDb)) {
       try {
         const m = await followMeetingRequests(userId, { appDb: d.appDb, send, ...(d.llm ? { llm: d.llm } : {}) });

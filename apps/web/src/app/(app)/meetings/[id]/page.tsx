@@ -47,7 +47,7 @@ export default async function MeetingPage({ params, searchParams }: { params: Pr
       )}
       {m.status === "failed" && (m.transcript?.length ? (
         <div className="notice notice-bad">
-          <span className="notice-text">Aide couldn’t write these minutes{m.lastError ? `: ${m.lastError}` : "."}</span>
+          <span className="notice-text">Lunga couldn’t write these minutes{m.lastError ? `: ${m.lastError}` : "."}</span>
           <form action={retryMinutes}><input type="hidden" name="id" value={m.id} /><button className="btn-s btn-sm" type="submit">Try again</button></form>
         </div>
       ) : (

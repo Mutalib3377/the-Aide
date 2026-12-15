@@ -1,6 +1,6 @@
-# Deploying Aide
+# Deploying Lunga
 
-Aide is three processes sharing one Postgres database:
+Lunga is three processes sharing one Postgres database:
 
 | Process | Command | Notes |
 |---|---|---|
@@ -18,7 +18,7 @@ You'll copy and paste a few commands; `deploy/setup.sh` does the rest.
 ### Step 1. Buy a domain
 
 Any registrar works: Cloudflare Registrar, Porkbun or Namecheap for `.com`, or a local registrar for `.ng` / `.com.ng`.
-You'll use a subdomain for Aide, e.g. `aide.yourcompany.com`. Use a domain you control: Google verification needs it.
+You'll use a subdomain for Lunga, e.g. `aide.yourcompany.com`. Use a domain you control: Google verification needs it.
 
 ### Step 2. Create the server
 
@@ -46,13 +46,13 @@ Keep the client ID and client secret handy.
 
 ### Step 5. Claude API key
 
-At platform.claude.com, create an API key for Aide. Set a monthly spend limit under billing so a surprise can't run up a bill.
+At platform.claude.com, create an API key for Lunga. Set a monthly spend limit under billing so a surprise can't run up a bill.
 
 ### Step 5b. Recall.ai key (optional, for the note-taker)
 
-The note-taker that joins calls and writes minutes is run by Recall.ai. Sign up at recall.ai, note which region your account is in (shown in the dashboard URL, e.g. `us-east-1`), and create an API key. The setup script asks for both; you can also add them to `.env` later as `RECALL_API_KEY` and `RECALL_REGION` and run `docker compose up -d`. Recall bills per hour of recording, so set a usage alert in their dashboard. Aide only books a bot for meetings marked "Take notes" (her meeting rules decide, and she can override each one), and cancels it if the meeting is skipped, moved or deleted. No webhook setup is needed: the worker checks on bots itself.
+The note-taker that joins calls and writes minutes is run by Recall.ai. Sign up at recall.ai, note which region your account is in (shown in the dashboard URL, e.g. `us-east-1`), and create an API key. The setup script asks for both; you can also add them to `.env` later as `RECALL_API_KEY` and `RECALL_REGION` and run `docker compose up -d`. Recall bills per hour of recording, so set a usage alert in their dashboard. Lunga only books a bot for meetings marked "Take notes" (her meeting rules decide, and she can override each one), and cancels it if the meeting is skipped, moved or deleted. No webhook setup is needed: the worker checks on bots itself.
 
-### Step 6. Install Aide
+### Step 6. Install Lunga
 
 Connect to the server and run:
 
@@ -61,7 +61,7 @@ ssh root@aide.yourcompany.com
 ```
 
 ```bash
-git clone https://github.com/Mutalib3377/the-Aide.git aide && cd aide
+git clone https://github.com/Mutalib3377/the-Lunga.git aide && cd aide
 ```
 
 (If the repository is private, GitHub asks for a username and a token: create a read-only fine-grained token for this repo.)
@@ -72,7 +72,7 @@ sudo bash deploy/setup.sh
 
 It asks for the domain, a contact email and company name (for the privacy policy), the Google client ID and secret, the Claude key,
 and an optional Slack/Discord webhook for error alerts. Then it installs Docker and a firewall, generates the other secrets,
-builds and starts Aide with HTTPS, and schedules nightly backups. At the end it prints the address.
+builds and starts Lunga with HTTPS, and schedules nightly backups. At the end it prints the address.
 
 **Then copy `TOKEN_ENCRYPTION_KEY` from `.env` into your password manager** (`grep TOKEN_ENCRYPTION_KEY .env`).
 

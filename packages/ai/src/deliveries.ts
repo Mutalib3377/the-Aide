@@ -7,7 +7,7 @@ import { trimBody } from "./triage";
 import { asData } from "./untrusted";
 
 /*
- * Deliveries: things she ordered that are on the way. Aide reads order, shipping and delivery emails,
+ * Deliveries: things she ordered that are on the way. Lunga reads order, shipping and delivery emails,
  * keeps one row per order moving forward (ordered → shipped → out for delivery → delivered), and tells
  * her when something arrives today, runs late, has a problem, or is due while she's away.
  */
@@ -31,7 +31,7 @@ const norm = (s: string | null | undefined) => (s ?? "").toLowerCase().replace(/
 
 /* ---------------------------------------------------------------- tracking links */
 
-/** Carriers whose tracking pages Aide builds itself from the number, so the link never comes from an email. */
+/** Carriers whose tracking pages Lunga builds itself from the number, so the link never comes from an email. */
 const CARRIER_LINKS: { match: RegExp; url: (n: string) => string }[] = [
   { match: /\bdhl\b/i, url: (n) => `https://www.dhl.com/global-en/home/tracking/tracking-express.html?submit=1&tracking-id=${n}` },
   { match: /\bups\b/i, url: (n) => `https://www.ups.com/track?tracknum=${n}` },
@@ -47,7 +47,7 @@ const TRUSTED_HOSTS = ["dhl.com", "ups.com", "fedex.com", "royalmail.com", "usps
 const base = (host: string) => host.split(".").slice(-2).join(".");
 
 /**
- * A tracking link from an email is kept only if it's https and on a carrier Aide knows, or on the same site
+ * A tracking link from an email is kept only if it's https and on a carrier Lunga knows, or on the same site
  * the email came from. Anything else could be a phishing link dressed up as tracking.
  */
 export function safeTrackingUrl(url: string | null | undefined, senderAddress?: string | null): string | null {
@@ -157,7 +157,7 @@ const FoundDelivery = z.object({
 export const DeliveriesOutput = z.object({ results: z.array(z.object({ ref: z.string(), deliveries: z.array(FoundDelivery) })) });
 export type FoundDelivery = z.infer<typeof FoundDelivery>;
 
-export const DELIVERIES_SYSTEM = `You are Aide, an executive assistant. You read your principal's email to keep track of things she ordered that are on their way to her.
+export const DELIVERIES_SYSTEM = `You are Lunga, an executive assistant. You read your principal's email to keep track of things she ordered that are on their way to her.
 
 For each email, list the orders it is about: confirmed orders, dispatch and shipping notices, out-for-delivery and delivered notices, failed delivery attempts, delays and cancellations. Most emails have none: return an empty list for them.
 
@@ -237,7 +237,7 @@ export async function saveFoundDelivery(
     }
     return "updated";
   }
-  // Already arrived or cancelled by the time Aide saw it, or long overdue: not worth a new row.
+  // Already arrived or cancelled by the time Lunga saw it, or long overdue: not worth a new row.
   if (status === "delivered" || status === "cancelled") return "skipped";
   if (expectedDay && expectedDay < addDays(today, -14)) return "skipped";
   const [row] = await tx

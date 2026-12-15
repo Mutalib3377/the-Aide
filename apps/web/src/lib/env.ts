@@ -6,7 +6,7 @@ const demo = ["1", "true", "yes"].includes(String(process.env.DEMO_MODE ?? "").t
 const google = demo ? z.string().min(1).default("demo") : z.string().min(1);
 
 const schema = z.object({
-  /** Runs Aide on mock data for showing it: sign in with one click, nothing is sent to Google. */
+  /** Runs Lunga on mock data for showing it: sign in with one click, nothing is sent to Google. */
   DEMO_MODE: z.string().optional().transform(() => demo),
   DATABASE_URL: z.string().url(),
   DATABASE_APP_URL: z.string().url(),
@@ -15,7 +15,7 @@ const schema = z.object({
   TOKEN_ENCRYPTION_KEY: z.string().min(1),
   GOOGLE_CLIENT_ID: google,
   GOOGLE_CLIENT_SECRET: google,
-  /** Which AI runs Aide (see docs/ai-providers.md). Without any, AI features explain how to turn them on. */
+  /** Which AI runs Lunga (see docs/ai-providers.md). Without any, AI features explain how to turn them on. */
   ANTHROPIC_API_KEY: z.string().min(1).optional(),
   AI_PROVIDER: z.string().optional(),
   AI_API_KEY: z.string().optional(),
@@ -48,5 +48,5 @@ export function env(): Env {
   return cached;
 }
 
-/** True when Aide runs on mock data (DEMO_MODE=1). Safe to call where secrets may be missing. */
+/** True when Lunga runs on mock data (DEMO_MODE=1). Safe to call where secrets may be missing. */
 export const isDemo = () => demo;

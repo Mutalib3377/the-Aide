@@ -33,7 +33,7 @@ export default async function TripsPage({ searchParams }: { searchParams: Promis
       <header className="page-head-row">
         <div className="page-head">
           <h1>Trips</h1>
-          <p>Flights, hotels and trains in one place. Aide finds bookings in your email, reminds you to check in and when to leave, and shows the meetings you’ll miss.</p>
+          <p>Flights, hotels and trains in one place. Lunga finds bookings in your email, reminds you to check in and when to leave, and shows the meetings you’ll miss.</p>
         </div>
         {!showForm && (
           <div className="flex gap-2 flex-wrap">
@@ -69,7 +69,7 @@ export default async function TripsPage({ searchParams }: { searchParams: Promis
         <section className="card card-white flex flex-col items-start gap-3" style={{ padding: 28 }}>
           <div className="mini-icon"><Plane aria-hidden /></div>
           <h2 className="text-[19px] font-semibold tracking-tight">No trips coming up</h2>
-          <p className="muted" style={{ maxWidth: 540 }}>When a flight or hotel confirmation lands in your inbox, Aide adds it here and groups it into a trip. You can also add one yourself, or tell Ask Aide: “I’m in London from 8 to 12 December”.</p>
+          <p className="muted" style={{ maxWidth: 540 }}>When a flight or hotel confirmation lands in your inbox, Lunga adds it here and groups it into a trip. You can also add one yourself, or tell Ask Lunga: “I’m in London from 8 to 12 December”.</p>
           <Link href="/trips?add=1" className="btn-p"><Plus aria-hidden />Add a trip</Link>
         </section>
       )}

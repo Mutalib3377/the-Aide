@@ -445,7 +445,7 @@ export function getTripReceipts(userId: string, tripId: string) {
   return withUser(appDb(), userId, (tx) => tripReceipts(tx, tripId));
 }
 
-/** Meetings Aide is arranging (and ones finished in the last three weeks), the people she can pick from, and whether Aide can book. */
+/** Meetings Lunga is arranging (and ones finished in the last three weeks), the people she can pick from, and whether Lunga can book. */
 export function getArrangements(userId: string) {
   return withUser(appDb(), userId, async (tx) => {
     const list = await meetingRequestsFor(tx, userId);

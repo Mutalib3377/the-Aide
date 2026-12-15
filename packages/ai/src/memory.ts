@@ -8,7 +8,7 @@ export const VOYAGE_URL = "https://api.voyageai.com/v1/embeddings";
 
 /**
  * Voyage AI embeddings (voyage-3, 1024 dimensions, matching the memory_chunks column).
- * Optional: without a key Aide stores memory as text and searches by keyword.
+ * Optional: without a key Lunga stores memory as text and searches by keyword.
  */
 export function createVoyageEmbedder(apiKey: string, fetchImpl: typeof fetch = fetch): Embedder {
   return async (texts, kind) => {
@@ -35,7 +35,7 @@ const MEMORY_BODY_CHARS = 1500;
 
 const STOPWORDS = new Set("the and for are was were what when where which who whom why how did does do say said about with from that this have has had you your her his she him they them our out not but any all can could would should will just into over than then there their been being also very agree agreed agreement decide decided decision discuss discussed tell told last latest know".split(" "));
 
-/** The text Aide remembers for one email: who, when, what about, and what it said. */
+/** The text Lunga remembers for one email: who, when, what about, and what it said. */
 export function emailMemoryText(m: { fromName: string | null; fromAddress: string | null; toAddresses: string[]; subject: string | null; receivedAt: Date; body: string; isFromUser: boolean }): string {
   const from = m.isFromUser ? "She" : m.fromName || m.fromAddress || "Someone";
   const to = m.toAddresses.slice(0, 5).join(", ") || "(no recipients)";
@@ -59,7 +59,7 @@ export function queryWords(query: string): string[] {
 export type MemoryHit = { id: string; text: string; sourceType: string; sourceId: string; score: number | null };
 
 /**
- * Finds what Aide remembers about a topic. Uses vector similarity when an embedder
+ * Finds what Lunga remembers about a topic. Uses vector similarity when an embedder
  * is configured and chunks have vectors; otherwise falls back to keyword search.
  * Runs inside withUser, so row-level security keeps results to her own data.
  */

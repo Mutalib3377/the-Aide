@@ -32,7 +32,7 @@ export default async function MemoryPage({ searchParams }: { searchParams: Promi
     <div className="page page-narrow">
       <header className="page-head">
         <h1>Memory</h1>
-        <p>Ask what was said, agreed or decided. Aide looks through your email, meeting notes, promises and snaps, answers, and shows you exactly where it came from.</p>
+        <p>Ask what was said, agreed or decided. Lunga looks through your email, meeting notes, promises and snaps, answers, and shows you exactly where it came from.</p>
       </header>
       <form action="/memory" className="memory-ask" role="search">
         <Search aria-hidden />
@@ -81,16 +81,16 @@ async function Answer({ user, q }: { user: User; q: string }) {
     });
   } catch (err) {
     report("memory", err, { userId: user.id });
-    return <p role="alert" className="notice notice-bad"><span className="notice-text">Aide couldn’t answer just now. Try again in a minute.</span></p>;
+    return <p role="alert" className="notice notice-bad"><span className="notice-text">Lunga couldn’t answer just now. Try again in a minute.</span></p>;
   }
   const nothing = !r.answer && !r.more.length;
   return (
     <>
-      {!ai && r.more.length > 0 && <p className="notice"><span className="notice-text">Set up Aide’s AI (see docs/ai-providers.md) and it will answer as well as find. Here’s what mentions it:</span></p>}
+      {!ai && r.more.length > 0 && <p className="notice"><span className="notice-text">Set up Lunga’s AI (see docs/ai-providers.md) and it will answer as well as find. Here’s what mentions it:</span></p>}
       {(r.answer || nothing) && (
         <section className={`card memory-answer ${r.confidence === "not_found" || nothing ? "memory-none" : ""}`} aria-live="polite">
           <span className="memory-label"><Brain aria-hidden />{nothing ? "Nothing found" : r.confidence === "clear" ? "From your records" : r.confidence === "partial" ? "Part of the answer" : "Not in your records"}</span>
-          <p className="memory-text">{nothing ? "Aide found nothing about that in your email, meetings, promises or snaps. Try other words, like a name or a company." : r.answer}</p>
+          <p className="memory-text">{nothing ? "Lunga found nothing about that in your email, meetings, promises or snaps. Try other words, like a name or a company." : r.answer}</p>
         </section>
       )}
       {r.sources.length > 0 && (

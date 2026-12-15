@@ -28,7 +28,7 @@ function recognitionCtor(): RecognitionCtor | null {
 }
 
 const ERRORS: Record<string, string> = {
-  "not-allowed": "Aide can’t use your microphone. Allow it in your browser’s settings for this site, then try again.",
+  "not-allowed": "Lunga can’t use your microphone. Allow it in your browser’s settings for this site, then try again.",
   "service-not-allowed": "Your browser won’t let this site use speech recognition. You can type instead.",
   "no-speech": "I didn’t hear anything. Tap the mic and try again.",
   "audio-capture": "No microphone found.",
@@ -88,7 +88,7 @@ export function useDictation() {
   return { supported, listening, heard, setHeard, error, start, stop };
 }
 
-/** The mic in the top bar: say a note, check it, and send it to Ask Aide. */
+/** The mic in the top bar: say a note, check it, and send it to Ask Lunga. */
 export function VoiceCapture() {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -116,14 +116,14 @@ export function VoiceCapture() {
 
   return (
     <>
-      <button type="button" className="round" onClick={open} aria-label="Tell Aide by voice" title="Tell Aide (voice)">
+      <button type="button" className="round" onClick={open} aria-label="Tell Lunga by voice" title="Tell Lunga (voice)">
         <Mic aria-hidden />
       </button>
       <dialog ref={dialog} className="voice-sheet" aria-labelledby="voice-title" onClose={() => d.stop()} onClick={(e) => e.target === dialog.current && close()}>
         <div className="voice-inner">
           <div className="flex items-start justify-between gap-3">
             <div className="flex flex-col gap-1">
-              <h2 id="voice-title">Tell Aide</h2>
+              <h2 id="voice-title">Tell Lunga</h2>
               <p className="xs">“Remind me to send Femi the SOW by Friday.” “Tolu’s birthday is 12 March.” “What’s on tomorrow?”</p>
             </div>
             <button type="button" className="icon-btn" onClick={close} aria-label="Close"><X aria-hidden /></button>
@@ -158,7 +158,7 @@ export function VoiceCapture() {
           />
           <div className="flex gap-2 justify-end flex-wrap">
             <button type="button" className="btn-g" onClick={close}>Cancel</button>
-            <button type="button" className="btn-p" onClick={send} disabled={!d.heard.trim()}><Send aria-hidden />Send to Aide</button>
+            <button type="button" className="btn-p" onClick={send} disabled={!d.heard.trim()}><Send aria-hidden />Send to Lunga</button>
           </div>
         </div>
       </dialog>

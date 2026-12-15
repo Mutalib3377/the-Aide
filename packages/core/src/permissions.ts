@@ -1,5 +1,5 @@
 /**
- * What Aide may do on its own. Every tool that acts in the user's name asks
+ * What Lunga may do on its own. Every tool that acts in the user's name asks
  * `decide()` first. Anything not listed falls back to "ask".
  */
 export type Preset = "cautious" | "balanced" | "handsoff";

@@ -1,10 +1,10 @@
 import type { MetadataRoute } from "next";
 
-/** Lets her add Aide to her phone's home screen with its own icon. */
+/** Lets her add Lunga to her phone's home screen with its own icon. */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Aide",
-    short_name: "Aide",
+    name: "Lunga Agent",
+    short_name: "Lunga",
     description: "Your executive assistant: email, calendar, promises and the rest, handled.",
     start_url: "/",
     display: "standalone",

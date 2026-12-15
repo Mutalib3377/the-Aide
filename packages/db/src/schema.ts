@@ -55,7 +55,7 @@ export const users = pgTable("users", {
   briefTime: text("brief_time").notNull().default("07:30"),
   quietFrom: text("quiet_from").notNull().default("21:00"),
   quietTo: text("quiet_to").notNull().default("07:00"),
-  /** Her working day ("HH:MM", her time zone), Monday to Friday: when Aide offers meeting times. */
+  /** Her working day ("HH:MM", her time zone), Monday to Friday: when Lunga offers meeting times. */
   workFrom: text("work_from").notNull().default("09:00"),
   workTo: text("work_to").notNull().default("17:30"),
   permissionPreset: permissionPreset("permission_preset").notNull().default("cautious"),
@@ -169,11 +169,11 @@ export const messages = pgTable(
     aiAttempts: integer("ai_attempts").notNull().default(0),
     /** The email rule of hers that matched, if any (it decided the category, or stops drafting). */
     ruleId: uuid("rule_id").references((): AnyPgColumn => rules.id, { onDelete: "set null" }),
-    /** When Aide looked at it for bills and renewals (null: not yet, or it didn't look like one). */
+    /** When Lunga looked at it for bills and renewals (null: not yet, or it didn't look like one). */
     billsCheckedAt: timestamp("bills_checked_at", { withTimezone: true }),
-    /** When Aide looked at it for flights, hotels and other bookings. */
+    /** When Lunga looked at it for flights, hotels and other bookings. */
     tripsCheckedAt: timestamp("trips_checked_at", { withTimezone: true }),
-    /** When Aide looked at it for orders and deliveries. */
+    /** When Lunga looked at it for orders and deliveries. */
     deliveriesCheckedAt: timestamp("deliveries_checked_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
@@ -214,7 +214,7 @@ export type ActionItem = { owner: string; mine: boolean; text: string; due: stri
 export type MeetingMinutes = { actionItems: ActionItem[]; followUp: { subject: string; body: string } | null };
 
 /**
- * A meeting Aide has notes for. Status: scheduled (bot booked), recording, processing (transcript in,
+ * A meeting Lunga has notes for. Status: scheduled (bot booked), recording, processing (transcript in,
  * minutes being written), ready, failed. A transcript can come from the note-taker bot or be pasted in.
  */
 export const meetings = pgTable(
@@ -318,7 +318,7 @@ export const actionsLog = pgTable(
 export type RuleCondition = { field: "from" | "subject" | "any"; contains: string };
 export type RuleAction = { type: "urgent" | "fyi" | "handled" | "no_draft" };
 
-/** Her own rules. trigger "email": checked on each new email before Aide sorts it. */
+/** Her own rules. trigger "email": checked on each new email before Lunga sorts it. */
 export const rules = pgTable("rules", {
   id: id(),
   userId: owner(),
@@ -640,7 +640,7 @@ export type SnapStatus = "new" | "filed" | "dismissed";
 export type SnapFiled = { type: "person" | "bill" | "promise" | "trip"; id: string; label: string };
 
 /**
- * A photo she took (business card, receipt, letter, whiteboard) and what Aide read from it.
+ * A photo she took (business card, receipt, letter, whiteboard) and what Lunga read from it.
  * The photo itself is never stored: only the text and the details read from it.
  */
 export const snaps = pgTable(
@@ -651,7 +651,7 @@ export const snaps = pgTable(
     kind: text("kind").$type<SnapKind>().notNull().default("other"),
     title: text("title").notNull(),
     summary: text("summary"),
-    /** All the text Aide could read, for search and recall. */
+    /** All the text Lunga could read, for search and recall. */
     text: text("text"),
     /** Everything read, as the reader returned it (card, receipt, letter or notes details). */
     reading: jsonb("reading").$type<Record<string, unknown>>().notNull().default({}),
@@ -676,14 +676,14 @@ export type Snap = typeof snaps.$inferSelect;
 /**
  * draft: the email offering times waits for her approval. waiting: sent, waiting for their reply.
  * confirming: they picked a time; the confirmation waits for her approval. booked: done.
- * needs_you: Aide can't go on by itself (they declined, asked something, or the times passed). cancelled.
+ * needs_you: Lunga can't go on by itself (they declined, asked something, or the times passed). cancelled.
  */
 export type MeetingRequestStatus = "draft" | "waiting" | "confirming" | "booked" | "needs_you" | "cancelled";
 export type MeetingMode = "video" | "in_person" | "phone";
 export type Slot = { start: string; end: string };
 export type RequestStep = { at: string; text: string };
 
-/** A meeting Aide is arranging for her over email. */
+/** A meeting Lunga is arranging for her over email. */
 export const meetingRequests = pgTable(
   "meeting_requests",
   {
@@ -744,7 +744,7 @@ export const weeklyReviews = pgTable(
 
 export type WeeklyReview = typeof weeklyReviews.$inferSelect;
 
-/** A chat with Aide. */
+/** A chat with Lunga. */
 export const conversations = pgTable(
   "conversations",
   {

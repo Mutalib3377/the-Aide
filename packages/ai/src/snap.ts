@@ -8,8 +8,8 @@ import { localDay } from "./localtime";
 import { textArray } from "./sql";
 
 /*
- * Snap it, Aide files it. She takes a photo of a business card, a receipt, a letter or a whiteboard;
- * Aide reads it once and suggests where it goes (People, a trip's receipts, Bills, Promises). Nothing is
+ * Snap it, Lunga files it. She takes a photo of a business card, a receipt, a letter or a whiteboard;
+ * Lunga reads it once and suggests where it goes (People, a trip's receipts, Bills, Promises). Nothing is
  * filed until she says so, because the photo can say anything. The photo itself is never stored.
  */
 
@@ -18,7 +18,7 @@ export const SNAP_KIND_LABEL: Record<SnapKind, string> = { card: "Business card"
 /** Biggest photo accepted, after the browser has shrunk it. */
 export const SNAP_MAX_BYTES = 5 * 1024 * 1024;
 
-/** The picture's real type, from its first bytes (not the name or what the browser claims). Null if it isn't one Aide reads. */
+/** The picture's real type, from its first bytes (not the name or what the browser claims). Null if it isn't one Lunga reads. */
 export function imageType(bytes: Uint8Array): "image/jpeg" | "image/png" | "image/webp" | null {
   const b = (i: number) => bytes[i] ?? -1;
   if (b(0) === 0xff && b(1) === 0xd8 && b(2) === 0xff) return "image/jpeg";
@@ -138,7 +138,7 @@ export async function readSnap(user: Pick<User, "id" | "timezone">, image: { med
   try {
     r = await deps.llm.structured(snapRequest(image, localDay(deps.now ?? new Date(), user.timezone)));
   } catch (e) {
-    if (e instanceof LlmRefused) throw new Error("Aide couldn't read that photo. Try another one.");
+    if (e instanceof LlmRefused) throw new Error("Lunga couldn't read that photo. Try another one.");
     throw e;
   }
   if (r.unreadable && !r.text.trim()) throw new Error(`${r.summary.trim() || "That photo is hard to read."} Try again with more light, closer up.`);

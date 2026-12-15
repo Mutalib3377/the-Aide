@@ -25,7 +25,7 @@ export async function POST(req: NextRequest) {
   const origin = req.headers.get("origin");
   if (origin && origin !== new URL(env().APP_URL).origin) return NextResponse.json({ error: "Bad origin" }, { status: 403 });
   const wait = limiter.take(userId);
-  if (wait) return NextResponse.json({ error: `You're sending messages faster than Aide can keep up. Try again in ${Math.ceil(wait / 60)} minute${wait > 60 ? "s" : ""}.` }, { status: 429, headers: { "retry-after": String(wait) } });
+  if (wait) return NextResponse.json({ error: `You're sending messages faster than Lunga can keep up. Try again in ${Math.ceil(wait / 60)} minute${wait > 60 ? "s" : ""}.` }, { status: 429, headers: { "retry-after": String(wait) } });
   const parsed = body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Bad request" }, { status: 400 });
   const e = env();

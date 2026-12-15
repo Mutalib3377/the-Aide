@@ -32,7 +32,7 @@ export default async function SnapsPage() {
     <div className="page page-narrow">
       <header className="page-head">
         <h1>Snaps</h1>
-        <p>Take a photo of a business card, receipt, letter or whiteboard. Aide reads it and suggests where it goes: People, a trip’s receipts, Bills or Promises. Everything it reads can be found later with Memory.</p>
+        <p>Take a photo of a business card, receipt, letter or whiteboard. Lunga reads it and suggests where it goes: People, a trip’s receipts, Bills or Promises. Everything it reads can be found later with Memory.</p>
       </header>
       <SnapButton variant="panel" />
       {waiting.length > 0 && (

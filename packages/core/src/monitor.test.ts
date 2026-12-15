@@ -13,9 +13,9 @@ describe("error reporter", () => {
     t += 11 * 60_000;
     report("sync", new Error("later"));
     expect(sent.map((s) => s.text)).toEqual([
-      "Aide worker error in sync: token refresh failed for f***@northwind.com (userId=u1)",
-      "Aide worker error in brief: other place",
-      "Aide worker error in sync: later",
+      "Lunga worker error in sync: token refresh failed for f***@northwind.com (userId=u1)",
+      "Lunga worker error in brief: other place",
+      "Lunga worker error in sync: later",
     ]);
     expect(maskEmails("a.b@c.io and x@y.com")).toBe("a***@c.io and x***@y.com");
   });

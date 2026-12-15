@@ -24,7 +24,7 @@ export function createReporter(opts: { webhookUrl?: string; service: string; fet
     if ((last.get(where) ?? -Infinity) > t - quiet) return;
     last.set(where, t);
     const ids = Object.entries(extra).filter(([, v]) => v != null).map(([k, v]) => `${k}=${v}`).join(" ");
-    const text = `Aide ${opts.service} error in ${where}: ${message}${ids ? ` (${ids})` : ""}`;
+    const text = `Lunga ${opts.service} error in ${where}: ${message}${ids ? ` (${ids})` : ""}`;
     (opts.fetchImpl ?? fetch)(opts.webhookUrl, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text }) }).catch(() => {});
   };
 }

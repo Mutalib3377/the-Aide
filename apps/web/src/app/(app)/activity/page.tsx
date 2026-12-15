@@ -2,7 +2,7 @@ import { requireUser } from "@/lib/auth";
 import { getActivity } from "@/lib/queries";
 import { fmtDateTime } from "@/lib/time";
 
-const WHO = { aide: "Aide", user: "You", system: "System" } as const;
+const WHO = { aide: "Lunga", user: "You", system: "System" } as const;
 
 export default async function ActivityPage() {
   const user = await requireUser();
@@ -11,7 +11,7 @@ export default async function ActivityPage() {
     <div className="page page-narrow">
       <header className="page-head">
         <h1>Activity</h1>
-        <p>Everything Aide did, and why.</p>
+        <p>Everything Lunga did, and why.</p>
       </header>
       <section className="card card-tight">
         {list.length === 0 ? (

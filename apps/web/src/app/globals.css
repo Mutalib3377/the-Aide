@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
- * Aide design system: soft grey canvas, frosted glass surfaces, graphite ink, green as the one accent.
+ * Lunga design system: soft grey canvas, frosted glass surfaces, graphite ink, green as the one accent.
  * Rules of thumb:
  *  - One accent. Green marks "good / live / attention you can act on"; red only for real problems.
  *  - Surfaces are glass on a grey canvas. Never stack two light glass layers inside each other:
@@ -96,7 +96,7 @@ a { color: inherit; text-decoration: none; }
 }
 .main { min-width: 0; padding: 8px 8px 48px 0; display: flex; flex-direction: column; gap: 22px; }
 
-/* Top bar: date on the left; Ask Aide, approvals bell and avatar on the right. */
+/* Top bar: date on the left; Ask Lunga, approvals bell and avatar on the right. */
 .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 1180px; width: 100%; margin: 0 auto; }
 .topbar-actions { display: flex; align-items: center; gap: 10px; }
 .round {
@@ -295,7 +295,7 @@ details.xs > summary:hover { color: var(--ink); }
 .compose input:focus, .compose textarea:focus { outline: none; background: rgba(255, 255, 255, 0.6); }
 .compose:focus-within { border-color: rgba(31, 138, 91, 0.45); box-shadow: 0 0 0 4px rgba(46, 170, 108, 0.12); }
 
-/* Ask Aide */
+/* Ask Lunga */
 .chat-layout { display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: 28px; align-items: start; max-width: 1080px; }
 .chat { display: flex; flex-direction: column; gap: 14px; min-height: calc(100vh - 140px); }
 .chat-scroll { flex: 1; display: flex; flex-direction: column; gap: 14px; }

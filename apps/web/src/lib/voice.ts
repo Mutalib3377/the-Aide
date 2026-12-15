@@ -1,9 +1,9 @@
 /*
  * Voice capture: the browser's own speech recognition turns what she says into text, and the text goes to
- * Ask Aide like a typed message, marked as a voice note so Aide allows for mis-heard words.
+ * Ask Lunga like a typed message, marked as a voice note so Lunga allows for mis-heard words.
  *
  * The note is handed to the chat page through sessionStorage, never the address bar: a link that made
- * Aide act on its own words could be sent to her by anyone. Only Aide's own pages can write there.
+ * Lunga act on its own words could be sent to her by anyone. Only Lunga's own pages can write there.
  */
 
 export const VOICE_KEY = "aide:voice-note";
@@ -17,7 +17,7 @@ export function tidyTranscript(parts: string[]): string {
   return t ? t[0]!.toUpperCase() + t.slice(1) : "";
 }
 
-/** What's sent to Aide. */
+/** What's sent to Lunga. */
 export const voiceMessage = (text: string) => `${VOICE_PREFIX} ${tidyTranscript([text])}`;
 
 /** The note waiting for the chat page, taken once (so a refresh never sends it twice). */

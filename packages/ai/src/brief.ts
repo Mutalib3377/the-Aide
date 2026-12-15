@@ -41,7 +41,7 @@ export const BriefOutput = z.object({
 });
 export type BriefSummary = z.infer<typeof BriefOutput>;
 
-export const BRIEF_SYSTEM = `You are Aide, an executive assistant, writing your principal's morning brief. She reads it in under a minute.
+export const BRIEF_SYSTEM = `You are Lunga, an executive assistant, writing your principal's morning brief. She reads it in under a minute.
 
 From the facts given:
 - headline: one plain sentence on the shape of her day (e.g. "Four meetings, and Daniel needs the board pack by noon.").
@@ -144,7 +144,7 @@ export function briefEmailText(user: User, data: BriefData, summary: BriefSummar
   if (data.routineClashes?.length) lines.push("", "Clashes with your routines:", ...data.routineClashes.map((c) => `- ${c.at} ${c.routine} overlaps ${c.meeting}`));
   if (data.routines?.length) lines.push("", "Your routines today:", ...data.routines.map((r) => `- ${r.at ? `${r.at} ` : ""}${r.name} (${r.goal})`));
   if (data.owedOverdue.length) lines.push("", "Overdue to you:", ...data.owedOverdue.map((p) => `- ${p.text}${p.person ? ` (${p.person})` : ""}`));
-  lines.push("", `${data.urgent.length} urgent, ${data.needsReplyCount} waiting for a reply, ${data.approvals.length} drafts to approve.`, "", "Open Aide to act on any of these.");
+  lines.push("", `${data.urgent.length} urgent, ${data.needsReplyCount} waiting for a reply, ${data.approvals.length} drafts to approve.`, "", "Open Lunga to act on any of these.");
   return lines.join("\n");
 }
 

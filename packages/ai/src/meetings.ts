@@ -133,7 +133,7 @@ export const MinutesOutput = z.object({
 });
 export type MinutesResult = z.infer<typeof MinutesOutput>;
 
-export const MINUTES_SYSTEM = `You are Aide, an executive assistant, writing the minutes of a meeting your principal attended. She will read and edit them.
+export const MINUTES_SYSTEM = `You are Lunga, an executive assistant, writing the minutes of a meeting your principal attended. She will read and edit them.
 
 From the transcript:
 - summary: two to four plain sentences.

@@ -10,10 +10,10 @@ import { asData } from "./untrusted";
 import { cityOf } from "./trips";
 
 /*
- * Arranging meetings over email. "Find 30 minutes with Femi next week": Aide picks three free times from
+ * Arranging meetings over email. "Find 30 minutes with Femi next week": Lunga picks three free times from
  * her calendar and drafts the email offering them. Every email waits for her approval. When Femi answers,
- * Aide reads the reply: a time that works becomes a confirmation (approved by her), then a calendar event
- * with an invite; anything else comes back to her. No reply in a few days: Aide drafts a nudge.
+ * Lunga reads the reply: a time that works becomes a confirmation (approved by her), then a calendar event
+ * with an invite; anything else comes back to her. No reply in a few days: Lunga drafts a nudge.
  */
 
 export const MODE_LABEL: Record<MeetingMode, string> = { video: "Video call", in_person: "In person", phone: "Phone call" };
@@ -185,10 +185,10 @@ export async function startArrangement(tx: Tx, user: ArrangeUser, input: Arrange
   await proposeEmail(tx, user.id, user.permissionPreset as Preset, {
     kind: "email_new",
     title: `Offer times to ${withName ?? c.withEmail}: ${c.title}`,
-    detail: `Arranging a meeting. When they reply, Aide will read it and come back to you.`,
+    detail: `Arranging a meeting. When they reply, Lunga will read it and come back to you.`,
     email: { to: [c.withEmail], subject: email.subject, body: email.body },
     sourceId: offerSource(req.id, 1),
-    reason: `You asked Aide to arrange "${c.title}".`,
+    reason: `You asked Lunga to arrange "${c.title}".`,
     actor,
   });
   await logAction(tx, { userId: user.id, actor, action: "meeting_request.started", summary: `Arranging "${c.title}" with ${withName ?? c.withEmail}.`, objectType: "meeting_request", objectId: req.id });
@@ -281,7 +281,7 @@ async function followDraft(deps: FollowDeps, user: User, req: MeetingRequest, no
       await update(tx, req, { status: "waiting", threadId, sentAt, readUntil: req.readUntil && req.readUntil > sentAt ? req.readUntil : sentAt, statusNote: `Waiting for ${req.withName ?? req.withEmail} to pick a time.` }, `Sent the times to ${req.withName ?? req.withEmail}.`, now);
       out.sent++;
     } else if (a.status === "rejected" || a.status === "expired") {
-      await update(tx, req, { status: "cancelled", statusNote: "You decided not to send it." }, "You didn't send the email, so Aide stopped.", now);
+      await update(tx, req, { status: "cancelled", statusNote: "You decided not to send it." }, "You didn't send the email, so Lunga stopped.", now);
     }
   });
 }
@@ -299,7 +299,7 @@ async function followConfirming(deps: FollowDeps, user: User, req: MeetingReques
   out.booked++;
 }
 
-/** The event she approved: added to her calendar with an invite if Aide is allowed, otherwise a link to add it. */
+/** The event she approved: added to her calendar with an invite if Lunga is allowed, otherwise a link to add it. */
 async function bookMeeting(deps: FollowDeps, user: User, req: MeetingRequest, now: Date) {
   const slot = req.chosen!;
   const ev = {
@@ -308,7 +308,7 @@ async function bookMeeting(deps: FollowDeps, user: User, req: MeetingRequest, no
     end: new Date(slot.end),
     timeZone: user.timezone,
     attendees: [{ email: req.withEmail, name: req.withName }],
-    description: req.note ? `${req.note}\n\nArranged by Aide.` : "Arranged by Aide.",
+    description: req.note ? `${req.note}\n\nArranged by Lunga.` : "Arranged by Lunga.",
     location: req.mode === "in_person" ? req.location : null,
     video: req.mode === "video",
     id: `aide${req.id.replace(/-/g, "")}r${req.round}`.replace(/[^a-v0-9]/g, ""),
@@ -329,7 +329,7 @@ async function bookMeeting(deps: FollowDeps, user: User, req: MeetingRequest, no
   if (eventId) note = `Booked ${slotText(slot, user.timezone)} and sent ${req.withName ?? req.withEmail} the invite.`;
   else {
     eventLink = calendarTemplateLink(ev);
-    note = `Agreed ${slotText(slot, user.timezone)}. ${failed ? "Aide couldn't add it to your calendar, so add" : "Add"} it to your calendar to send the invite.`;
+    note = `Agreed ${slotText(slot, user.timezone)}. ${failed ? "Lunga couldn't add it to your calendar, so add" : "Add"} it to your calendar to send the invite.`;
   }
   await withUser(deps.appDb, user.id, async (tx) => {
     await update(tx, req, { status: "booked", eventId, eventLink, statusNote: note }, note, now);
@@ -439,7 +439,7 @@ export async function handleReply(tx: Tx, user: User, req: MeetingRequest, r: Re
         sourceId: offerSource(req.id, round),
         reason: r.summary,
       });
-      await update(tx, req, { status: "draft", round, slots, nudgedAt: null, readUntil: reply.receivedAt, statusNote: `${r.summary} New times are waiting in Approvals.` }, `${r.summary} You weren't free, so Aide drafted new times.`, now);
+      await update(tx, req, { status: "draft", round, slots, nudgedAt: null, readUntil: reply.receivedAt, statusNote: `${r.summary} New times are waiting in Approvals.` }, `${r.summary} You weren't free, so Lunga drafted new times.`, now);
       return "draft";
     }
   }
@@ -467,7 +467,7 @@ export async function cancelMeetingRequest(tx: Tx, userId: string, id: string, n
   await logAction(tx, { userId, actor: "user", action: "meeting_request.cancelled", summary: `Stopped arranging "${req.title}".`, objectType: "meeting_request", objectId: id });
 }
 
-/** She sorted it out herself: Aide stops following it. */
+/** She sorted it out herself: Lunga stops following it. */
 export async function closeMeetingRequest(tx: Tx, userId: string, id: string, now = new Date()) {
   const [req] = await tx.select().from(schema.meetingRequests).where(and(eq(schema.meetingRequests.id, id), eq(schema.meetingRequests.userId, userId), ne(schema.meetingRequests.status, "booked")));
   if (req) await update(tx, req, { status: "cancelled", statusNote: "You sorted this out yourself." }, "You sorted it out yourself.", now);

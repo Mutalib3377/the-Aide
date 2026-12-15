@@ -25,7 +25,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
           <div className="mini-icon"><TrendingUp aria-hidden /></div>
           <h2 className="text-[19px] font-semibold tracking-tight">Your first review is on its way</h2>
           <p className="muted" style={{ maxWidth: 540 }}>
-            {when ? `Aide puts it together on ${when}` : "Weekly reviews are off (turn them on in Settings)"}: meetings and email, promises kept and slipping, how your routines went, bills paid and due, and what next week looks like.
+            {when ? `Lunga puts it together on ${when}` : "Weekly reviews are off (turn them on in Settings)"}: meetings and email, promises kept and slipping, how your routines went, bills paid and due, and what next week looks like.
           </p>
           <div className="flex gap-2 flex-wrap">
             <form action={makeReviewNow}><button className="btn-p" type="submit"><Sparkles aria-hidden />Make one now</button></form>

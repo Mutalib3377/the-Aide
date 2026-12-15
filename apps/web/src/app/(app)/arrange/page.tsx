@@ -38,21 +38,21 @@ export default async function ArrangePage({ searchParams }: { searchParams: Prom
       <header className="page-head-row">
         <div className="page-head">
           <h1>Arrange a meeting</h1>
-          <p>Tell Aide who and roughly when. It offers three free times from your calendar, reads the reply, confirms, and books it. Every email waits for you first.</p>
+          <p>Tell Lunga who and roughly when. It offers three free times from your calendar, reads the reply, confirms, and books it. Every email waits for you first.</p>
         </div>
         {!showForm && <Link href="/arrange?add=1" className="btn-p btn-pill"><Plus aria-hidden />Arrange a meeting</Link>}
       </header>
       {q.error && <p role="alert" className="notice notice-bad"><span className="notice-text">{q.error}</span></p>}
       {q.started && (
         <p role="status" className="notice notice-good">
-          <Mail aria-hidden /><span className="notice-text">Aide found times and drafted the email. <Link href="/approvals" className="underline">Check it and send it in Approvals</Link>.</span>
+          <Mail aria-hidden /><span className="notice-text">Lunga found times and drafted the email. <Link href="/approvals" className="underline">Check it and send it in Approvals</Link>.</span>
         </p>
       )}
       {!canSend && (
-        <p className="notice notice-warn"><span className="notice-text">Aide can’t send email for you yet, so these emails will wait in Approvals. <Link href="/settings" className="underline">Allow sending in Settings</Link>.</span></p>
+        <p className="notice notice-warn"><span className="notice-text">Lunga can’t send email for you yet, so these emails will wait in Approvals. <Link href="/settings" className="underline">Allow sending in Settings</Link>.</span></p>
       )}
       {canSend && !canBook && (
-        <p className="notice"><CalendarPlus aria-hidden /><span className="notice-text">When a time is agreed you’ll get a link to add it to your calendar. <Link href="/settings" className="underline">Let Aide book it for you</Link> instead.</span></p>
+        <p className="notice"><CalendarPlus aria-hidden /><span className="notice-text">When a time is agreed you’ll get a link to add it to your calendar. <Link href="/settings" className="underline">Let Lunga book it for you</Link> instead.</span></p>
       )}
 
       {showForm && <ArrangeForm user={user} people={people} preset={q.with} />}
@@ -112,7 +112,7 @@ function Request({ r, tz, gmail, compact }: { r: MeetingRequest; tz: string; gma
         <span className="xs flex items-center gap-1.5 flex-wrap"><Mode size={13} aria-hidden />{MODE_LABEL[r.mode]}{r.location ? ` at ${r.location}` : ""} · {r.durationMin} min{r.round > 1 ? ` · Round ${r.round}` : ""}</span>
         {!compact && r.history.length > 1 && (
           <details className="arrange-history">
-            <summary className="xs">What Aide has done ({r.history.length})</summary>
+            <summary className="xs">What Lunga has done ({r.history.length})</summary>
             <ol>{r.history.map((h, i) => <li key={i} className="xs"><time dateTime={h.at}>{new Date(h.at).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: tz })}</time> {h.text}</li>)}</ol>
           </details>
         )}

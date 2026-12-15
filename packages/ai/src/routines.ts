@@ -4,7 +4,7 @@ import { addDays, atLocal, localDay } from "./localtime";
 
 /*
  * Daily routines: things she wants to do on certain days (gym, vitamins, 8 glasses of water,
- * read 20 minutes, rate her sleep). She logs each day; Aide shows streaks, reminds her at the
+ * read 20 minutes, rate her sleep). She logs each day; Lunga shows streaks, reminds her at the
  * time she set, and points out when a meeting lands on a routine's slot.
  */
 

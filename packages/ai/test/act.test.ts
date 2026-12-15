@@ -204,7 +204,7 @@ run("Acting: chat, drafts, approvals and sending", () => {
 
     await owner.db.update(schema.connections).set({ scopes: ["https://www.googleapis.com/auth/gmail.readonly"] });
     const r2 = await approveAndSend(userId, id, {}, sendDeps(gmail().fetchImpl));
-    expect(r2).toEqual({ ok: false, error: "Aide does not have permission to send email yet. Grant it in Settings." });
+    expect(r2).toEqual({ ok: false, error: "Lunga does not have permission to send email yet. Grant it in Settings." });
   });
 
   it("reject: declines it and nothing is sent", async () => {

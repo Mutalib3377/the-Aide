@@ -65,7 +65,7 @@ export default async function MeetingsPage({ searchParams }: { searchParams: Pro
           <input type="hidden" name="back" value="/meetings" />
           <input className="field" name="title" placeholder="Meeting name" aria-label="Meeting name" maxLength={200} />
           <textarea className="field" name="transcript" rows={8} required placeholder={"Paste the transcript here, for example:\nFemi: I’ll send the revised terms by Monday.\nAmaka: Great, I’ll sign by Friday."} aria-label="Transcript" />
-          <p className="xs">Works with Zoom, Meet and Teams transcripts, or your own notes. Aide writes the minutes and turns commitments into promises.</p>
+          <p className="xs">Works with Zoom, Meet and Teams transcripts, or your own notes. Lunga writes the minutes and turns commitments into promises.</p>
           <div><button className="btn-p" type="submit">Write minutes</button></div>
         </form>
       </details>

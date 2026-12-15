@@ -4,7 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { Camera, ImageUp } from "lucide-react";
 import { uploadSnap } from "@/app/(app)/snaps/actions";
 
-/** Longest side of the photo sent to Aide: plenty for small print, and keeps uploads quick on a phone. */
+/** Longest side of the photo sent to Lunga: plenty for small print, and keeps uploads quick on a phone. */
 const MAX_SIDE = 2000;
 
 /**
@@ -27,7 +27,7 @@ async function shrink(file: File): Promise<Blob> {
 }
 
 /**
- * Take or choose a photo; Aide reads it and opens it for filing. `variant` "round" is the top-bar button,
+ * Take or choose a photo; Lunga reads it and opens it for filing. `variant` "round" is the top-bar button,
  * "panel" the big drop area on the Snaps page.
  */
 export function SnapButton({ variant = "round" }: { variant?: "round" | "panel" }) {
@@ -87,7 +87,7 @@ export function SnapButton({ variant = "round" }: { variant?: "round" | "panel" 
           {pending && <span className="snap-scan" aria-hidden />}
         </div>
         <p className="voice-state" role="status" aria-live="polite">
-          {error ? "" : pending ? "Aide is reading it and working out where it goes…" : ""}
+          {error ? "" : pending ? "Lunga is reading it and working out where it goes…" : ""}
         </p>
         {error && <p className="notice notice-bad" role="alert"><span className="notice-text">{error}</span></p>}
         {!pending && (
@@ -122,7 +122,7 @@ export function SnapButton({ variant = "round" }: { variant?: "round" | "panel" 
   }
   return (
     <>
-      <button type="button" className="round" onClick={() => input.current?.click()} aria-label="Snap a photo for Aide" title="Snap it (card, receipt, letter, whiteboard)">
+      <button type="button" className="round" onClick={() => input.current?.click()} aria-label="Snap a photo for Lunga" title="Snap it (card, receipt, letter, whiteboard)">
         <Camera aria-hidden />
       </button>
       {picker}
