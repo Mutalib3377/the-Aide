@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Lunga Agent: the assistant that runs the admin, so you can run the company</title>
-<meta name="description" content="Lunga reads your Gmail and calendar, drafts your replies, writes your meeting minutes, keeps track of your promises and tells you each morning what matters. Nothing goes out until you approve it.">
+<title>Lunga Agent: the personal assistant for leaders with full diaries</title>
+<meta name="description" content="Lunga is the personal assistant agent for chairmen, CEOs and leaders. It runs your inbox and diary, takes your minutes, chases what you’re owed and briefs you every morning. Nothing goes out until you approve it.">
 <meta name="theme-color" content="#0c4a2d">
-<meta property="og:title" content="Lunga Agent: your personal assistant agent">
-<meta property="og:description" content="Sorts your email, drafts your replies, writes your minutes and keeps your promises. Register your interest.">
+<meta property="og:title" content="Lunga Agent: the personal assistant for leaders">
+<meta property="og:description" content="Your inbox, diary, minutes and follow-ups, handled. Register your interest.">
 <meta property="og:image" content="og.png">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
@@ -120,6 +120,38 @@
   h2 { margin: 0 0 14px; font-size: clamp(2rem, 4.6vw, 3.25rem); line-height: 1.05; letter-spacing: -0.03em; font-weight: 650; text-wrap: balance; }
   .lede { margin: 0; color: var(--muted); font-size: 1.1875rem; }
 
+
+  /* Who it's for */
+  .who { background: #fff; }
+  .who-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 0 40px; }
+  @media (min-width: 760px) { .who-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 1060px) { .who-grid { grid-template-columns: repeat(4, 1fr); } }
+  .who-grid li { padding: 24px 0; border-top: 2px solid var(--forest); }
+  .who-grid h3 { margin: 0 0 8px; font-size: 1.3125rem; line-height: 1.25; letter-spacing: -0.01em; font-weight: 650; }
+  .who-grid p { margin: 0; color: var(--muted); }
+
+  /* The job description: a document, because that's what you'd write for a PA */
+  .job-grid { display: grid; gap: 40px; }
+  @media (min-width: 960px) {
+    .job-grid { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 72px; align-items: start; }
+    .job-intro { position: sticky; top: 40px; }
+  }
+  .job-intro .btn { margin-top: 28px; }
+  .jd { background: #fff; border: 1px solid var(--line); border-radius: 24px; padding: clamp(24px, 4.5vw, 48px); box-shadow: 0 40px 80px -48px rgba(12,74,45,.45); }
+  .jd-kicker { margin: 0 0 6px; color: var(--leaf); font-weight: 600; }
+  .jd-title { margin: 0; font-size: clamp(1.625rem, 3.2vw, 2.25rem); line-height: 1.1; letter-spacing: -0.025em; font-weight: 650; }
+  .jd-terms { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 24px 0 0; padding: 18px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .jd-terms dt { color: var(--muted); font-size: .875rem; }
+  .jd-terms dd { margin: 2px 0 0; font-weight: 600; line-height: 1.3; }
+  .jd h4 { margin: 28px 0 6px; font-size: 1.0625rem; font-weight: 650; }
+  .jd-list { list-style: none; margin: 0; padding: 0; }
+  .jd-list li { position: relative; padding: 14px 0 14px 28px; border-bottom: 1px solid var(--line); }
+  .jd-list li::before { content: ""; position: absolute; left: 2px; top: 22px; width: 10px; height: 10px; border-radius: 50%; background: var(--leaf); box-shadow: 0 0 0 4px rgba(159,240,189,.55); }
+  .jd-list b { display: block; font-weight: 650; font-size: 1.125rem; }
+  .jd-list span { display: block; color: var(--muted); margin-top: 2px; }
+  .jd-terms-note { margin: 22px 0 0; color: var(--muted); }
+  .jd-terms-note b { color: var(--ink); }
+
   /* A day with Lunga: a real timeline, so the times carry the structure */
   .day { list-style: none; margin: 0; padding: 0; }
   .day > li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px 48px; padding: 36px 0; border-top: 1px solid var(--line); }
@@ -208,7 +240,7 @@
 
 <div class="hero">
   <div class="wrap topbar">
-    <a class="brand" href="#top" aria-label="Lunga home"><img src="logo.svg" alt="" width="40" height="40">Lunga</a>
+    <a class="brand" href="#top" aria-label="Lunga home"><img src="logo.svg" alt="" width="40" height="40">Lunga Agent</a>
     <a class="btn btn-mint" href="#register">Register interest</a>
   </div>
 
@@ -223,11 +255,11 @@
       </ol>
 
       <div class="hero-intro">
-        <h1>That’s Lunga, an assistant for people with too much on.</h1>
-        <p>It works through your Gmail and Google Calendar. It sorts your email, drafts your replies, writes your meeting minutes, keeps track of every promise, and tells you each morning what matters. Nothing goes out until you approve it.</p>
+        <h1>Lunga Agent is the personal assistant that runs your day, so you can lead.</h1>
+        <p>For chairmen, CEOs and leaders with full diaries. Lunga runs your inbox and calendar, takes the minutes, chases what you’re owed and briefs you every morning, so only the decisions reach you. Nothing goes out until you approve it.</p>
         <div class="hero-actions">
           <a class="btn btn-mint" href="#register">Register your interest</a>
-          <a class="link-quiet" href="#day">See a day with Lunga</a>
+          <a class="link-quiet" href="#job">See what Lunga does</a>
         </div>
       </div>
     </div>
@@ -239,11 +271,59 @@
 </div>
 
 <main>
+  <section class="who">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Built for people whose time is the business</h2>
+        <p class="lede">The more people depend on you, the more admin lands on your desk. Lunga takes it off.</p>
+      </div>
+      <ul class="who-grid">
+        <li><h3>Chairmen and board members</h3><p>Board packs, AGMs and a long list of people to keep happy. Lunga keeps every thread moving.</p></li>
+        <li><h3>CEOs and founders</h3><p>Investors, staff and customers all want a minute. Lunga makes sure nobody waits on you for long.</p></li>
+        <li><h3>Leaders in public life</h3><p>Your diary belongs to everyone else. Lunga protects it and makes sure you keep your word.</p></li>
+        <li><h3>Anyone with too much on</h3><p>If your calendar runs your life, Lunga runs your calendar.</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="job" id="job">
+    <div class="wrap job-grid">
+      <div class="job-intro">
+        <h2>The PA you’d hire, if you could find one</h2>
+        <p class="lede">Here’s the job description. Lunga does all of it, and never takes a day off.</p>
+        <a class="btn btn-forest" href="#register">Register your interest</a>
+      </div>
+
+      <article class="jd" aria-label="Lunga’s job description">
+        <p class="jd-kicker">Job description</p>
+        <h3 class="jd-title">Personal assistant to the Chairman</h3>
+        <dl class="jd-terms">
+          <div><dt>Reports to</dt><dd>You</dd></div>
+          <div><dt>Hours</dt><dd>Every hour, every day</dd></div>
+          <div><dt>Leave</dt><dd>None needed</dd></div>
+        </dl>
+        <h4>Responsibilities</h4>
+        <ul class="jd-list">
+          <li><b>Run your inbox</b><span>Read every email, flag what’s urgent, file the rest and draft each reply in your voice.</span></li>
+          <li><b>Manage your diary</b><span>Arrange meetings by email: offer free times, read the reply, book it and send the invite.</span></li>
+          <li><b>Brief you every morning</b><span>The three things that matter today, ready before your first coffee.</span></li>
+          <li><b>Take the minutes</b><span>Join your video calls or listen in the room. Summary, decisions and who owes what, with a recap ready to send.</span></li>
+          <li><b>Chase what’s owed</b><span>Track every promise, yours and other people’s, and draft the follow-up before anything slips.</span></li>
+          <li><b>Handle travel and bills</b><span>Find flights, hotels, bills and renewals in your email, and remind you in time to pack, pay or cancel.</span></li>
+          <li><b>Remember people and dates</b><span>Birthdays, anniversaries, and the people you haven’t spoken to in a while.</span></li>
+          <li><b>Know what you know</b><span>Answer any question about your email, meetings or promises, typed or spoken. “What did we agree with Northwind?”</span></li>
+          <li><b>Report every week</b><span>A Sunday review of what went well and what needs you next week.</span></li>
+        </ul>
+        <p class="jd-terms-note"><b>Conditions:</b> nothing goes out without your approval, and your information stays yours.</p>
+      </article>
+    </div>
+  </section>
+
   <section id="day">
     <div class="wrap">
       <div class="section-head">
         <h2>A day with Lunga</h2>
-        <p class="lede">Amaka runs an investment firm in Lagos. Here’s what Lunga does for her on a normal Tuesday. Every screen below is the real app.</p>
+        <p class="lede">Amaka chairs the board of an investment firm in Lagos. Here’s what Lunga does for her on a normal Tuesday. Every screen below is the real app.</p>
       </div>
 
       <ol class="day">
@@ -378,8 +458,8 @@
   <section class="register" id="register">
     <div class="wrap register-grid">
       <div>
-        <h2>Be among the first to use Lunga</h2>
-        <p class="lede">We’re opening Lunga to a small group first. Leave your details and we’ll be in touch.</p>
+        <h2>Get Lunga before everyone else</h2>
+        <p class="lede">We’re opening Lunga to a small group of leaders first. Leave your details and we’ll be in touch.</p>
         <ul class="promise-list">
           <li>Early access before everyone else</li>
           <li>A say in what Lunga does next</li>
@@ -399,15 +479,16 @@
           </div>
           <div class="row">
             <div class="field"><label for="phone">Phone or WhatsApp <span class="opt">(optional)</span></label><input id="phone" name="phone" type="tel" autocomplete="tel" inputmode="tel"></div>
-            <div class="field"><label for="role">Role and company <span class="opt">(optional)</span></label><input id="role" name="role" type="text" autocomplete="organization-title" placeholder="e.g. CEO, Aster Capital"></div>
+            <div class="field"><label for="role">Role and company <span class="opt">(optional)</span></label><input id="role" name="role" type="text" autocomplete="organization-title" placeholder="e.g. Chairman, Aster Capital"></div>
           </div>
 
           <fieldset>
             <legend>What would you hand over first? <span class="opt">(pick any)</span></legend>
             <div class="chips">
               <label><input type="checkbox" name="wants" value="Email"><span>Email</span></label>
-              <label><input type="checkbox" name="wants" value="Meeting notes"><span>Meeting notes</span></label>
-              <label><input type="checkbox" name="wants" value="Scheduling"><span>Scheduling</span></label>
+              <label><input type="checkbox" name="wants" value="Diary and scheduling"><span>Diary and scheduling</span></label>
+              <label><input type="checkbox" name="wants" value="Meeting minutes"><span>Meeting minutes</span></label>
+              <label><input type="checkbox" name="wants" value="Morning briefings"><span>Morning briefings</span></label>
               <label><input type="checkbox" name="wants" value="Follow-ups and promises"><span>Follow-ups and promises</span></label>
               <label><input type="checkbox" name="wants" value="Travel"><span>Travel</span></label>
               <label><input type="checkbox" name="wants" value="Bills and renewals"><span>Bills and renewals</span></label>
@@ -427,7 +508,7 @@
 
 <footer>
   <div class="wrap">
-    <span>Lunga, made in Lagos</span>
+    <span>Lunga Agent, made in Lagos</span>
     <span>© 2026 Lunga Agent</span>
   </div>
 </footer>

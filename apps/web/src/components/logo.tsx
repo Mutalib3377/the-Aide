@@ -1,12 +1,12 @@
 import { useId } from "react";
 
 /*
- * The Lunga mark: a bold L with a tick inside its corner, for "handled". White L, mint tick, on forest green.
+ * The Lunga mark: a bold L with a mint dot beside it, the agent at work. White L, mint dot, on forest green.
  * Below 48px the strokes get a little heavier so it still reads (down to a 16px browser tab).
  */
 export const MARK = {
-  letter: "M33 22 V75 H71",
-  tick: "M49 49 L57 57 L72 40",
+  letter: "M35 24 V75 H68",
+  dot: { cx: 67, cy: 33, r: 8.5 },
   top: "#23854f",
   bottom: "#0c4a2d",
   mint: "#9ff0bd",
@@ -14,7 +14,7 @@ export const MARK = {
 
 export function markSvg(size: number, id = "lunga") {
   const k = size < 48 ? 1.12 : 1;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 100 100"><defs><linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${MARK.top}"/><stop offset="1" stop-color="${MARK.bottom}"/></linearGradient><linearGradient id="${id}h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><rect width="100" height="100" rx="23" fill="url(#${id}g)"/><rect width="100" height="100" rx="23" fill="url(#${id}h)"/><path d="${MARK.letter}" fill="none" stroke="#fff" stroke-width="${12.5 * k}" stroke-linecap="round" stroke-linejoin="round"/><path d="${MARK.tick}" fill="none" stroke="${MARK.mint}" stroke-width="${10.5 * k}" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 100 100"><defs><linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${MARK.top}"/><stop offset="1" stop-color="${MARK.bottom}"/></linearGradient><linearGradient id="${id}h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><rect width="100" height="100" rx="23" fill="url(#${id}g)"/><rect width="100" height="100" rx="23" fill="url(#${id}h)"/><path d="${MARK.letter}" fill="none" stroke="#fff" stroke-width="${12.5 * k}" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${MARK.dot.cx}" cy="${MARK.dot.cy}" r="${MARK.dot.r * k}" fill="${MARK.mint}"/></svg>`;
 }
 
 export function Logo({ size = 34, className = "" }: { size?: number; className?: string }) {
@@ -30,7 +30,7 @@ export function Logo({ size = 34, className = "" }: { size?: number; className?:
         <rect width="100" height="100" rx="23" fill={`url(#${id}g)`} />
         <rect width="100" height="100" rx="23" fill={`url(#${id}h)`} />
         <path d={MARK.letter} fill="none" stroke="#fff" strokeWidth={12.5 * k} strokeLinecap="round" strokeLinejoin="round" />
-        <path d={MARK.tick} fill="none" stroke={MARK.mint} strokeWidth={10.5 * k} strokeLinecap="round" strokeLinejoin="round" />
+        <circle cx={MARK.dot.cx} cy={MARK.dot.cy} r={MARK.dot.r * k} fill={MARK.mint} />
       </svg>
     </span>
   );
