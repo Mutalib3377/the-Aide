@@ -61,7 +61,7 @@ ssh root@aide.yourcompany.com
 ```
 
 ```bash
-git clone https://github.com/Mutalib3377/the-Lunga.git aide && cd aide
+git clone https://github.com/Mutalib3377/the-Aide.git aide && cd aide
 ```
 
 (If the repository is private, GitHub asks for a username and a token: create a read-only fine-grained token for this repo.)

@@ -31,7 +31,7 @@ The note-taker that joins calls (Recall.ai) and vector memory (Voyage) stay off;
 
 ### A2. Render: the web app (15 minutes, plus a few minutes of building)
 
-1. Go to **render.com** and sign up with GitHub (no card). Allow Render to see the `the-Lunga` repository.
+1. Go to **render.com** and sign up with GitHub (no card). Allow Render to see the `the-Aide` repository.
 2. **New → Blueprint**, pick the repository. Render reads `render.yaml` and shows one free web service called `aide`.
 3. Fill in the values it asks for:
    - **APP_URL**: `https://aide.yourdomain.com` (the address you'll use)
