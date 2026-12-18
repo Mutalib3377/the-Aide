@@ -32,6 +32,16 @@ else
   echo "ufw not found; make sure only ports 22, 80 and 443 are open in your provider's firewall."
 fi
 
+# Small servers (4 GB or less) can run out of memory during the first build: add 2 GB of swap once.
+if [ "$(swapon --noheadings | wc -l)" = 0 ] && [ "$(awk '/MemTotal/ {print $2}' /proc/meminfo)" -lt 6000000 ]; then
+  if fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile >/dev/null && swapon /swapfile; then
+    grep -q '^/swapfile ' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+    echo "Added 2 GB of swap."
+  else
+    echo "Couldn't add swap; carrying on."
+  fi
+fi
+
 say "3/5  Settings"
 if [ -f .env ]; then
   echo "Keeping the existing .env (delete it and run again to start over)."
