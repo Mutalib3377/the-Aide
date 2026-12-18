@@ -29,11 +29,19 @@ export function explainGoogleError(status: number, body: string): string {
     const api = /calendar/i.test(message) ? "Google Calendar API" : /gmail/i.test(message) ? "Gmail API" : "this Google API";
     return `: ${api} is switched off in the Google Cloud project. Enable it under APIs & Services → Library, wait a few minutes, then sync again.`;
   }
+  if (isRateLimitBody(body)) {
+    return ": Google is limiting how fast Lunga can read this inbox. Lunga slows down and carries on by itself; nothing is lost.";
+  }
   if (reasons.includes("ACCESS_TOKEN_SCOPE_INSUFFICIENT") || reasons.includes("insufficientPermissions") || /insufficient (authentication )?scopes/i.test(message)) {
     return ": Lunga wasn't given this permission. Reconnect Google in Settings and tick every box.";
   }
   if (status === 403 && message) return `: ${message.slice(0, 200)}`;
   return "";
+}
+
+/** Google's "slow down" answers: per-minute quotas and rate limits, sent as 403 or 429. */
+export function isRateLimitBody(body: string): boolean {
+  return /rateLimitExceeded|userRateLimitExceeded|RATE_LIMIT_EXCEEDED|RESOURCE_EXHAUSTED|Quota exceeded for quota metric|Too many concurrent requests/i.test(body);
 }
 
 export type GoogleApi = {
@@ -50,13 +58,29 @@ export function createGoogleApi(opts: {
   fetchImpl?: typeof fetch;
   sleep?: (ms: number) => Promise<void>;
   maxRetries?: number;
+  /** Least time between the starts of two requests, to stay under Google's per-minute quota. */
+  minIntervalMs?: number;
+  /** How many times to wait and retry when Google says "slow down". Per-minute quotas reset within a minute. */
+  maxRateLimitRetries?: number;
 }): GoogleApi {
   const f = opts.fetchImpl ?? fetch;
   const sleep = opts.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
   const maxRetries = opts.maxRetries ?? 4;
+  const maxRateLimitRetries = opts.maxRateLimitRetries ?? 6;
+  const minInterval = opts.minIntervalMs ?? 0;
+  let nextSlot = 0;
+  async function pace() {
+    if (!minInterval) return;
+    const now = Date.now();
+    const at = Math.max(now, nextSlot);
+    nextSlot = at + minInterval;
+    if (at > now) await sleep(at - now);
+  }
   async function request<T>(method: "GET" | "POST", url: string, body?: unknown): Promise<T> {
     let refreshed = false;
+    let slowDowns = 0;
     for (let attempt = 0; ; attempt++) {
+      await pace();
       const token = await opts.getToken(false);
       const headers: Record<string, string> = { authorization: `Bearer ${token}`, accept: "application/json" };
       if (body !== undefined) headers["content-type"] = "application/json";
@@ -67,12 +91,19 @@ export function createGoogleApi(opts: {
         await opts.getToken(true);
         continue;
       }
+      const text = await res.text().catch(() => "");
+      // "Slow down": wait long enough for a per-minute quota to refill (15s, 30s, then 60s), then try again.
+      if ((res.status === 429 || res.status === 403) && isRateLimitBody(text) && slowDowns < maxRateLimitRetries) {
+        await sleep(Math.min(15000 * 2 ** slowDowns, 60000) + Math.floor(Math.random() * 1000));
+        slowDowns++;
+        continue;
+      }
       const retryable = res.status === 429 || (method === "GET" && res.status >= 500);
       if (retryable && attempt < maxRetries) {
         await sleep(Math.min(500 * 2 ** attempt, 8000) + Math.floor(Math.random() * 250));
         continue;
       }
-      throw new GoogleApiError(res.status, url, await res.text().catch(() => ""));
+      throw new GoogleApiError(res.status, url, text);
     }
   }
   return {

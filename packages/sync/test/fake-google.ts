@@ -14,6 +14,9 @@ export class FakeGoogle {
   refreshFails = false;
   calls: string[] = [];
   failOnce429 = false;
+  /** After this many message reads, Gmail answers with its per-minute quota error. */
+  quotaAfter: number | null = null;
+  messageReads = 0;
 
   addMessage(m: Partial<Msg> & { id: string; from: string; to?: string; subject?: string; extraHeaders?: Record<string, string> }, opts: { recordHistory?: boolean } = {}) {
     const msg: Msg = {
@@ -58,6 +61,9 @@ export class FakeGoogle {
       return json({ messages: [...this.messages.values()].sort((a, b) => Number(b.internalDate) - Number(a.internalDate)).map((m) => ({ id: m.id, threadId: m.threadId })) });
     }
     const mm = p.match(/^\/gmail\/v1\/users\/me\/messages\/(.+)$/);
+    if (mm && this.quotaAfter !== null && ++this.messageReads > this.quotaAfter) {
+      return json({ error: { code: 403, message: "Quota exceeded for quota metric 'Total Query Cost' and limit 'Units per minute per user'", errors: [{ reason: "rateLimitExceeded" }] } }, 403);
+    }
     if (mm) {
       const m = this.messages.get(mm[1]!);
       if (!m) return json({ error: "not found" }, 404);

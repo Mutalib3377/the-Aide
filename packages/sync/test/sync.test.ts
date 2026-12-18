@@ -68,6 +68,24 @@ run("Google sync", () => {
     google.events.set("e2", { id: "e2", summary: "Founders day", start: { date: "2026-12-05" }, end: { date: "2026-12-06" } });
   });
 
+  it("keeps what it already imported when Google's quota stops the first sync, and finishes next time", async () => {
+    for (let i = 0; i < 150; i++) google.addMessage({ id: `bulk${i}`, from: "News <news@example.com>", internalDate: String(Date.parse("2026-11-20T09:00:00Z") - i * 60000) });
+    google.quotaAfter = 120;
+    const first = await syncGoogleConnection(connectionId, deps());
+    expect(first?.error).toMatch(/limiting how fast Lunga can read this inbox/);
+    const saved = (await owner.db.select().from(schema.messages)).length;
+    expect(saved).toBe(100);
+    expect((await conn()).lastSyncAt).toBeNull();
+
+    google.quotaAfter = null;
+    const reads = google.calls.length;
+    const second = await syncGoogleConnection(connectionId, deps());
+    expect(second?.error).toBeUndefined();
+    expect((await owner.db.select().from(schema.messages)).length).toBe(154);
+    // only the 54 it didn't have yet were read again
+    expect(google.calls.slice(reads).filter((c) => /\/messages\/./.test(c)).length).toBe(54);
+  });
+
   it("first sync imports email, events and people, and refreshes the expired token", async () => {
     const s = await syncGoogleConnection(connectionId, deps());
     expect(s).toMatchObject({ firstSync: true, emailsSaved: 4, eventsSaved: 2 });

@@ -19,6 +19,8 @@ export type SyncDeps = {
   /** Cap on emails pulled by a first sync, newest first. */
   maxInitialMessages?: number;
   sleep?: (ms: number) => Promise<void>;
+  /** Least time between two Google requests (default 50 ms). Tests set 0. */
+  minIntervalMs?: number;
 };
 
 export type SyncSummary = {
@@ -65,11 +67,48 @@ export async function syncGoogleConnection(connectionId: string, deps: SyncDeps)
     getToken: createTokenProvider({ appDb: deps.appDb, userId, connectionId, key: deps.key, clientId: deps.clientId, clientSecret: deps.clientSecret, fetchImpl: deps.fetchImpl, now }),
     fetchImpl: deps.fetchImpl,
     sleep: deps.sleep,
+    // At most 20 requests a second: a full message read costs 5 of Gmail's 15,000 units a minute per user,
+    // so this stays at about a third of the limit and leaves room for the web app.
+    minIntervalMs: deps.minIntervalMs ?? 50,
   });
   const scoped = <T>(fn: Parameters<typeof withUser<T>>[2]) => withUser(deps.appDb, userId, fn);
 
   try {
     /* ---------- Gmail ---------- */
+    const saveMessages = async (batch: ParsedMessage[]) => {
+      for (let i = 0; i < batch.length; i += 200) {
+        const chunk = batch.slice(i, i + 200);
+        await scoped((tx) =>
+          tx
+            .insert(schema.messages)
+            .values(
+              chunk.map((m) => ({
+                userId,
+                connectionId,
+                source: "email" as const,
+                externalId: m.externalId,
+                threadId: m.threadId,
+                fromAddress: m.from?.email ?? null,
+                fromName: m.from?.name ?? null,
+                toAddresses: m.to.map((a) => a.email),
+                ccAddresses: m.cc.map((a) => a.email),
+                subject: m.subject,
+                snippet: m.snippet,
+                bodyText: m.bodyText,
+                labels: m.labels,
+                receivedAt: m.receivedAt,
+                isFromUser: m.isFromUser,
+                isBulk: m.isBulk,
+              })),
+            )
+            .onConflictDoUpdate({
+              target: [schema.messages.userId, schema.messages.source, schema.messages.externalId],
+              set: { labels: sql`excluded.labels`, snippet: sql`excluded.snippet`, isBulk: sql`excluded.is_bulk` },
+            }),
+        );
+      }
+    };
+
     let historyId = conn.gmailHistoryId;
     let parsed: ParsedMessage[] = [];
     let incremental = false;
@@ -95,40 +134,17 @@ export async function syncGoogleConnection(connectionId: string, deps: SyncDeps)
       const have = new Set(
         (await scoped((tx) => tx.select({ id: schema.messages.externalId }).from(schema.messages).where(eq(schema.messages.source, "email")))).map((r) => r.id),
       );
-      parsed = (await fetchMessages(api, ids.filter((id) => !have.has(id)))).map((m) => parseGmailMessage(m, conn.accountEmail));
+      // Save as we go, 100 at a time: if Google stops us halfway, the next pass carries on from here
+      // instead of starting the whole import again.
+      const todo = ids.filter((id) => !have.has(id));
+      for (let i = 0; i < todo.length; i += 100) {
+        const batch = (await fetchMessages(api, todo.slice(i, i + 100))).map((m) => parseGmailMessage(m, conn.accountEmail));
+        await saveMessages(batch);
+        parsed.push(...batch);
+      }
       historyId = profile.historyId;
     }
-    for (let i = 0; i < parsed.length; i += 200) {
-      const chunk = parsed.slice(i, i + 200);
-      await scoped((tx) =>
-        tx
-          .insert(schema.messages)
-          .values(
-            chunk.map((m) => ({
-              userId,
-              connectionId,
-              source: "email" as const,
-              externalId: m.externalId,
-              threadId: m.threadId,
-              fromAddress: m.from?.email ?? null,
-              fromName: m.from?.name ?? null,
-              toAddresses: m.to.map((a) => a.email),
-              ccAddresses: m.cc.map((a) => a.email),
-              subject: m.subject,
-              snippet: m.snippet,
-              bodyText: m.bodyText,
-              labels: m.labels,
-              receivedAt: m.receivedAt,
-              isFromUser: m.isFromUser,
-              isBulk: m.isBulk,
-            })),
-          )
-          .onConflictDoUpdate({
-            target: [schema.messages.userId, schema.messages.source, schema.messages.externalId],
-            set: { labels: sql`excluded.labels`, snippet: sql`excluded.snippet`, isBulk: sql`excluded.is_bulk` },
-          }),
-      );
-    }
+    if (incremental) await saveMessages(parsed);
     summary.emailsSaved = parsed.length;
 
     /* ---------- Calendar ---------- */
