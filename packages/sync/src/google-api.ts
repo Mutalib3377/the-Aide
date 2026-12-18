@@ -8,8 +8,32 @@ export class GoogleApiError extends Error {
     public url: string,
     public body: string,
   ) {
-    super(`Google API ${status} for ${url.split("?")[0]}`);
+    super(`Google API ${status} for ${url.split("?")[0]}${explainGoogleError(status, body)}`);
   }
+}
+
+/**
+ * Turns Google's error body into a hint a person can act on. The two common 403s after setup
+ * are an API left switched off in the Google Cloud project and a permission box left unticked.
+ */
+export function explainGoogleError(status: number, body: string): string {
+  let err: { message?: string; status?: string; details?: { reason?: string }[]; errors?: { reason?: string }[] } = {};
+  try {
+    err = (JSON.parse(body) as { error?: typeof err }).error ?? {};
+  } catch {
+    return "";
+  }
+  const reasons = [...(err.details ?? []), ...(err.errors ?? [])].map((d) => d.reason ?? "");
+  const message = err.message ?? "";
+  if (reasons.includes("SERVICE_DISABLED") || reasons.includes("accessNotConfigured") || /has not been used in project|is disabled/i.test(message)) {
+    const api = /calendar/i.test(message) ? "Google Calendar API" : /gmail/i.test(message) ? "Gmail API" : "this Google API";
+    return `: ${api} is switched off in the Google Cloud project. Enable it under APIs & Services → Library, wait a few minutes, then sync again.`;
+  }
+  if (reasons.includes("ACCESS_TOKEN_SCOPE_INSUFFICIENT") || reasons.includes("insufficientPermissions") || /insufficient (authentication )?scopes/i.test(message)) {
+    return ": Lunga wasn't given this permission. Reconnect Google in Settings and tick every box.";
+  }
+  if (status === 403 && message) return `: ${message.slice(0, 200)}`;
+  return "";
 }
 
 export type GoogleApi = {
