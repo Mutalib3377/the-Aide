@@ -67,4 +67,25 @@ describe("slowing down for Google", () => {
     expect(waits.length).toBe(2);
     expect(Math.max(...waits)).toBeGreaterThan(50);
   });
+
+  it("retries a read that got no answer", async () => {
+    let calls = 0;
+    const api = createGoogleApi({
+      getToken: async () => "t",
+      sleep: async () => {},
+      fetchImpl: (async () => {
+        if (++calls === 1) throw new DOMException("The operation was aborted due to timeout", "TimeoutError");
+        return reply(200, '{"ok":2}');
+      }) as typeof fetch,
+    });
+    await expect(api.get("https://x")).resolves.toEqual({ ok: 2 });
+    expect(calls).toBe(2);
+  });
+
+  it("does not repeat a send that got no answer", async () => {
+    let calls = 0;
+    const api = createGoogleApi({ getToken: async () => "t", sleep: async () => {}, fetchImpl: (async () => { calls++; throw new Error("socket hang up"); }) as typeof fetch });
+    await expect(api.post("https://x", {})).rejects.toThrow("socket hang up");
+    expect(calls).toBe(1);
+  });
 });

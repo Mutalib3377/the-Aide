@@ -21,6 +21,8 @@ export type SyncDeps = {
   sleep?: (ms: number) => Promise<void>;
   /** Least time between two Google requests (default 50 ms). Tests set 0. */
   minIntervalMs?: number;
+  /** Progress notes for the log (first-sync progress, Google asking to slow down). */
+  log?: (msg: string, extra?: Record<string, unknown>) => void;
 };
 
 export type SyncSummary = {
@@ -34,8 +36,11 @@ export type SyncSummary = {
   error?: string;
 };
 
-/** A worker that died mid-sync releases its claim after this long. */
-const CLAIM_TIMEOUT = "10 minutes";
+/**
+ * A worker that died mid-sync releases its claim after this long. A long first sync renews its claim
+ * as it goes, so this only has to outlast the gap between two batches.
+ */
+const CLAIM_TIMEOUT = "5 minutes";
 
 /**
  * Syncs one Google connection: Gmail, then Calendar, then people.
@@ -63,6 +68,11 @@ export async function syncGoogleConnection(connectionId: string, deps: SyncDeps)
 
   const userId = conn.userId;
   const summary: SyncSummary = { connectionId, firstSync: !conn.lastSyncAt, emailsSaved: 0, emailsDeleted: 0, eventsSaved: 0, eventsDeleted: 0, peopleCreated: 0 };
+  const scoped = <T>(fn: Parameters<typeof withUser<T>>[2]) => withUser(deps.appDb, userId, fn);
+  // Keep our claim fresh during a long sync so no other worker takes it over.
+  const renewClaim = () =>
+    deps.systemDb.update(schema.connections).set({ syncStartedAt: now() }).where(eq(schema.connections.id, connectionId)).catch(() => {});
+  let lastSlowLog = 0;
   const api = createGoogleApi({
     getToken: createTokenProvider({ appDb: deps.appDb, userId, connectionId, key: deps.key, clientId: deps.clientId, clientSecret: deps.clientSecret, fetchImpl: deps.fetchImpl, now }),
     fetchImpl: deps.fetchImpl,
@@ -70,8 +80,14 @@ export async function syncGoogleConnection(connectionId: string, deps: SyncDeps)
     // At most 20 requests a second: a full message read costs 5 of Gmail's 15,000 units a minute per user,
     // so this stays at about a third of the limit and leaves room for the web app.
     minIntervalMs: deps.minIntervalMs ?? 50,
+    onSlowDown: (waitMs) => {
+      void renewClaim();
+      if (Date.now() - lastSlowLog > 30_000) {
+        lastSlowLog = Date.now();
+        deps.log?.("google asked to slow down", { connectionId, waitSeconds: Math.round(waitMs / 1000) });
+      }
+    },
   });
-  const scoped = <T>(fn: Parameters<typeof withUser<T>>[2]) => withUser(deps.appDb, userId, fn);
 
   try {
     /* ---------- Gmail ---------- */
@@ -141,6 +157,8 @@ export async function syncGoogleConnection(connectionId: string, deps: SyncDeps)
         const batch = (await fetchMessages(api, todo.slice(i, i + 100))).map((m) => parseGmailMessage(m, conn.accountEmail));
         await saveMessages(batch);
         parsed.push(...batch);
+        await renewClaim();
+        deps.log?.("first sync progress", { connectionId, read: Math.min(i + 100, todo.length), of: todo.length, alreadyHad: have.size });
       }
       historyId = profile.historyId;
     }

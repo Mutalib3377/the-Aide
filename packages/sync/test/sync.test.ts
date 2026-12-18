@@ -79,7 +79,10 @@ run("Google sync", () => {
   it("keeps what it already imported when Google's quota stops the first sync, and finishes next time", async () => {
     for (let i = 0; i < 150; i++) google.addMessage({ id: `bulk${i}`, from: "News <news@example.com>", internalDate: String(Date.parse("2026-11-20T09:00:00Z") - i * 60000) });
     google.quotaAfter = 120;
-    const first = await syncGoogleConnection(connectionId, deps());
+    const notes: string[] = [];
+    const first = await syncGoogleConnection(connectionId, { ...deps(), log: (msg: string) => void notes.push(msg) });
+    expect(notes).toContain("first sync progress");
+    expect(notes).toContain("google asked to slow down");
     expect(first?.error).toMatch(/limiting how fast Lunga can read this inbox/);
     const saved = (await owner.db.select().from(schema.messages)).length;
     expect(saved).toBe(100);

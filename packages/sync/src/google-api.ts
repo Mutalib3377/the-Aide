@@ -62,6 +62,10 @@ export function createGoogleApi(opts: {
   minIntervalMs?: number;
   /** How many times to wait and retry when Google says "slow down". Per-minute quotas reset within a minute. */
   maxRateLimitRetries?: number;
+  /** Give up on a request that hasn't answered after this long (default 60 s), and retry reads. */
+  timeoutMs?: number;
+  /** Told each time Google says "slow down", with how long we'll wait. */
+  onSlowDown?: (waitMs: number, url: string) => void;
 }): GoogleApi {
   const f = opts.fetchImpl ?? fetch;
   const sleep = opts.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
@@ -84,7 +88,22 @@ export function createGoogleApi(opts: {
       const token = await opts.getToken(false);
       const headers: Record<string, string> = { authorization: `Bearer ${token}`, accept: "application/json" };
       if (body !== undefined) headers["content-type"] = "application/json";
-      const res = await f(url, { method, headers, ...(body !== undefined ? { body: JSON.stringify(body) } : {}) });
+      let res: Response;
+      try {
+        res = await f(url, {
+          method,
+          headers,
+          signal: AbortSignal.timeout(opts.timeoutMs ?? 60_000),
+          ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+        });
+      } catch (e) {
+        // No answer (timeout or dropped connection). Reads are safe to repeat; a send isn't.
+        if (method === "GET" && attempt < maxRetries) {
+          await sleep(Math.min(1000 * 2 ** attempt, 8000));
+          continue;
+        }
+        throw e;
+      }
       if (res.ok) return (await res.json()) as T;
       if (res.status === 401 && !refreshed) {
         refreshed = true;
@@ -94,7 +113,9 @@ export function createGoogleApi(opts: {
       const text = await res.text().catch(() => "");
       // "Slow down": wait long enough for a per-minute quota to refill (15s, 30s, then 60s), then try again.
       if ((res.status === 429 || res.status === 403) && isRateLimitBody(text) && slowDowns < maxRateLimitRetries) {
-        await sleep(Math.min(15000 * 2 ** slowDowns, 60000) + Math.floor(Math.random() * 1000));
+        const wait = Math.min(15000 * 2 ** slowDowns, 60000) + Math.floor(Math.random() * 1000);
+        opts.onSlowDown?.(wait, url);
+        await sleep(wait);
         slowDowns++;
         continue;
       }

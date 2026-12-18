@@ -42,7 +42,7 @@ export function createWorkerPass(d: WorkerPassDeps) {
   const log = d.log ?? defaultLog;
   const report = createReporter({ service: "worker", webhookUrl: d.alertWebhookUrl });
   const startedAt = new Date();
-  const syncDeps = { appDb: d.appDb, systemDb: d.systemDb, ...d.google } as Parameters<typeof syncGoogleConnection>[1];
+  const syncDeps = { appDb: d.appDb, systemDb: d.systemDb, ...d.google, log } as Parameters<typeof syncGoogleConnection>[1];
   const send = { appDb: d.appDb, ...d.google } as SendDeps;
   const ai = d.llm ? { appDb: d.appDb, systemDb: d.systemDb, llm: d.llm, ...(d.embed ? { embed: d.embed } : {}) } : null;
   let lastRemind = 0;
