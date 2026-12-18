@@ -146,15 +146,28 @@ export async function listChanges(api: GoogleApi, startHistoryId: string) {
   return { changed: [...changed], deleted: [...deleted], historyId: latest };
 }
 
-/** Fetches messages, skipping ones deleted in the meantime (404). */
+/**
+ * Fetches messages, skipping ones deleted in the meantime (404) and single messages Gmail refuses to
+ * return (400), so one odd email can't stop the whole inbox from syncing. If Gmail refuses most of a
+ * batch, something bigger is wrong and the error is raised instead.
+ */
 export async function fetchMessages(api: GoogleApi, ids: string[], concurrency = 5): Promise<GmailMessage[]> {
+  let refused: GoogleApiError | null = null;
+  let refusedCount = 0;
   const res = await mapLimit(ids, concurrency, async (id) => {
     try {
       return await getMessage(api, id);
     } catch (e) {
       if (e instanceof GoogleApiError && e.status === 404) return null;
+      if (e instanceof GoogleApiError && e.status === 400) {
+        refused ??= e;
+        refusedCount++;
+        return null;
+      }
       throw e;
     }
   });
+  if (refused && refusedCount >= 5 && refusedCount > ids.length / 2) throw refused;
+  if (refused) console.warn(JSON.stringify({ msg: "gmail skipped emails it could not read", count: refusedCount, status: 400 }));
   return res.filter((m): m is GmailMessage => m !== null);
 }

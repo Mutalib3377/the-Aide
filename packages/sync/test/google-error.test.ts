@@ -18,6 +18,7 @@ describe("explainGoogleError", () => {
     expect(explainGoogleError(403, body({ message: "Something else" }))).toBe(": Something else");
     expect(explainGoogleError(403, "<html>")).toBe("");
     expect(explainGoogleError(500, body({ message: "Backend error" }))).toBe("");
+    expect(explainGoogleError(400, body({ message: "Invalid id value" }))).toBe(": Invalid id value");
   });
   it("goes into the error message", () => {
     const e = new GoogleApiError(403, "https://gmail.googleapis.com/gmail/v1/users/me/profile?x=1", body({ details: [{ reason: "SERVICE_DISABLED" }], message: "Gmail API has not been used" }));

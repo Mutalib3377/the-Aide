@@ -68,6 +68,14 @@ run("Google sync", () => {
     google.events.set("e2", { id: "e2", summary: "Founders day", start: { date: "2026-12-05" }, end: { date: "2026-12-06" } });
   });
 
+  it("skips a single email Gmail refuses to return instead of failing the whole sync", async () => {
+    google.badIds.add("m1");
+    const s = await syncGoogleConnection(connectionId, deps());
+    expect(s?.error).toBeUndefined();
+    expect(s?.emailsSaved).toBe(3);
+    expect((await conn()).lastSyncAt).not.toBeNull();
+  });
+
   it("keeps what it already imported when Google's quota stops the first sync, and finishes next time", async () => {
     for (let i = 0; i < 150; i++) google.addMessage({ id: `bulk${i}`, from: "News <news@example.com>", internalDate: String(Date.parse("2026-11-20T09:00:00Z") - i * 60000) });
     google.quotaAfter = 120;

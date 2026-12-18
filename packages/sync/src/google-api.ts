@@ -35,7 +35,7 @@ export function explainGoogleError(status: number, body: string): string {
   if (reasons.includes("ACCESS_TOKEN_SCOPE_INSUFFICIENT") || reasons.includes("insufficientPermissions") || /insufficient (authentication )?scopes/i.test(message)) {
     return ": Lunga wasn't given this permission. Reconnect Google in Settings and tick every box.";
   }
-  if (status === 403 && message) return `: ${message.slice(0, 200)}`;
+  if (status >= 400 && status < 500 && message) return `: ${message.slice(0, 200)}`;
   return "";
 }
 
